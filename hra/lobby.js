@@ -64,7 +64,7 @@ function lobbyDraw(dt) {
 
 // ---------- náhledy ----------
 const TH = { helm: [1.61, .82], glass: [1.625, .5], armor: [1.13, 1.2], pants: [.48, 1.45], boots: [.06, .75] };
-let thT = 0; Mod.fresh = k => { holoFresh(k); if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; document.querySelectorAll('#grid canvas').forEach((c, i) => thumb(c, L.slot, i)); lobbyDraw(0); }, 260); };
+let thT = 0; Mod.fresh = () => { if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; document.querySelectorAll('#grid canvas').forEach((c, i) => thumb(c, L.slot, i)); lobbyDraw(0); }, 260); };
 function thumb(cv, s, i) {
   const bg = hex(0x343e4c), px = 176; cv.width = cv.height = px;
   if (GEAR[s]) { const e = mkEnt('th', { ground: true, look: pf.look.slice(), w: -1, yaw: Math.PI - .45, prot: 0, th: s !== 'glass' }), q = GS.indexOf(s); if (s === 'glass') e.look[0] = 0; e.look[q * 2] = i; R.thumb(px, { m: M4.trs(0, TH[s][0] + .1, TH[s][1], 1, 1, 1, -.07, 0, 0), fov: .72 }, bg, () => drawChar(e, 0)); }

@@ -131,6 +131,9 @@ void main(){
     a*=.74+.34*k;a*=1.-.16*e;a=mix(a,a*1.45+.05,smoothstep(.7,.85,z*.55+k*.5)*.5);vec3 r=reflect(-v,n);a*=.74+.62*smoothstep(-.35,.8,r.y);h=z*.0003*nr;g=.8;}
   else if(s>=10){ // materiál z GLB: barva, kovovost, drsnost a záře ze souboru
     float me=clamp((inf.y-10.)/.9,0.,1.),ro=inf.z;ao=1.;em=0.;vec3 r=reflect(-v,n);float sky=smoothstep(-.35,.8,r.y);a*=mix(1.,.78+.6*sky*(1.25-ro),me);g=mix(.9,.06,ro)*mix(.6,1.3,me);gEmi=pow(emi,vec3(2.2))*(.55+1.3*base.a);}
+  if((s==4||s==9)&&min(base.r,min(base.g,base.b))>.76){ // leštěné stříbro: tmavá zem, jasný obzor a pruhy světel
+    vec3 r=reflect(-v,n);float m=.5+.5*r.y+.03*(n3(q*40.)-.5),z=atan(r.z,r.x),l=s==9?clamp(a.g/base.g,.55,1.1):1.;float c=mix(mix(.55,.17,smoothstep(.05,.49,m)),mix(1.3,.42,smoothstep(.5,.95,m)),smoothstep(.465,.535,m));
+    c+=.75*smoothstep(.62,.66,m)*(1.-smoothstep(.7,.76,m))*(.5+.5*sin(z*3.+1.));c+=.5*pow(1.-max(dot(n,v),0.),4.);a=vec3(.86,.9,.97)*sqrt(clamp(c,0.,1.6))*.86*l;g=1.6;}
   if(fxv>.5){ // světelné animace: 1 zlatý proud, 2 oheň, 3 blesky, 4 duha, 5 mráz, 6 temnota, 7 fialový dým
     float mk=s==9||s==4?1.:s==8?.5:s==3?.45:s==7?.2:s==1||s==2?.4:0.,E=0.,T=uT*.5;vec3 C=vec3(1.),p=lp;int F=int(fxv+.5);
     if(F==1){float b=.5+.5*sin((p.z+p.y)*20.-T*4.5);E=pow(b,6.)*1.1+.06;C=vec3(1.,.66,.2);}
@@ -257,7 +260,7 @@ class Renderer {
       gl.bufferData(gl.ARRAY_BUFFER, p.data.subarray(0, p.c * 20), gl.DYNAMIC_DRAW); gl.drawArraysInstanced(gl.TRIANGLES, 0, p.n, p.c);
     }
   }
-  clearInst() { for (const p of Object.values(this.prims)) p.c = 0; for (const m of this.mesh.values()) m.d.length = 0; }
+  clearInst() { for (const p of Object.values(this.prims)) p.c = 0; for (const m of this.mesh.values()) m.d.length = 0; Skin.list.length = 0; }
   common(P, VP, eye, t) {
     const gl = this.gl, e = this.env, u = P.u; gl.useProgram(P.p);
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uSun, e.sunN); gl.uniform3fv(u.uSunCol, e.sunCol); gl.uniform3fv(u.uSkyA, e.skyA); gl.uniform3fv(u.uGroundA, e.groundA);
@@ -278,13 +281,13 @@ class Renderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
       gl.useProgram(this.P.stD.p); gl.uniformMatrix4fv(this.P.stD.u.uVP, false, this.shadowVP); gl.bindVertexArray(this.world.vao); gl.drawArrays(gl.TRIANGLES, 0, this.world.cast);
-      gl.useProgram(this.P.dyD.p); gl.uniformMatrix4fv(this.P.dyD.u.uVP, false, this.shadowVP); this.flushInst(this.P.dyD); this.flushMesh(this.P.dyD);
+      gl.useProgram(this.P.dyD.p); gl.uniformMatrix4fv(this.P.dyD.u.uVP, false, this.shadowVP); this.flushInst(this.P.dyD); this.flushMesh(this.P.dyD); Skin.flush(true, this.shadowVP);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.depth);
     this.common(this.P.st, VP, eye, t); gl.bindVertexArray(this.world.vao); gl.drawArrays(gl.TRIANGLES, 0, this.world.n);
-    this.common(this.P.dy, VP, eye, t); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, t); this.flushMesh(this.P.ch);
+    this.common(this.P.dy, VP, eye, t); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, t); this.flushMesh(this.P.ch); Skin.flush(false, VP, eye, t);
     // obloha
     const S = this.P.sky; gl.useProgram(S.p); const R = new Float32Array(cam.m); R[12] = R[13] = R[14] = 0;
     const iP = new Float32Array(16); iP[0] = 1 / P[0]; iP[5] = 1 / P[5]; iP[11] = 1 / P[14]; iP[14] = -1; iP[15] = P[10] / P[14];
@@ -294,7 +297,7 @@ class Renderer {
     if (drawView) {
       gl.clear(gl.DEPTH_BUFFER_BIT); this.clearInst(); this.pN = 0;
       const VP2 = M4.mul(M4.persp(1.02, W / H, .02, 20), V); drawView();
-      this.common(this.P.dy, VP2, eye, t); this.flushInst(this.P.dy); this.common(this.P.ch, VP2, eye, t); this.flushMesh(this.P.ch); if (this.pN) this.drawParts(VP2, cam.m);
+      this.common(this.P.dy, VP2, eye, t); this.flushInst(this.P.dy); this.common(this.P.ch, VP2, eye, t); this.flushMesh(this.P.ch); Skin.flush(false, VP2, eye, t); if (this.pN) this.drawParts(VP2, cam.m);
     }
     gl.bindVertexArray(null);
   }
@@ -302,7 +305,7 @@ class Renderer {
   thumb(px, cam, bg, draw) {
     const gl = this.gl; this.cv.width = this.cv.height = px; const VP = M4.mul(M4.persp(cam.fov, 1, .05, 50), M4.rigidInv(cam.m)), sh = this.shadows, li = this.lights; this.shadows = false; this.lights = []; this.clearInst(); this.pN = 0; draw();
     gl.viewport(0, 0, px, px); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(...bg, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
-    const eye = [cam.m[12], cam.m[13], cam.m[14]]; this.common(this.P.dy, VP, eye, 0); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, 0); this.flushMesh(this.P.ch); gl.bindVertexArray(null); this.shadows = sh; this.lights = li;
+    const eye = [cam.m[12], cam.m[13], cam.m[14]]; this.common(this.P.dy, VP, eye, 0); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, 0); this.flushMesh(this.P.ch); Skin.flush(false, VP, eye, 1); gl.bindVertexArray(null); this.shadows = sh; this.lights = li;
   }
   drawParts(VP, m) {
     const gl = this.gl, p = this.P.pa; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform3f(p.u.uR, m[0], m[1], m[2]); gl.uniform3f(p.u.uU, m[4], m[5], m[6]);
@@ -409,6 +412,7 @@ const Snd = {
       case 'w0': nz(900, 2600, .13, .35, 'bandpass'); break;
       case 'w1': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;
       case 'w2': nz(3200, 180, .28, .95); tone(150, 45, .18, .5, 'triangle'); break;
+      case 'beam': tone(1900, 140, .55, .3, 'sawtooth'); tone(420, 55, .75, .5, 'sine'); tone(2600, 700, .9, .1, 'sine', .04); nz(9000, 500, .5, .45, 'bandpass'); break;
       case 'w3': nz(8000, 300, .4, .7); tone(900, 60, .25, .32, 'sawtooth'); break;
       case 'w4': tone(210, 620, .13, .4, 'sine'); nz(900, 300, .1, .3); break;
       case 'w5': nz(1400, 240, .42, .8); tone(120, 50, .3, .5, 'sawtooth'); break;

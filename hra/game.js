@@ -44,7 +44,8 @@ const WPN = [
   /* 34 Mjölnir */ { fx: 3, dmg: 74, rate: .92, range: 2.9, arc: .75, sd: .36, hd: .66, hr: 1.45, hx: 1.75, amm: Infinity, knock: 12, col: 0x6fd0ff, snd: 'heavy' },
   /* 35 Carnwennan */ { dmg: 31, rate: .27, range: 2.4, arc: .5, sd: .11, hd: .3, hr: .75, hx: 2.2, amm: Infinity, knock: 2, col: 0xb07aff, snd: 'w15' },
   /* 36 Tiamat */ { fx: 2, dmg: 64, rate: .74, range: 3, arc: .8, sd: .29, hd: .56, hr: 1.25, hx: 1.75, amm: Infinity, knock: 8, col: 0xff7a3a, snd: 'w17' },
-  /* 37 Gáe Bulg */ { dmg: 45, rate: .5, range: 4.2, arc: .32, sd: .18, hd: .42, hr: .95, hx: 1.8, amm: Infinity, knock: 5, col: 0xffc24a, snd: 'w15' }
+  /* 37 Gáe Bulg */ { dmg: 45, rate: .5, range: 4.2, arc: .32, sd: .18, hd: .42, hr: .95, hx: 1.8, amm: Infinity, knock: 5, col: 0xffc24a, snd: 'w15' },
+  /* 38 Seléné */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xa64dff, mag: 4, rel: 2.1, knock: 2, beam: 1, snd: 'beam' }
 ];
 WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type', () => WTXT[i][1][LANG]); });
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
@@ -379,8 +380,20 @@ function muzzle(e, w) {
   const d = fwd(e.yaw, e.pitch); return [e.x + Math.cos(e.yaw) * .1 + d[0] * .95, e.y + 1.4 + d[1] * .9, e.z - Math.sin(e.yaw) * .1 + d[2] * .95];
 }
 function tracer(e, w, o, d, t, body, hit) {
+  if (WPN[w].beam) { const a = muzzle(e, w), b = [0, 1, 2].map(i => o[i] + d[i] * t); G.tracers.push({ a, b, t: 0, life: .95, beam: 1 }); beamHit(b, d, hit); if (hit) impact(o, d, t, body, w); return; }
   if (WPN[w].zap) { const m = muzzle(e, w), q = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], n = clamp(Math.ceil(t / 2.2), 3, 12), j = WPN[w].thick ? .1 : .2; let a = m; for (let i = 1; i <= n; i++) { const k = i / n, f = i < n ? j : 0, b = m.map((v, x) => lerp(v, q[x], k) + rnd(-f, f)); G.tracers.push({ a, b, t: 0, life: WPN[w].thick ? .4 : .09, c: hex(WPN[w].col), w: WPN[w].thick ? .05 : .025, w3: true }); a = b; } if (hit) impact(o, d, t, body, w); return; }
   const m = muzzle(e, w), p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]; G.tracers.push({ a: m, b: p, t: 0, life: w === 3 ? .5 : w === 9 ? .3 : w === 14 ? .35 : .075, c: hex(WPN[w].col), w: w === 3 ? .045 : w === 9 ? .03 : w === 14 ? .05 : .02, w3: !!WPN[w].zoom || !!WPN[w].thick }); if (hit) impact(o, d, t, body, w);
+}
+// fialový paprsek: jasné jádro, záře kolem a světelná šroubovice, která se pomalu rozplyne
+function drawBeam(l) {
+  const u = l.t / l.life, d = l.b.map((v, i) => v - l.a[i]), L = Math.hypot(...d); if (L < .3) return; const f = d.map(v => v / L), y = Math.atan2(-f[0], -f[2]), x = Math.atan2(f[1], Math.hypot(f[0], f[2])), c = l.a.map((v, i) => v + d[i] / 2), M = M4.trs(c[0], c[1], c[2], 1, 1, 1, x, y, 0), e = (1 - u) ** 2, k = Math.max(0, 1 - u / .55) ** 1.5;
+  if (k > .02) { R.part('box', M, 0, 0, 0, .034 * k, .034 * k, L, [.97, .86, 1], 1, 0, 0, .785); R.part('box', M, 0, 0, 0, .075 * k, .017 * k, L, [.68, .3, 1], 1, 0, 0, u * 6); R.part('box', M, 0, 0, 0, .017 * k, .075 * k, L, [.68, .3, 1], 1, 0, 0, u * 6); }
+  const n = Math.min(110, Math.ceil(L / .32)); for (let i = 0; i <= n; i++) { const s = i / n; R.particle(l.a[0] + d[0] * s, l.a[1] + d[1] * s, l.a[2] + d[2] * s, .2 + .22 * u, .2 * e, .055 * e, .42 * e, 0); }
+  const m = Math.min(150, Math.ceil(L / .17)), r = .05 + .2 * (1 - (1 - u) ** 3); for (let i = 0; i < m; i++) { const s = i / m, q = s * L * 5.2 - u * 3.5, p = M4.point(M, Math.cos(q) * r, Math.sin(q) * r + u * u * .1, (.5 - s) * L), g = e * (.7 + .3 * Math.sin(i * 2.4)); R.particle(p[0], p[1], p[2], .042 * (1 - u * .5), .62 * g, .26 * g, 1 * g, 0); }
+}
+function beamHit(b, d, hit) {
+  const p = b.map((v, i) => v - d[i] * .08); G.fx.push({ x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, t: 0, life: .55, s: .25, gs: 1.5, c: [.55, .2, 1], a: .8, add: 1, light: 5.5 }); if (!hit) return;
+  for (let i = 0; i < 16; i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: rnd(-3, 3) - d[0] * 2, vy: rnd(-1, 3.5), vz: rnd(-3, 3) - d[2] * 2, t: 0, life: rnd(.35, .8), s: rnd(.03, .07), gs: -.04, g: 5, drag: 2.5, c: [.72, .4, 1], a: 1, add: 1 });
 }
 function impact(o, d, t, body, w) {
   const p = [o[0] + d[0] * (t - .05), o[1] + d[1] * (t - .05), o[2] + d[2] * (t - .05)], c = w > 9 ? hex(WPN[w].col) : body ? [1, .85, .5] : [.92, .82, .68], mt = w > 9;
@@ -423,7 +436,7 @@ function drawWorldDyn(t) {
   }
   for (const p of G.proj) { const y = Math.atan2(-p.vx, -p.vz), x = Math.atan2(p.vy, Math.hypot(p.vx, p.vz)), c = PCOL[p.w]; if (WPN[p.w].flame) continue; if (p.w === 12) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .6, 0); R.part('box', M, 0, 0, 0, .2, .2, .2, c, 1, .785, 0, .785); R.part('box', M, 0, 0, 0, .16, .3, .16, [.7, .9, 1], .9); R.particle(p.x, p.y, p.z, .55, c[0], c[1], c[2], 0); } else if (!WPN[p.w].proj.r) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('box', M, 0, 0, 0, .035, .035, .5, c, 1); R.part('box', M, 0, 0, -.27, .07, .07, .1, c, 1, 0, 0, .785); } else if (p.w === 5) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('cyl', M, 0, 0, 0, .15, .42, .15, C.light, 0, Math.PI / 2); R.part('ball', M, 0, 0, -.2, .17, .17, .22, C.red); R.particle(p.x, p.y, p.z, .6, 1, .55, .2, 0); } else { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .7, 0); R.part('ball', M, 0, 0, 0, .26, .26, .26, C.grn, .4); R.part('box', M, 0, 0, 0, .28, .06, .28, C.dark); R.particle(p.x, p.y, p.z, .4, .3, .9, .6, 0); } }
   for (const e of G.ents.values()) if (e.alive && e !== G.me) { drawChar(e, t); }
-  for (const l of G.tracers) { const d = [l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]], L = Math.hypot(...d); if (L < .5) continue; const k = 1 - l.t / l.life, s = l.w3 ? 0 : clamp(l.t / l.life, 0, .7), len = L * (l.w3 ? 1 : .3), c = s * L + len / 2, y = Math.atan2(-d[0], -d[2]), x = Math.atan2(d[1], Math.hypot(d[0], d[2])); R.part('box', M4.trs(l.a[0] + d[0] / L * c, l.a[1] + d[1] / L * c, l.a[2] + d[2] / L * c, 1, 1, 1, x, y, 0), 0, 0, 0, l.w * (l.w3 ? k : 1), l.w * (l.w3 ? k : 1), len, l.c, 1); }
+  for (const l of G.tracers) { if (l.beam) { drawBeam(l); continue; } const d = [l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]], L = Math.hypot(...d); if (L < .5) continue; const k = 1 - l.t / l.life, s = l.w3 ? 0 : clamp(l.t / l.life, 0, .7), len = L * (l.w3 ? 1 : .3), c = s * L + len / 2, y = Math.atan2(-d[0], -d[2]), x = Math.atan2(d[1], Math.hypot(d[0], d[2])); R.part('box', M4.trs(l.a[0] + d[0] / L * c, l.a[1] + d[1] / L * c, l.a[2] + d[2] / L * c, 1, 1, 1, x, y, 0), 0, 0, 0, l.w * (l.w3 ? k : 1), l.w * (l.w3 ? k : 1), len, l.c, 1); }
   for (const f of G.fx) { const k = 1 - f.t / f.life; if (f.box) { const s = f.s * Math.min(1, k * 3); R.part('box', M4.trs(f.x, f.y, f.z, 1, 1, 1, f.r + f.t * 5, f.t * 7), 0, 0, 0, s, s, s, f.c); } else { const a = f.a * k; R.particle(f.x, f.y, f.z, f.s, f.c[0] * a, f.c[1] * a, f.c[2] * a, a * (1 - f.add)); } }
 }
 const V = { bob: 0, sx: 0, sy: 0, sw: 1, lastW: 1 };

@@ -267,6 +267,8 @@ func pack(name string, b []byte) *asset {
 		t = "text/html; charset=utf-8"
 	case ".png":
 		t = "image/png"
+	case ".bin":
+		t = "application/octet-stream"
 	}
 	var z bytes.Buffer
 	w, _ := gzip.NewWriterLevel(&z, 9)

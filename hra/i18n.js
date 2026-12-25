@@ -48,7 +48,8 @@ Excalibur|Excalibur|Екскалібур; runový meč|runic sword|рунічн�
 Mjölnir|Mjölnir|Мйольнір; bouřné kladivo|storm hammer|молот бурі
 Carnwennan|Carnwennan|Карнвеннан; stínová dýka|shadow dagger|кинджал тіні
 Tiamat|Tiamat|Тіамат; dračí sekera|dragon axe|драконяча сокира
-Gáe Bulg|Gáe Bulg|Га Болг; kopí úsvitu|spear of dawn|спис світанку`);
+Gáe Bulg|Gáe Bulg|Га Болг; kopí úsvitu|spear of dawn|спис світанку
+Seléné|Selene|Селена; stříbrná paprsková odstřelovačka|silver beam sniper|срібна променева снайперка`);
 
 // ---------- výstroj (pořadí jako GEAR) ----------
 const GTXT = {
