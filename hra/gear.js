@@ -101,7 +101,7 @@ function drawChar(e, t) {
     D(ho ? ho.k + 'Thigh' : pk + 'b', M4.mul(L, F), pc, vp, fp); const q = M4.mul(Kn, F); if (ho) { D(ho.k + 'Shin', q, pc); continue; } D(pk + 'c', q, pc, vp, fp); D('boot' + l[6], q, bc, vb, fb);
     if (l[6] === 7 && (!e.ground || G.mode === 'menu')) for (const x of [-1, 1]) { const p = M4.point(q, x * .068, -.45 - Math.random() * .03, .045); R.particle(p[0], p[1], p[2], .032, 1, .55, .2, 0); }
   }
-  const U = M4.mul(M, M4.trs(0, 0, 0, 1, 1, 1, aim ? -run * .06 : 0, aim && e.w ? -.5 : 0, 0)); D(ho ? ho.k + 'Torso' : 'armor' + l[2], U, ac, va, fa);
+  const hy = ho ? .92 : 0, U = M4.mul(M4.mul(M, M4.trs(0, hy, 0, 1, 1, 1, aim ? -run * .06 : 0, aim && e.w ? -.5 : 0, 0)), M4.trs(0, -hy, 0)); D(ho ? ho.k + 'Torso' : 'armor' + l[2], U, ac, va, fa);
   if (ho) { } else if (l[2] === 5) { const k = Math.min(.8, sp * .075) + Math.sin(t * 2.6) * .03 + .06; D('cape', M4.mul(U, M4.trs(0, 1.45, .1, 1, 1, 1, -k)), ac); }
   if (!ho && l[2] === 9 && (!e.ground || G.mode === 'menu')) for (const x of [-1, 1]) { const p = M4.point(U, x * .085, .96 - Math.random() * .05, .2); R.particle(p[0], p[1], p[2], .055, 1, .5, .15, 0); }
   if (!ho && l[2] === 10) { const k = Math.sin(t * (e.ground ? 2.1 : 12)) * (e.ground ? .06 : .35); for (const s of [-1, 1]) D('wing', M4.mul(U, M4.mul(M4.trs(s * .05, 1.27, .125, 1, 1, 1, 0, s * (-.45 + k), 0), M4.trs(0, 0, 0, s, 1, 1))), ac, null, fa); }
