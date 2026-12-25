@@ -50,5 +50,5 @@
     document.getElementById('odlg')?.remove(); const D = document.createElement('dialog'), F = document.createElement('form'), l = document.createElement('label'), i = document.createElement('input'), a = document.createElement('div'), y = document.createElement('button'), n = document.createElement('button'); D.id = 'odlg'; D.style.cssText = 'background:#0b0e14;color:inherit;border:2px solid #51647f;padding:24px;width:min(380px,92vw)'; l.textContent = bad ? W.bad[LANG] : W.pw[LANG]; i.type = 'password'; i.autocomplete = 'current-password'; i.required = true; i.style.cssText = 'width:100%;min-height:44px;margin:8px 0 14px;padding:0 12px;background:#090b0f;border:1.5px solid #3d495c'; a.className = 'acts'; a.style.margin = 0; y.className = n.className = 'act'; y.textContent = W.ok[LANG]; n.textContent = W.no[LANG]; n.type = 'button'; n.onclick = () => D.remove(); l.append(i); a.append(y, n); F.append(l, a); D.append(F); document.body.append(D); D.showModal();
     F.onsubmit = ev => { ev.preventDefault(); ls.set('owner', i.value.trim()); location.replace(location.pathname); location.reload(); };
   }
-  if (location.hash === '#majitel') ask(false);
+  const hash = () => { if (location.hash === '#majitel') ask(false); }; addEventListener('hashchange', hash); hash();
 }
