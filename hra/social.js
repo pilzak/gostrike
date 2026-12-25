@@ -101,7 +101,7 @@ function peopleUi() {
   if (G.mode !== 'menu' || L.tab !== 'people') return; const P = [...people().values()], me = myPid(), rk = p => p.me ? 0 : { owner: 1, admin: 2 }[roleOf(p.pid)] || 3; P.sort((a, b) => rk(a) - rk(b) || a.n.localeCompare(b.n));
   const here = new Set(P.map(p => p.pid)), away = Object.entries(Soc.known).filter(([k, v]) => !here.has(k) && k !== me && v && typeof v.n === 'string').map(([pid, v]) => ({ pid, n: v.n, s: arr(v.s), t: num(v.t, 0, 0, 1e15), off: true }));
   for (const [pid, d] of Soc.staff) if (d.r === 'admin' && !here.has(pid) && pid !== me && !away.some(a => a.pid === pid)) away.push({ pid, n: cleanTxt(d.n, 16) || tr('noname'), s: [], t: 0, off: true }); away.sort((a, b) => b.t - a.t);
-  const all = P.concat(away.slice(0, 30)), sel = all.find(p => p.pid === Soc.sel), sig = JSON.stringify([LANG, all.map(p => [p.pid, p.n, p.srv, roleOf(p.pid), p.s, isMod('mute', p.pid), isMod('kick', p.pid)]), Soc.sel, myRole(), rich || pf.coins, pf.tx, netOn(), Net.dead]);
+  const all = P.concat(away.slice(0, 30)), sel = all.find(p => p.pid === Soc.sel), sig = JSON.stringify([LANG, all.map(p => [p.pid, p.n, p.srv, roleOf(p.pid), p.s, isMod('mute', p.pid), isMod('kick', p.pid), holoOwn(p.pid, 'zombie')]), Soc.sel, myRole(), rich || pf.coins, pf.tx, netOn(), Net.dead]);
   const B = $('tpeople'); if (B._s === sig) return; B._s = sig; const inp = $('camt'), keep = inp && { v: inp.value, f: document.activeElement === inp, p: B._p }; B._p = Soc.sel; B.textContent = '';
   const H = (k, n) => { const h = el('div', 'shead'); h.append(el('h2', '', tr(k)), el('span', 'cnt', n)); return h; }; B.append(H('p.on', netOn() ? P.length : '')); if (!netOn()) B.append(el('p', 'mute', tr(Net.dead ? 'net.off' : 'net.wait'))); else if (P.length < 2) B.append(el('p', 'mute', tr('p.alone')));
   const row = p => {
@@ -117,6 +117,7 @@ function detail(p) {
   if (!p.off) { const F = el('form', 'give'), i = el('input'); i.id = 'camt'; i.type = 'number'; i.min = 1; i.max = 1e6; i.step = 1; i.placeholder = tr('c.how'); i.ariaLabel = tr('c.how'); const b = btn('c.send', null, 'gold'); b.type = 'submit'; F.append(i, b); F.onsubmit = ev => { ev.preventDefault(); if (sendCoins(p.pid, Math.floor(+i.value), p.n)) { i.value = ''; peopleUi(); } }; D.append(F); }
   const A = el('div', 'acts'); if (!p.off && p.srv >= 0) A.append(btn('p.join', () => start(p.srv)));
   if (Soc.owner && roleOf(p.pid) !== 'owner') { if (verified(p.pid)) { const on = roleOf(p.pid) === 'admin'; A.append(btn(on ? 'a.take' : 'a.give', () => setAdmin(p.pid, !on, p.n))); } else D.append(el('p', 'mute', tr('a.anon'))); }
+  { const b = holoGrantBtn(p, btn); if (b) A.append(b); }
   if (canMod(p.pid) && !p.off) for (const [t, a, b] of [['mute', 'a.mute', 'a.unmute'], ['kick', 'a.kick', 'a.unkick']]) { const on = isMod(t, p.pid); A.append(btn(on ? b : a, () => command(t, p.pid, !on), 'red')); } if (A.childElementCount) D.append(A);
   if (s.length >= 9) { D.append(lvlBar(s[0])); const Z = el('div', 'stgrid'); Z.append(statRow('kills', nf(s[1])), statRow('deaths', nf(s[2])), statRow('s.kd', kd(s[1], s[2])), statRow('r.hs', pct(s[3], s[1])), statRow('s.m', nf(s[4])), statRow('s.w', nf(s[5]) + ' (' + pct(s[5], s[4]) + ')'), statRow('s.b', nf(s[6])), statRow('r.d5', nf(s[7]))); D.append(Z); if (WPN[s[8] - 1]) D.append(statRow('s.fav', WPN[s[8] - 1].name)); } return D;
 }
@@ -130,9 +131,10 @@ function socTick() { // nejvýš čtyřikrát za sekundu
     const P = Net.lobby.peers().filter(p => p.kind === 'viewer'), me = myPid(); socMods(P); socChat(P, me); if (P.some(p => p.sameTab)) socCoins(P, me); if (G.mode === 'play' && isMod('kick', me)) { leave(); note(tr('a.kicked')); }
     let ch = false; for (const p of people().values()) { if (p.me || p.pid[0] === 'p') continue; const o = Soc.known[p.pid]; if (!o || o.n !== p.n || o.s + '' !== p.s + '' || Date.now() - o.t > 6e4) { Soc.known[p.pid] = { n: p.n, s: p.s, t: Date.now() }; ch = true; } }
     if (ch) { const k = Object.entries(Soc.known).sort((a, b) => b[1].t - a[1].t).slice(0, 60); Soc.known = Object.fromEntries(k); store.set('known', Soc.known); }
-  } chatUi(); peopleUi();
+  } chatUi(); peopleUi(); holoUi();
 }
 function wireSocial() {
+  HoloNet.cb = holoMsg; holoMsg(); // zprávy ze serveru mohly přijít dřív, než se hra načetla
   $('cform').onsubmit = ev => { ev.preventDefault(); const i = $('csay'); if (say(i.value)) i.value = ''; }; setInterval(socTick, 5000);
   // stejný profil otevřený ve dvou oknech: převezmi novější stav
   addEventListener('storage', ev => { if (ev.key !== 'odpal.pf' || !ev.newValue) return; try { const c = cleanPf(JSON.parse(ev.newValue)); if (c.rev > pf.rev) { pf = c; wallet(); peopleUi(); } } catch { } });

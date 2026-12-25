@@ -24,6 +24,7 @@ type conn struct {
 	once     sync.Once
 	peer, by string
 	owner    bool
+	refused  int  // odmítnuté žádosti o Holo skin
 	acc      bool // přihlášený účtem
 	rooms    map[string]bool
 }

@@ -30,3 +30,10 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 ## Zkouška na vlastním počítači
 
 `OWNER_KEY=moje-heslo go run .` a otevři http://localhost:8080
+
+## Holo skiny (jen pro adminy)
+
+- `hra/holo.js` kreslí skiny a záložku Holo, modely jsou v `hra/sdf.js`, práva hlídá `holo.go`.
+- **Kitsune** (`fox`) je jediný kus. Dostane ho automaticky ten, kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`. Žádné ID není v kódu.
+- **Revenant** (`zombie`) může dát majitel nebo jiný admin jen adminovi. Kdo přestane být admin, o skin přijde.
+- Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).

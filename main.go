@@ -48,6 +48,10 @@ type hub struct {
 	key      string
 	attempts int // špatná hesla v této minutě
 	acc      *accounts
+	holo     map[string]*holoRec
+	ready    bool // seznamy z databáze jsou načtené
+	dirty    chan struct{}
+	logs     chan string
 }
 
 var (
@@ -69,6 +73,8 @@ type msg struct {
 	ID     string                     `json:"id,omitempty"`
 	Name   string                     `json:"n,omitempty"`
 	On     bool                       `json:"on,omitempty"`
+	Act    string                     `json:"a,omitempty"`
+	Skin   string                     `json:"k,omitempty"`
 	Full   bool                       `json:"full,omitempty"`
 	D      map[string]json.RawMessage `json:"d,omitempty"`
 }
@@ -90,6 +96,7 @@ func (h *hub) sendStaff() {
 			c.push(b)
 		}
 	}
+	h.sendHolo()
 }
 func (h *hub) leave(c *conn, room string) {
 	if r := h.rooms[room]; r != nil && r[c.peer] != nil {
@@ -144,11 +151,13 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 				for id, s := range h.staff {
 					if s.R == "owner" && id != c.by {
 						delete(h.staff, id)
+						h.holoMove(id, c.by)
 					}
 				}
 				if h.staff[c.by].R != "owner" {
 					h.staff[c.by] = staffRec{R: "owner"}
-					h.saveStaff()
+					h.holoTidy()
+					h.save()
 				}
 			} else {
 				h.attempts++
@@ -198,7 +207,7 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 			}
 		}
 		for k, v := range m.D {
-			if !fieldRe.MatchString(k) {
+			if !fieldRe.MatchString(k) || strings.EqualFold(k, "holo") { // skin se nehlásí ve stavu, jen přes server
 				return true
 			}
 			if string(v) == "null" {
@@ -217,7 +226,7 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		r[c.peer].state = next
 		h.cast(m.Room, c, enc(map[string]any{"t": "u", "r": m.Room, "p": c.peer, "b": c.by, "full": m.Full, "d": m.D}))
 	case "staff": // adminy smí měnit jen majitel
-		if !c.owner || !idRe.MatchString(m.ID) || m.ID == c.by || len(m.Name) > 80 || len(h.staff) > 200 {
+		if !c.owner || !idRe.MatchString(m.ID) || m.ID == c.by || h.role(m.ID) == "owner" || len(m.Name) > 80 || len(h.staff) > 200 {
 			return true
 		}
 		if m.On {
@@ -225,8 +234,11 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		} else {
 			delete(h.staff, m.ID)
 		}
-		h.saveStaff()
+		h.holoTidy()
+		h.save()
 		h.sendStaff()
+	case "holo":
+		h.handleHolo(c, m.Act, m.Skin, m.ID)
 	}
 	return true
 }
@@ -287,10 +299,12 @@ func load() map[string]*asset {
 }
 
 func main() {
-	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
+	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, holo: map[string]*holoRec{}, dirty: make(chan struct{}, 1), logs: make(chan string, 64), key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
 	if h.acc.on() {
 		go h.loadStaff()
+		go h.holoLogger()
 	} else {
+		h.ready = true
 		log.Println("Účty hráčů jsou vypnuté, chybí UPSTASH_REDIS_REST_URL a UPSTASH_REDIS_REST_TOKEN")
 	}
 	if len(h.key) < 8 {

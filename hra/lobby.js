@@ -58,13 +58,13 @@ function lobbyDraw(dt) {
   const W = $('gl').clientWidth, pw = $('panel').offsetWidth, off = W > 640 ? (pw + 16) / W : 0;
   G.cam = { m: M4.trs(0, PED + c[0] + .08, c[1], 1, 1, 1, -.045, 0, 0), fov: .72, off };
   const seen = [], P = Net.lobby && !Net.dead ? Net.lobby.peers() : []; for (const p of P) if (!p.sameTab && p.kind === 'viewer' && p.presence.srv === -1 && Array.isArray(p.presence.l) && seen.length < POS.length) seen.push(p);
-  L.others = seen.map((p, i) => mkEnt(p.peer, { ground: true, look: cleanLook(p.presence.l), name: str(p.presence.n, 16) || tr('noname'), w: clamp(num(p.presence.w, 1) | 0, 0, WPN.length - 1), sk: num(p.presence.k, 0, 0, SKINS.length - 1) | 0, x: POS[i][0], y: 0, z: POS[i][1], yaw: Math.PI + POS[i][0] * -.14, pitch: Math.sin(G.t * 1.2 + i) * .03 }));
+  L.others = seen.map((p, i) => mkEnt(p.peer, { ground: true, pid: pidOf(p), look: cleanLook(p.presence.l), name: str(p.presence.n, 16) || tr('noname'), w: clamp(num(p.presence.w, 1) | 0, 0, WPN.length - 1), sk: num(p.presence.k, 0, 0, SKINS.length - 1) | 0, x: POS[i][0], y: 0, z: POS[i][1], yaw: Math.PI + POS[i][0] * -.14, pitch: Math.sin(G.t * 1.2 + i) * .03 }));
   R.frame(G.cam, G.t, () => { drawChar(m, G.t); for (const o of L.others) drawChar(o, G.t); }, null);
 }
 
 // ---------- náhledy ----------
 const TH = { helm: [1.61, .82], glass: [1.625, .5], armor: [1.13, 1.2], pants: [.48, 1.45], boots: [.06, .75] };
-let thT = 0; Mod.fresh = () => { if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; document.querySelectorAll('#grid canvas').forEach((c, i) => thumb(c, L.slot, i)); lobbyDraw(0); }, 260); };
+let thT = 0; Mod.fresh = k => { holoFresh(k); if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; document.querySelectorAll('#grid canvas').forEach((c, i) => thumb(c, L.slot, i)); lobbyDraw(0); }, 260); };
 function thumb(cv, s, i) {
   const bg = hex(0x343e4c), px = 176; cv.width = cv.height = px;
   if (GEAR[s]) { const e = mkEnt('th', { ground: true, look: pf.look.slice(), w: -1, yaw: Math.PI - .45, prot: 0, th: s !== 'glass' }), q = GS.indexOf(s); if (s === 'glass') e.look[0] = 0; e.look[q * 2] = i; R.thumb(px, { m: M4.trs(0, TH[s][0] + .1, TH[s][1], 1, 1, 1, -.07, 0, 0), fov: .72 }, bg, () => drawChar(e, 0)); }
@@ -121,8 +121,8 @@ function marks() {
   colsUi();
 }
 function setTab(t) {
-  L.tab = t; L.prev = L.skin = null; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('chatf').hidden = t !== 'chat';
-  if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
+  L.tab = t; L.prev = L.skin = null; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
+  if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
 function shop() {
   const T = $('slots'); T.textContent = ''; for (const s of L.tab === 'gear' ? GS : WS) { const b = el('button', '', tr('slot.' + s)); b.type = 'button'; b.ariaPressed = s === L.slot; b.onclick = () => { L.slot = s; L.prev = L.skin = null; L.rot = L.vr = 0; shop(); }; T.append(b); }
   const D = $('grid'); D.textContent = ''; items(L.slot).forEach((_, i) => { const b = el('button'), c = el('canvas'); b.type = 'button'; thumb(c, L.slot, i); b.append(c, el('b', '', nameOf(L.slot, i)), el('span', 'ty', typeOf(L.slot, i)), el('i')); if (itemFx(L.slot, i)) b.append(el('span', 'lit', tr('lit'))); b.onclick = () => pick(L.slot, i); D.append(b); }); lobbyDraw(0); marks();
@@ -134,6 +134,7 @@ function menu() {
 function lobby() { G.mode = 'menu'; reset(); G.me = null; loadMap('satna'); L.cam = null; }
 function wireLobby() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t)); $('mksrv').onclick = () => { const k = $('mkkind'); k.hidden = !k.hidden; $('mksrv').ariaExpanded = !k.hidden; }; document.querySelectorAll('#mkkind button').forEach((b, i) => b.onclick = () => { $('mkkind').hidden = true; start(newSrv(i)); });
+  $('hoff').onclick = () => holoAsk('equip', '');
   $('buy').onclick = () => { const k = L.skin; if (k) { const c = SKINS[k.i][1]; if (!pays(c) || skHas(k.w, k.i) || !has(L.slot, selOf(L.slot))) return; take(c); pf.own[skKey(k.w, k.i)] = 1; pf.sk[k.w] = k.i; L.skin = null; savePf(); lobbyHello(); Snd.start(); Snd.play('kill', .8); rethumb(); marks(); return; } const p = L.prev; if (!p || has(p.s, p.i)) return; const c = items(p.s)[p.i].p; if (!pays(c)) return; take(c); pf.own[ownKey(p.s, p.i)] = 1; L.prev = null; wear(p.s, p.i); Snd.start(); Snd.play('kill', .8); marks(); };
   const c = $('gl'); c.addEventListener('pointerdown', e => { if (G.mode === 'menu') { L.drag = 1; L.vr = 0; try { c.setPointerCapture(e.pointerId); } catch { } } }); c.addEventListener('pointermove', e => { if (L.drag) { const d = e.movementX * .011; L.rot += d; L.vr = d * 40; } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => L.drag = 0);
   const p = store.get('pend', null); if (p) { G.st = Object.assign(newSt(), Object.fromEntries(Object.keys(newSt()).map(k => [k, int(p[k])]))); settle(false); }
