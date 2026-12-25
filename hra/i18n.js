@@ -140,8 +140,8 @@ const PALTXT = 'Smaragd|Emerald|Смарагд;Krev|Blood|Кров;Led|Ice|Лі�
 const SKINTXT = 'Původní|Original|Звичайний;Poušť|Desert|Пустеля;Džungle|Jungle|Джунглі;Arktida|Arctic|Арктика;Krvavá|Blood|Кривавий;Smaragd|Emerald|Смарагд;Bonbon|Candy|Льодяник;Neon|Neon|Неон;Královská|Royal|Королівський;Stín|Shadow|Тінь;Zlatá|Gold|Золотий;Plameny|Flames|Полум’я;Blesky|Lightning|Блискавки;Galaxie|Galaxy|Галактика;Duha|Rainbow|Веселка;Fialový dým|Purple smoke|Фіолетовий дим'.split(';').map(tri);
 const BOTTXT = 'Brok|Pellet|Дробинка;Šroubek|Bolt|Гвинтик;Kedluben|Turnip|Ріпка;Piškot|Biscuit|Сухарик;Vrtulka|Pinwheel|Дзиґа;Rambajs|Ruckus|Бешкетник'.split(';').map(tri);
 
-// servery: osm stálých a jména pro ty, které založí hráči
-const SRVTXT = 'Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Atlantida|Atlantis|Атлантида'.split(';').map(tri);
+// servery: deset stálých a jména pro ty, které založí hráči
+const SRVTXT = 'Obsidián|Obsidian|Обсидіан;Portál|Portal|Портал;Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Eclipse|Eclipse|Екліпс'.split(';').map(tri);
 const NEWTXT = 'Nexus|Nexus|Нексус;Vortex|Vortex|Вортекс;Kryptos|Kryptos|Криптос;Zenit|Zenith|Зеніт;Titan|Titan|Титан;Ragnarök|Ragnarok|Рагнарок;Elysium|Elysium|Елізіум;Proxima|Proxima|Проксима;Sirius|Sirius|Сіріус;Helix|Helix|Гелікс;Fénix|Phoenix|Фенікс;Aurora|Aurora|Аврора;Kraken|Kraken|Кракен;Meteor|Meteor|Метеор;Styx|Styx|Стікс;Impuls|Impulse|Імпульс'.split(';').map(tri);
 
 // ---------- texty rozhraní; {0}, {1} se doplní ----------
@@ -203,6 +203,25 @@ chat.off = Chat funguje, jen když jsi online | Chat works only when you are onl
 chat.send = Poslat | Send | Надіслати
 map.strechy = Střechy | Rooftops | Дахи
 map.chram = Chrám | Temple | Храм
+map.portal = Portály | Portals | Портали
+assists = Asistence | Assists | Асисти
+dmg = Poškození | Damage | Шкода
+assist = Asistence: {0}, +5 coinů | Assist: {0}, +5 coins | Асист: {0}, +5 монет
+lvlup = +{0} coinů za novou úroveň | +{0} coins for the new level | +{0} монет за новий рівень
+nextlvl = Za úroveň {0} dostaneš {1} coinů. | Level {0} gives you {1} coins. | За рівень {0} отримаєш {1} монет.
+r.as = Asistence | Assists | Асисти
+r.dm = Poškození {0} | Damage {0} | Шкода {0}
+r.tm = Čas {0} min | Time {0} min | Час {0} хв
+md.1 = Zlato | Gold | Золото
+md.2 = Stříbro | Silver | Срібло
+md.3 = Bronz | Bronze | Бронза
+aw.k = Nejvíc zabití | Most kills | Найбільше вбивств
+aw.g = Nejvíc poškození | Most damage | Найбільше шкоди
+aw.h = Nejvíc do hlavy | Most headshots | Найбільше в голову
+aw.b = Nejdelší série | Best streak | Найдовша серія
+aw.a = Nejvíc asistencí | Most assists | Найбільше асистів
+aw.m = Nejlepší nablízko | Best at melee | Найкращий у ближньому бою
+aw.d = Nejmíň smrtí | Fewest deaths | Найменше смертей
 ffa = Každý sám za sebe | Free for all | Кожен за себе
 teams = Týmy | Teams | Команди
 teamfight = Týmový boj | Team fight | Командний бій
@@ -221,7 +240,7 @@ mksrv = Vytvořit server | Create a server | Створити сервер
 full = plno | full | повний
 quick = Rychlá hra: {0} | Quick play: {0} | Швидка гра: {0}
 keys = <b>WASD</b> pohyb, <b>mezerník</b> skok, <b>myš</b> střelba, <b>pravé tlačítko</b> zaměřovač sniperky nebo těžký úder, <b>R</b> nabít, <b>F</b> zbraň nablízko, <b>V</b> prohlédnout zbraň, <b>Shift</b> sprint, <b>1–3 / kolečko</b> zbraně, <b>Q</b> poslední zbraň, <b>Tab</b> skóre, <b>Enter</b> chat | <b>WASD</b> move, <b>Space</b> jump, <b>mouse</b> shoot, <b>right button</b> sniper scope or heavy attack, <b>R</b> reload, <b>F</b> melee weapon, <b>V</b> inspect weapon, <b>Shift</b> sprint, <b>1–3 / wheel</b> weapons, <b>Q</b> last weapon, <b>Tab</b> score, <b>Enter</b> chat | <b>WASD</b> рух, <b>пробіл</b> стрибок, <b>миша</b> стрільба, <b>права кнопка</b> снайперський приціл або важкий удар, <b>R</b> перезаряджання, <b>F</b> ближній бій, <b>V</b> оглянути зброю, <b>Shift</b> біг, <b>1–3 / коліщатко</b> зброя, <b>Q</b> попередня зброя, <b>Tab</b> рахунок, <b>Enter</b> чат
-rewards = <b>Coiny za zápas:</b> vyřazení +10, do hlavy +5 navíc, dvojitý +10, trojitý +25, čtyřnásobný +50, GOKILL! +100, výhra +50, smrt −3 | <b>Coins per match:</b> kill +10, headshot +5 extra, double +10, triple +25, quad +50, GOKILL! +100, win +50, death −3 | <b>Монети за матч:</b> вбивство +10, у голову ще +5, подвійне +10, потрійне +25, четверне +50, GOKILL! +100, перемога +50, смерть −3
+rewards = <b>Coiny za zápas:</b> vyřazení +10, asistence +5, do hlavy +5 navíc, každých 40 poškození +1, každá minuta hraní +4, dvojitý +10, trojitý +25, čtyřnásobný +50, GOKILL! +100, výhra +50, smrt −3 | <b>Coins per match:</b> kill +10, assist +5, headshot +5 extra, every 40 damage +1, every minute played +4, double +10, triple +25, quad +50, GOKILL! +100, win +50, death −3 | <b>Монети за матч:</b> вбивство +10, асист +5, у голову ще +5, кожні 40 шкоди +1, кожна хвилина гри +4, подвійне +10, потрійне +25, четверне +50, GOKILL! +100, перемога +50, смерть −3
 touch = Hra potřebuje klávesnici a myš. | The game needs a keyboard and a mouse. | Для гри потрібні клавіатура й миша.
 play = Hrát | Play | Грати
 say = Zpráva ostatním | Message to others | Повідомлення іншим
@@ -246,7 +265,6 @@ lang = Jazyk | Language | Мова
 fs = Celá obrazovka | Full screen | На весь екран
 quit = Odejít do nabídky | Leave to menu | Вийти в меню
 level = Úroveň {0} | Level {0} | Рівень {0}
-levelup = Jen tak dál | Keep it up | Так тримати
 r.k = Vyřazení | Kills | Вбивства
 r.hs = Do hlavy | Headshots | У голову
 r.d2 = Dvojitý | Double | Подвійне

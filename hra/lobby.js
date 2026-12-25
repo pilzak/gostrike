@@ -2,13 +2,13 @@
 'use strict';
 
 // ---------- profil (prohlížeč + účet, když to stránka dovolí) ----------
-const REW = [['k', 10], ['hs', 5], ['d2', 10], ['d3', 25], ['d4', 50], ['d5', 100], ['d', -3]], WIN = 50;
-const newSt = () => ({ k: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, d: 0 });
+const REW = [['k', 10], ['as', 5], ['hs', 5], ['d2', 10], ['d3', 25], ['d4', 50], ['d5', 100], ['d', -3]], WIN = 50, PER_DMG = 40, PER_MIN = 4; // coin za 40 poškození, 4 coiny za minutu hraní
+const newSt = () => ({ k: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, d: 0, as: 0, dm: 0, tm: 0 });
 const OLD = [0, 6, 4, 2, 15, 3, 13, 9]; // barvy původních obleků
 const int = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
 function cleanPf(o) {
   o = o && typeof o === 'object' ? o : {}; const own = {}; if (o.own && typeof o.own === 'object') for (const k in o.own) if (/^[a-z]+\.\d+$/.test(k)) { const m = /^(prim|sec|snip)\.(\d+)$/.exec(k), w = m && OLD_ARMS[m[1]][m[2]]; own[m ? 'arm.' + w : k] = 1; }
-  const p = { coins: int(o.coins), xp: int(o.xp), own, look: cleanLook(o.look), lo: DEF_LO.slice(), rev: int(o.rev), look2: 1, sk: {}, base: int(o.base, 0), stat: cleanSt(o.stat), uid: /^[a-z0-9]{8,16}$/.test(o.uid || '') ? o.uid : rid(), rx: Array.isArray(o.rx) ? o.rx.filter(x => typeof x === 'string').slice(-200) : [], tx: Array.isArray(o.tx) ? o.tx.filter(t => Array.isArray(t) && t.length === 4).slice(0, 5) : [], srv: srvOk(o.srv) ? o.srv : 0 };
+  const p = { coins: int(o.coins), xp: int(o.xp), lv: Math.max(1, int(o.lv, Math.floor(Math.sqrt(int(o.xp) / 120)) + 1)), own, look: cleanLook(o.look), lo: DEF_LO.slice(), rev: int(o.rev), look2: 1, sk: {}, base: int(o.base, 0), stat: cleanSt(o.stat), uid: /^[a-z0-9]{8,16}$/.test(o.uid || '') ? o.uid : rid(), rx: Array.isArray(o.rx) ? o.rx.filter(x => typeof x === 'string').slice(-200) : [], tx: Array.isArray(o.tx) ? o.tx.filter(t => Array.isArray(t) && t.length === 4).slice(0, 5) : [], srv: srvOk(o.srv) ? o.srv : 0 };
   if (o.sk && typeof o.sk === 'object') for (const w in o.sk) if (WPN[w] && SKINS[o.sk[w]] && own['skin.' + (w * 100 + o.sk[w])]) p.sk[w] = o.sk[w];
   if (!o.look2 && p.look + '' === '2,0,1,0,1,12,1,14,0,13') p.look = DEF_LOOK.slice(); // původní oranžový začátek → vojenský
   const lo = Array.isArray(o.lo) ? o.lo.slice() : []; if (lo.length === 3 && [0, 15, 17].includes(lo[1])) { lo[3] = lo[1]; lo[1] = 7; } // zbraně nablízko se přestěhovaly do vlastního slotu
@@ -30,17 +30,17 @@ async function cloudInit() {
   try {
     const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return;
     Cloud.doc = db.doc('data/users/' + id + '/odpal'); const s = await Cloud.doc.get(); if (s.metadata?.fromCache && !s.exists) return;
-    if (s.exists) { const c = cleanPf(s.data()), mine = pf.rev > pf.base; if (!mine || !pf.base) { const l = pf; c.rx = [...new Set([...c.rx, ...l.rx])].slice(-200); for (const t of l.tx) if (!c.tx.some(x => x[0] === t[0])) c.tx.push(t); if (l.stat.k + l.stat.d > c.stat.k + c.stat.d) c.stat = l.stat; if (c.rev >= l.rev || !l.base) { pf = c; if (mine && l.rev > 1) { pf.coins = Math.max(c.coins, l.coins); pf.xp = Math.max(c.xp, l.xp); Object.assign(pf.own, l.own); } } } else if (c.rev > pf.base) { Object.assign(pf.own, c.own); pf.rx = [...new Set([...pf.rx, ...c.rx])].slice(-200); if (c.stat.k + c.stat.d > pf.stat.k + pf.stat.d) pf.stat = c.stat; pf.coins = Math.max(pf.coins, c.coins); pf.xp = Math.max(pf.xp, c.xp); pf.rev = Math.max(pf.rev, c.rev); } pf.base = c.rev; }
+    if (s.exists) { const c = cleanPf(s.data()), mine = pf.rev > pf.base; if (!mine || !pf.base) { const l = pf; c.rx = [...new Set([...c.rx, ...l.rx])].slice(-200); for (const t of l.tx) if (!c.tx.some(x => x[0] === t[0])) c.tx.push(t); if (l.stat.k + l.stat.d > c.stat.k + c.stat.d) c.stat = l.stat; c.lv = Math.max(c.lv, l.lv); if (c.rev >= l.rev || !l.base) { pf = c; if (mine && l.rev > 1) { pf.coins = Math.max(c.coins, l.coins); pf.xp = Math.max(c.xp, l.xp); Object.assign(pf.own, l.own); } } } else if (c.rev > pf.base) { Object.assign(pf.own, c.own); pf.rx = [...new Set([...pf.rx, ...c.rx])].slice(-200); if (c.stat.k + c.stat.d > pf.stat.k + pf.stat.d) pf.stat = c.stat; pf.coins = Math.max(pf.coins, c.coins); pf.xp = Math.max(pf.xp, c.xp); pf.lv = Math.max(pf.lv, c.lv); pf.rev = Math.max(pf.rev, c.rev); } pf.base = c.rev; }
     Cloud.ok = true; store.set('pf', pf); if (pf.rev > pf.base || !s.exists) cloudPush(); if (G.mode === 'menu') { menu(); lobbyHello(); }
   } catch (e) { console.warn('ukládání k účtu není dostupné', e?.code || e); }
 }
 
 // ---------- výplata ----------
-function payout(st, win) { const rows = REW.map(([k, v]) => ({ k, c: st[k], v, s: st[k] * v })).filter(r => r.c); if (win) rows.push({ k: 'win', c: 1, v: WIN, s: WIN }); return { rows, sum: Math.max(0, rows.reduce((a, r) => a + r.s, 0)) }; }
-function settle(win) { const st = G.st; if (!st || !(win || Object.values(st).some(Boolean))) return; G.st = newSt(); store.set('pend', null); G.pay = payout(st, win); pf.coins += G.pay.sum; statAdd(st, win, G.pay.sum); savePf(); lobbyHello(); showPay($('pay')); showPay($('lastpay')); }
+function payout(st, win) { const rows = REW.map(([k, v]) => ({ k, c: st[k], v, s: st[k] * v })).filter(r => r.c); const dm = Math.floor(st.dm / PER_DMG), mi = Math.floor(st.tm / 60), tm = Math.floor(st.tm / 60 * PER_MIN); if (dm) rows.push({ k: 'dm', c: Math.round(st.dm), s: dm, u: 1 }); if (tm) rows.push({ k: 'tm', c: mi, s: tm, u: 1 }); if (win) rows.push({ k: 'win', c: 1, v: WIN, s: WIN }); return { rows, sum: Math.max(0, rows.reduce((a, r) => a + r.s, 0)) }; }
+function settle(win) { const st = G.st; if (!st || !(win || st.tm >= 20 || Object.keys(st).some(k => k !== 'tm' && st[k]))) { G.st = newSt(); return; } G.st = newSt(); store.set('pend', null); G.pay = payout(st, win); pf.coins += G.pay.sum; statAdd(st, win, G.pay.sum); savePf(); lobbyHello(); showPay($('pay')); showPay($('lastpay')); }
 function showPay(b) {
   b.hidden = !G.pay; if (!G.pay) return; b.textContent = ''; const h = el('p', 'sum'); h.append(tr('match'), el('b', 'coin', '+' + G.pay.sum)); b.append(h);
-  const u = el('p', 'det'); for (const r of G.pay.rows) { const s = el('span'); s.append(tr('r.' + r.k) + (r.c > 1 ? ' ' + r.c + '×' : '') + ' ', el('b', '', (r.s > 0 ? '+' + r.s : '−' + -r.s))); u.append(s); } b.append(u);
+  const u = el('p', 'det'); for (const r of G.pay.rows) { const s = el('span'); s.append(r.u ? tr('r.' + r.k, r.c.toLocaleString(loc())) + ' ' : tr('r.' + r.k) + (r.c > 1 ? ' ' + r.c + '×' : '') + ' ', el('b', '', (r.s > 0 ? '+' + r.s : '−' + -r.s))); u.append(s); } b.append(u);
 }
 const notePend = () => store.set('pend', G.st);
 
@@ -73,8 +73,8 @@ function thumb(cv, s, i) {
 }
 const PIC = {}; // obrázky map vzniknou až po prvním vykreslení lobby
 function arenaPics() {
-  const go = i => { if (i > 1 || G.mode !== 'menu') return; const id = ['strechy', 'chram'][i]; loadMap(id); const a = i ? .9 : .75, r = i ? 25 : 38; R.frame({ m: M4.trs(Math.sin(a) * r, i ? 15 : 17, Math.cos(a) * r, 1, 1, 1, i ? -.48 : -.34, a, 0), fov: .8 }, 3, () => drawWorldDyn(0), null);
-    const c = PIC[id] = el('canvas'), w = R.cv.width, h = R.cv.height, k = Math.max(208 / w, 120 / h); c.width = 208; c.height = 120; c.getContext('2d').drawImage(R.cv, (208 - w * k) / 2, (120 - h * k) / 2, w * k, h * k); document.querySelectorAll('.srv').forEach(srvPic); loadMap('satna'); lobbyDraw(0); setTimeout(go, 60, i + 1); }; setTimeout(go, 250, 0);
+  const go = i => { const id = ARENAS[i]; if (!id || G.mode !== 'menu') return; loadMap(id); G.cam = { m: orbit(id, [.75, .9, .5][i]), fov: id === 'portal' ? 1.05 : .8 }; R.lights = []; mapLights(); R.frame(G.cam, 3, () => drawWorldDyn(0), null);
+    const c = PIC[id] = el('canvas'), w = R.cv.width, h = R.cv.height, k = Math.max(208 / w, 120 / h); c.width = 208; c.height = 120; c.getContext('2d').drawImage(R.cv, (208 - w * k) / 2, (120 - h * k) / 2, w * k, h * k); document.querySelectorAll('.srv').forEach(srvPic); loadMap('satna'); R.lights = []; lobbyDraw(0); setTimeout(go, 60, i + 1); }; setTimeout(go, 250, 0);
 }
 const srvPic = b => { const p = PIC[srvOf(+b.dataset.id).map]; if (p) b.firstChild.getContext('2d').drawImage(p, 0, 0); };
 
@@ -90,7 +90,7 @@ function srvList() {
     const [nm, md, who] = b.children[1].children; nm.textContent = s.name; md.textContent = tr(s.team ? 'go.team' : 'go.ffa', s.mapName); who.textContent = r.who.slice(0, 4).join(', ') + (n > 4 ? '…' : ''); who.hidden = !n;
     b.lastChild.textContent = n >= MAXP ? tr('full') : n ? n + '/' + MAXP : tr('bots'); b.classList.toggle('live', !!n); b.disabled = n >= MAXP; if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
   }); for (const b of old.values()) b.remove();
-  document.querySelectorAll('#mkkind button').forEach((b, i) => b.textContent = tr(i & 1 ? 'go.team' : 'go.ffa', tr(i & 2 ? 'map.chram' : 'map.strechy')));
+  document.querySelectorAll('#mkkind button').forEach((b, i) => b.textContent = tr(i & 1 ? 'go.team' : 'go.ffa', tr('map.' + ARENAS[i >> 1])));
 }
 
 // ---------- panel ----------

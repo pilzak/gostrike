@@ -23,19 +23,19 @@ function people() {
 }
 
 // ---------- statistiky ----------
-const ST0 = () => ({ k: 0, d: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, m: 0, w: 0, t: 0, e: 0, b: 0, wk: {} });
+const ST0 = () => ({ k: 0, d: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, m: 0, w: 0, t: 0, e: 0, b: 0, a: 0, g: 0, wk: {} });
 function cleanSt(o) { const s = ST0(); if (o && typeof o === 'object') { for (const k in s) if (k !== 'wk') s[k] = int(o[k]); if (o.wk && typeof o.wk === 'object') for (const w in o.wk) if (WPN[w] && int(o.wk[w])) s.wk[w] = int(o.wk[w]); } return s; }
 const favW = s => { let b = -1, n = 0; for (const w in s.wk) if (s.wk[w] > n) { n = s.wk[w]; b = +w; } return b; };
 const packSt = () => { const s = pf.stat; return [pf.xp, s.k, s.d, s.hs, s.m, s.w, s.b, s.d5, favW(s) + 1]; };
-function statAdd(st, win, sum) { const s = pf.stat; for (const k of ['k', 'd', 'hs', 'd2', 'd3', 'd4', 'd5']) s[k] += int(st[k]); s.m++; if (win) s.w++; s.e += sum; s.t += Math.round(G.playT || 0); G.playT = 0; }
+function statAdd(st, win, sum) { const s = pf.stat; for (const k of ['k', 'd', 'hs', 'd2', 'd3', 'd4', 'd5']) s[k] += int(st[k]); s.a += int(st.as); s.g += int(st.dm); s.m++; if (win) s.w++; s.e += sum; s.t += Math.round(G.playT || 0); G.playT = 0; }
 function statKill(w) { const s = pf.stat; s.wk[w] = (s.wk[w] || 0) + 1; s.b = Math.max(s.b, G.streak); }
 const nf = v => v.toLocaleString(loc()), pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–', kd = (k, d) => (k / Math.max(1, d)).toFixed(2);
 const statRow = (k, v) => { const r = el('div', 'strow'); r.append(el('span', '', tr(k)), el('b', '', v)); return r; };
 function lvlBar(xp) { const l = lvlOf(xp), a = 120 * (l - 1) ** 2, b = 120 * l ** 2, d = el('div', 'lvl'), t = el('p'), q = el('span', 'bar'), f = el('i'); f.style.width = (xp - a) / (b - a) * 100 + '%'; q.append(f); t.append(el('b', '', tr('level', l)), el('span', '', tr('xpto', nf(b - xp)))); d.append(t, q); return d; }
 const badge = r => r ? el('span', 'role ' + r, tr('role.' + r)) : '';
 function statUi() {
-  const B = $('tstat'), s = pf.stat; B.textContent = ''; const h = el('div', 'shead'), n = el('h2', '', cfg.nick); h.append(n, badge(myRole())); B.append(h, lvlBar(pf.xp));
-  const A = el('div', 'stgrid'); A.append(statRow('kills', nf(s.k)), statRow('deaths', nf(s.d)), statRow('s.kd', kd(s.k, s.d)), statRow('r.hs', nf(s.hs) + ' (' + pct(s.hs, s.k) + ')'), statRow('s.m', nf(s.m)), statRow('s.w', nf(s.w) + ' (' + pct(s.w, s.m) + ')'), statRow('s.b', nf(s.b)), statRow('s.t', (s.t >= 3600 ? Math.floor(s.t / 3600) + ' h ' : '') + Math.floor(s.t % 3600 / 60) + ' min'), statRow('s.e', nf(s.e)), statRow('coinsnow', rich ? '∞' : nf(pf.coins))); B.append(A);
+  const B = $('tstat'), s = pf.stat; B.textContent = ''; const h = el('div', 'shead'), n = el('h2', '', cfg.nick); h.append(n, badge(myRole())); B.append(h, lvlBar(pf.xp), el('p', 'mute', tr('nextlvl', lvlOf(pf.xp) + 1, nf(lvlCoins(lvlOf(pf.xp) + 1)))));
+  const A = el('div', 'stgrid'); A.append(statRow('kills', nf(s.k)), statRow('deaths', nf(s.d)), statRow('s.kd', kd(s.k, s.d)), statRow('assists', nf(s.a)), statRow('st.dmg', nf(s.g)), statRow('r.hs', nf(s.hs) + ' (' + pct(s.hs, s.k) + ')'), statRow('s.m', nf(s.m)), statRow('s.w', nf(s.w) + ' (' + pct(s.w, s.m) + ')'), statRow('s.b', nf(s.b)), statRow('s.t', (s.t >= 3600 ? Math.floor(s.t / 3600) + ' h ' : '') + Math.floor(s.t % 3600 / 60) + ' min'), statRow('s.e', nf(s.e)), statRow('coinsnow', rich ? '∞' : nf(pf.coins))); B.append(A);
   B.append(el('h3', '', tr('s.multi'))); const C = el('div', 'stgrid'); C.append(...['d2', 'd3', 'd4', 'd5'].map(k => statRow('r.' + k, nf(s[k])))); B.append(C);
   B.append(el('h3', '', tr('s.guns'))); const W = Object.entries(s.wk).sort((a, b) => b[1] - a[1]).slice(0, 6); if (!W.length) B.append(el('p', 'mute', tr('s.none')));
   for (const [w, c] of W) { const r = el('div', 'gunrow'), q = el('span', 'bar'), f = el('i'); f.style.width = c / W[0][1] * 100 + '%'; q.append(f); r.append(el('span', '', WPN[w].name), q, el('b', '', nf(c))); B.append(r); }

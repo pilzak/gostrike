@@ -50,16 +50,17 @@ WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type',
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
 TEAM.forEach((t, i) => live(t, 'n', () => tr('team.' + i)));
 // Server je jen číslo: 0–7 jsou stálé, od 1000 je zakládají hráči. Mapa, režim i jméno se z čísla spočítají, takže seznam nejde rozbít cizími daty.
-const PERM = SRVTXT.length, MAXP = 8, SRVC = {}, SRVMAX = 1000 + NEWTXT.length * 90 * 4;
+const ARENAS = ['strechy', 'chram', 'portal'], KINDS = ARENAS.length * 2, PERM_KIND = [4, 5, 0, 1, 2, 3, 0, 1, 2, 4]; // druh = mapa × 2 + týmy
+const PERM = SRVTXT.length, MAXP = 8, SRVC = {}, SRVMAX = 1000 + NEWTXT.length * 90 * KINDS;
 const srvOk = id => Number.isInteger(id) && (id >= 0 && id < PERM || id >= 1000 && id < SRVMAX);
 function srvOf(id) {
-  if (SRVC[id]) return SRVC[id]; const own = id >= 1000, k = own ? (id - 1000) >> 2 : 0, s = SRVC[id] = { id, map: id & 2 ? 'chram' : 'strechy', team: id & 1 };
+  if (SRVC[id]) return SRVC[id]; const own = id >= 1000, kind = own ? (id - 1000) % KINDS : PERM_KIND[id], k = own ? Math.floor((id - 1000) / KINDS) : 0, s = SRVC[id] = { id, map: ARENAS[kind >> 1], team: kind & 1 };
   live(s, 'mapName', () => tr('map.' + s.map)); return live(s, 'name', () => own ? NEWTXT[k % NEWTXT.length][LANG] + '-' + (10 + Math.floor(k / NEWTXT.length)) : SRVTXT[id][LANG]);
 }
-const newSrv = kind => { let id; do id = 1000 + (Math.random() * NEWTXT.length * 90 | 0) * 4 + kind; while (srvPeople().has(id)); return id; };
+const newSrv = kind => { let id; do id = 1000 + (Math.random() * NEWTXT.length * 90 | 0) * KINDS + kind; while (srvPeople().has(id)); return id; };
 const DIFF = [{ react: .75, err: .11, turn: 4, dmg: .4 }, { react: .42, err: .06, turn: 7, dmg: .6 }, { react: .2, err: .03, turn: 12, dmg: .9 }];
 const ITEM = { hp: { t: 15, col: 0x3fbf6b }, ar: { t: 20, col: 0x2c8fe0 }, ammo: { t: 12, col: 0xf6b81f }, mega: { t: 40, col: 0xd9345b } };
-const PLAY_MS = 600000, PAUSE_MS = 14000, PERIOD = PLAY_MS + PAUSE_MS, SLOTS = 6, EYE = 1.62, FALL = 99;
+const PLAY_MS = 600000, PAUSE_MS = 18000, PERIOD = PLAY_MS + PAUSE_MS, SLOTS = 6, EYE = 1.62, FALL = 99;
 
 // klíče začínají původním názvem hry (odpal), aby hráčům zůstaly coiny a výbava
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('odpal.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('odpal.' + k, JSON.stringify(v)); } catch { } } };
@@ -69,7 +70,9 @@ const saveCfg = () => store.set('cfg', cfg);
 
 // ---------- stav ----------
 const G = { mode: 'menu', srv: 0, ents: new Map(), me: null, shots: [], proj: [], fx: [], tracers: [], nums: [], ro: Date.now(), joinedAt: 0, ready: false, shake: 0, hurt: [], feed: [], streak: 0, t: 0 };
-let R; const mkEnt = (id, o) => Object.assign({ id, name: '?', look: DEF_LOOK, lo: DEF_LO, team: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, w: 1, hp: 100, ar: 0, alive: false, k: 0, d: 0, ground: false, walk: 0, buf: [], prot: 0, respAt: 0, cool: 0, ammo: WPN.map(w => w.amm), mag: WPN.map(w => w.mag || 0), rel: 0, spin: 0, flash: 0, lean: 0 }, o);
+// výkon v zápase: a asistence, g poškození, h zásahy do hlavy, b nejdelší série, s série teď, m zabití nablízko
+const newDs = () => ({ a: 0, g: 0, h: 0, b: 0, s: 0, m: 0 });
+let R; const mkEnt = (id, o) => Object.assign({ id, name: '?', look: DEF_LOOK, lo: DEF_LO, team: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, w: 1, hp: 100, ar: 0, alive: false, k: 0, d: 0, ground: false, walk: 0, buf: [], prot: 0, respAt: 0, cool: 0, ammo: WPN.map(w => w.amm), mag: WPN.map(w => w.mag || 0), rel: 0, spin: 0, flash: 0, lean: 0, ds: newDs() }, o);
 const teamGame = () => srvOf(G.srv).team;
 const foes = (a, b) => a !== b && (!teamGame() || a.team !== b.team);
 const sndOf = w => WPN[w].snd || 'w' + w;
@@ -105,7 +108,15 @@ function moveBody(e, dt, wx, wz, jump) {
   if (e.ground) { e.jumped = 0; e.fly = false; }
   for (const p of World.map.pads) if (Math.abs(e.x - p.x) < 1 && Math.abs(e.z - p.z) < 1 && e.y - p.y < .35 && e.y >= p.y - .1) {
     e.x = p.x; e.z = p.z; [e.vx, e.vy, e.vz] = p.v; e.ground = false; e.jumped = 1; e.y += .05; e.fly = true; sound('pad', p.x, p.y, p.z, e === G.me); }
+  gates(e);
 }
+// kdo vejde do portálu, vyjde z náhodného jiného
+function gates(e) {
+  const L = World.map.gates; if (!L || now() < (e.gateT || 0)) return; const g = L.find(g => Math.abs(e.y - g.y) < 1.4 && Math.hypot(e.x - g.x, e.z - g.z) < .8); if (!g) return;
+  const o = L.filter(q => q !== g), t = o[Math.random() * o.length | 0], fx = -Math.sin(t.yaw), fz = -Math.cos(t.yaw), sp = Math.max(6, Math.hypot(e.vx, e.vz)); warpFx(e.x, e.y, e.z);
+  Object.assign(e, { x: t.x + fx * 1.35, y: t.y + .02, z: t.z + fz * 1.35, vx: fx * sp, vz: fz * sp, vy: 0, yaw: t.yaw, stepY: 0, gateT: now() + 900 }); if (e.ai) { e.ai.path = null; e.ai.think = 0; } if (e === G.me) G.warp = now(); warpFx(e.x, e.y, e.z, e === G.me);
+}
+function warpFx(x, y, z, own) { sound('gate', x, y + 1, z, own); for (let i = 0; i < 26; i++) { const a = rnd(6.283), q = rnd(1, 3.4); G.fx.push({ x: x + Math.cos(a) * .3, y: y + rnd(.2, 1.8), z: z + Math.sin(a) * .3, vx: Math.cos(a) * q, vy: rnd(-.4, 1.6), vz: Math.sin(a) * q, drag: 3, s: rnd(.07, .2), gs: -.1, life: rnd(.35, .8), t: 0, c: i % 3 ? [.6, .22, 1] : [1, .5, 1], add: 1, a: .9 }); } }
 function sound(n, x, y, z, own, v = 1) {
   if (own) return Snd.play(n, v); const c = G.cam; if (!c) return; const dx = x - c.m[12], dy = y - c.m[13], dz = z - c.m[14], d = Math.hypot(dx, dy, dz);
   Snd.play(n, v * .75 / (1 + (d / 9) ** 1.6), (dx * c.m[0] + dz * c.m[2]) / (d + 4) * .8);
@@ -196,6 +207,7 @@ function explode(p, x, y, z, direct) {
 function damage(src, tgt, dmg, w, head, kx = 0, ky = 0, kz = 0) {
   if (G.phase === 'end') return; if (src.bot && src !== tgt) dmg *= DIFF[cfg.diff].dmg; dmg = Math.round(dmg);
   if (src === G.me && tgt !== src) { Snd.play(head ? 'head' : 'hit', .8); G.mark = { t: now(), head }; const o = G.nums.find(n => n.e === tgt && now() - n.t < 350); if (o) { o.v += dmg; o.t = now(); o.head ||= head; } else G.nums.push({ e: tgt, v: dmg, t: now(), head, x: tgt.x, y: tgt.y + 2.1, z: tgt.z }); }
+  if (src !== tgt && src.local && tgt.alive && now() >= tgt.prot) { const q = Math.min(dmg, Math.max(0, tgt.hp + tgt.ar)); src.ds.g += q; if (src === G.me) G.st.dm += q; }
   if (tgt.local) apply(tgt, src.id, dmg, w, head, kx, ky, kz);
   else put('x', 20, wire(src.id), wire(tgt.id), dmg, w, head ? 1 : 0, +kx.toFixed(1), +ky.toFixed(1), +kz.toFixed(1));
 }
@@ -203,15 +215,19 @@ function apply(e, src, dmg, w, head, kx, ky, kz) {
   if (!e.alive || now() < e.prot || G.phase === 'end') return;
   e.vx += kx; e.vy += ky; e.vz += kz; if (ky > 2) { e.ground = false; e.jumped = 1; }
   const ab = Math.min(e.ar, Math.round(dmg * .6)); e.ar -= ab; e.hp -= dmg - ab; const s = G.ents.get(src);
+  if (src !== e.id) { const q = (e.by ||= new Map()).get(src); e.by.set(src, { d: (q && now() - q.t < 10000 ? q.d : 0) + dmg, t: now() }); }
   if (e.bot && s && s !== e && foes(e, s)) { e.ai.tgt = s; e.ai.seen = now(); e.ai.last = [s.x, s.y, s.z]; }
   if (e === G.me) { Snd.play('hurt', clamp(dmg / 40, .3, 1)); G.shake = Math.min(1, G.shake + dmg / 70); if (s && s !== e) G.hurt.push({ x: s.x, z: s.z, t: now() }); G.red = now(); }
   if (e.hp <= 0) kill(e, src, w, head);
 }
 function kill(e, src, w, head) {
-  e.alive = false; e.hp = 0; e.d++; e.respAt = now() + (e === G.me ? 2600 : 3000); e.zoom = false; put('f', 8, wire(e.id), wire(src), w, head ? 1 : 0); onDeath(e, G.ents.get(src), w, head);
+  e.alive = false; e.hp = 0; e.d++; e.respAt = now() + (e === G.me ? 2600 : 3000); e.zoom = false;
+  const as = [...(e.by || [])].filter(([id, q]) => id !== src && id !== e.id && q.d >= 15 && now() - q.t < 10000).map(q => q[0]).slice(0, 4); e.by = null; // asistence: aspoň 15 poškození v posledních 10 s
+  put('f', 8, wire(e.id), wire(src), w, head ? 1 : 0, as.map(wire)); onDeath(e, G.ents.get(src), w, head, as);
 }
-function onDeath(v, k, w, head) {
-  deathFx(v); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && k.local) k.k++;
+function onDeath(v, k, w, head, as = []) {
+  deathFx(v); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && k.local) { k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
+  for (const id of as) { const q = G.ents.get(id); if (!q?.local || q === k || q === v) continue; q.ds.a++; if (q === G.me) { G.st.as++; notePend(); gainXp(8); toast(tr('assist', v.name)); Snd.play('hit', .6); } }
   addFeed(k, v, w, head, self);
   if (v === G.me) { G.st.d++; notePend(); G.streak = 0; G.multi = 0; G.killer = self ? null : k; }
   if (k === G.me && !self) {
@@ -220,9 +236,11 @@ function onDeath(v, k, w, head) {
     statKill(w); if (go) killFx(5); else if (G.multi >= 2 && G.multi <= 4) killFx(G.multi); else if (head) Snd.say('hs', 1.3); banner(go || G.multi > 1 ? '' : head ? tr('headshot') : w === 0 ? tr('wrench') : '', go || G.multi > 1 ? '' : tr('killed', v.name));
   }
 }
-function gainXp(n) { const l = level(); pf.xp += n; store.set('pf', pf); if (level() > l) banner(tr('level', level()), tr('levelup')); }
+// odměna za úroveň: 2 → 200, 3 → 400, 4 → 700, 5 → 1000, 6 → 1700, 7 → 2500 …
+const LVLC = [0, 0, 200, 400, 700, 1000, 1700, 2500, 3400, 4400, 5500], lvlCoins = l => LVLC[l] ?? Math.min(10000, 5500 + (l - 10) * 900);
+function gainXp(n) { pf.xp += n; let c = 0; while (pf.lv < level()) c += lvlCoins(++pf.lv); store.set('pf', pf); if (c) { pf.coins += c; savePf(); banner(tr('level', pf.lv), tr('lvlup', c.toLocaleString(loc()))); Snd.play('lvl', .9); } }
 function spawn(e) {
-  e.rel = 0; e.burst = e.pend = null; e.mag = WPN.map(w => w.mag || 0);
+  e.rel = 0; e.by = null; e.burst = e.pend = null; e.mag = WPN.map(w => w.mag || 0);
   const S = World.map.spawns; let best = S[0], bs = -1; for (const s of S) { let d = 60; for (const o of G.ents.values()) if (o.alive && o !== e) d = Math.min(d, Math.hypot(o.x - s.x, o.z - s.z) * (foes(e, o) ? 1 : 1.6)); d += rnd(9); if (d > bs) { bs = d; best = s; } }
   Object.assign(e, { x: best.x, y: best.y + .02, z: best.z, vx: 0, vy: 0, vz: 0, hp: 100, ar: 0, alive: true, prot: now() + 1800, yaw: Math.atan2(best.x, best.z), pitch: 0, cool: 0, stepY: 0, ammo: WPN.map(w => w.amm) }); if (e.bot) e.ai = newAi(); if (e === G.me) { keys.fire = false; G.killer = null; }
 }
@@ -313,15 +331,16 @@ function netLeave() { const c = Net.chan; Net.chan = null; if (c && c !== Net.lo
 const r2 = v => Math.round(v * 100) / 100;
 function netSend(force) {
   const c = Net.chan, m = G.me; if (!c || !m || !G.ready || (!force && now() - Net.last < 50)) return; Net.last = now(); const T = now(); ring.x = ring.x.filter(h => T - h.t < 1500); ring.q = ring.q.filter(h => T - h.t < 700);
-  const o = { srv: G.srv, hid: document.hidden ? 1 : 0, j: G.joinedAt, ro: G.ro, n: cfg.nick, l: pf.look, t: m.team, p: [r2(m.x), r2(m.y), r2(m.z), r2(m.yaw % 6.2832), r2(m.pitch), m.w, m.hp, m.ar, m.alive ? 1 : 0, m.k, m.d, now() < m.prot ? 1 : 0, m.rel > 0 ? 1 : 0, pf.sk[m.w] || 0], q: ring.q, x: ring.x, f: ring.f, pk: ring.pk, m: ring.m };
-  o.b = G.host ? [...G.ents.values()].filter(e => e.bot).map(e => [+e.id[1], r2(e.x), r2(e.y), r2(e.z), r2(e.yaw % 6.2832), r2(e.pitch), e.w, e.hp, e.ar, e.alive ? 1 : 0, e.k, e.d, e.team, e.rel > 0 ? 1 : 0]) : null;
+  const o = { srv: G.srv, hid: document.hidden ? 1 : 0, j: G.joinedAt, ro: G.ro, n: cfg.nick, l: pf.look, t: m.team, p: [r2(m.x), r2(m.y), r2(m.z), r2(m.yaw % 6.2832), r2(m.pitch), m.w, m.hp, m.ar, m.alive ? 1 : 0, m.k, m.d, now() < m.prot ? 1 : 0, m.rel > 0 ? 1 : 0, pf.sk[m.w] || 0, ...dsOut(m)], q: ring.q, x: ring.x, f: ring.f, pk: ring.pk, m: ring.m };
+  o.b = G.host ? [...G.ents.values()].filter(e => e.bot).map(e => [+e.id[1], r2(e.x), r2(e.y), r2(e.z), r2(e.yaw % 6.2832), r2(e.pitch), e.w, e.hp, e.ar, e.alive ? 1 : 0, e.k, e.d, e.team, e.rel > 0 ? 1 : 0, ...dsOut(e)]) : null;
   while (JSON.stringify(o).length > 3700 && o.q.length) o.q = o.q.slice(Math.ceil(o.q.length / 2)); while (JSON.stringify(o).length > 3700 && o.f.length > 1) o.f = o.f.slice(1);
   if (c === Net.lobby) o.c = null; // nouzový provoz bez vlastní místnosti: ať se stav vejde do limitu
   c.presence(o).catch(() => { });
 }
-function snap(e, a) {
-  const s = { t: now(), x: num(a[0]), y: num(a[1]), z: num(a[2]), yaw: num(a[3]), pitch: num(a[4], 0, -1.6, 1.6) }, l = e.buf[e.buf.length - 1]; if (l && Math.hypot(l.x - s.x, l.y - s.y, l.z - s.z) > 7) e.buf.length = 0; e.buf.push(s); if (e.buf.length > 12) e.buf.shift();
-  e.w = num(a[5], 1, 0, WPN.length - 1) | 0; e.hp = num(a[6], 0, 0, 200); e.ar = num(a[7], 0, 0, 100); e.alive = !!a[8]; e.k = num(a[9]) | 0; e.d = num(a[10]) | 0;
+const dsOut = e => [Math.round(e.ds.g), e.ds.h, e.ds.a, e.ds.b, e.ds.m];
+function snap(e, a, di) {
+  const s = { t: now(), x: num(a[0]), y: num(a[1]), z: num(a[2]), yaw: num(a[3]), pitch: num(a[4], 0, -1.6, 1.6) }, l = e.buf[e.buf.length - 1]; if (l && Math.hypot(l.x - s.x, l.y - s.y, l.z - s.z) > 7) { e.buf.length = 0; if (World.map.gates && e.alive && a[8]) { warpFx(l.x, l.y, l.z); warpFx(s.x, s.y, s.z); } } e.buf.push(s); if (e.buf.length > 12) e.buf.shift();
+  e.w = num(a[5], 1, 0, WPN.length - 1) | 0; e.hp = num(a[6], 0, 0, 200); e.ar = num(a[7], 0, 0, 100); e.alive = !!a[8]; e.k = num(a[9]) | 0; e.d = num(a[10]) | 0; const n = i => num(a[di + i], 0, 0, 1e6) | 0; e.ds = { g: n(0), h: n(1), a: n(2), b: n(3), m: n(4), s: e.ds.s };
 }
 function netRecv() {
   const c = Net.chan; if (!c) { G.host = true; return; } const live = new Set(), T = now(); let host = null, hj = G.joinedAt, hid = '';
@@ -334,14 +353,14 @@ function netRecv() {
     if (!live.has(p.peer)) continue; const d = p.presence; let S = Net.seen.get(p.peer), e = G.ents.get(p.peer);
     if (!e) { e = mkEnt(p.peer, { remote: true }); G.ents.set(p.peer, e); if (G.ready) sysChat(tr('joined', str(d.n, 16) || tr('noname'))); }
     if (S && S.d === d) continue; const first = !S; if (first) Net.seen.set(p.peer, S = { q: 0, x: 0, f: 0, pk: 0, m: 0 }); S.d = d;
-    e.pid = pidOf(p); e.name = str(d.n, 16) || tr('noname'); e.look = cleanLook(d.l); e.team = d.t ? 1 : 0; snap(e, d.p); e.prot = d.p[11] ? T + 200 : 0; remRel(e, d.p[12]); e.sk = num(d.p[13], 0, 0, SKINS.length - 1) | 0;
-    if (host === p) { const ids = new Set(); for (const b of arr(d.b)) { if (!Array.isArray(b)) continue; const id = 'b' + (num(b[0], 0, 0, SLOTS - 1) | 0); ids.add(id); let q = G.ents.get(id); if (!q) G.ents.set(id, q = mkEnt(id, { name: BOTTXT[+id[1]][LANG], look: botLook(+id[1]), lo: botLo(+id[1]), sk: botSk(+id[1]), bot: true, ai: newAi() })); q.local = false; snap(q, b.slice(1)); q.team = b[12] ? 1 : 0; remRel(q, b[13]); } for (const q of [...G.ents.values()]) if (q.bot && !ids.has(q.id)) G.ents.delete(q.id); }
+    e.pid = pidOf(p); e.name = str(d.n, 16) || tr('noname'); e.look = cleanLook(d.l); e.team = d.t ? 1 : 0; snap(e, d.p, 14); e.prot = d.p[11] ? T + 200 : 0; remRel(e, d.p[12]); e.sk = num(d.p[13], 0, 0, SKINS.length - 1) | 0;
+    if (host === p) { const ids = new Set(); for (const b of arr(d.b)) { if (!Array.isArray(b)) continue; const id = 'b' + (num(b[0], 0, 0, SLOTS - 1) | 0); ids.add(id); let q = G.ents.get(id); if (!q) G.ents.set(id, q = mkEnt(id, { name: BOTTXT[+id[1]][LANG], look: botLook(+id[1]), lo: botLo(+id[1]), sk: botSk(+id[1]), bot: true, ai: newAi() })); q.local = false; snap(q, b.slice(1), 13); q.team = b[12] ? 1 : 0; remRel(q, b[13]); } for (const q of [...G.ents.values()]) if (q.bot && !ids.has(q.id)) G.ents.delete(q.id); }
     const news = (k, fn) => { let mx = S[k]; for (const a of arr(d[k])) if (Array.isArray(a) && num(a[0]) > S[k]) { if (!first) fn(a); mx = Math.max(mx, num(a[0], 0, 0, 1e12)); } S[k] = mx; };
     // odesílatel smí mluvit jen za sebe, hostitel i za boty
     const owns = id => id === p.peer || (host === p && /^b\d$/.test(id));
     news('q', a => { const s = owns(a[1]) && G.ents.get(a[1]); if (s) remoteShot(s, num(a[2], 1, 0, WPN.length - 1) | 0, [num(a[3]), num(a[4]), num(a[5])], num(a[6]), num(a[7]), num(a[8], 50, 0, 200)); });
     news('x', a => { const t = G.ents.get(unwire(a[2])); if (owns(a[1]) && t?.local) apply(t, a[1], num(a[3], 0, 0, 200), num(a[4], 1, 0, WPN.length - 1) | 0, !!a[5], num(a[6], 0, -20, 20), num(a[7], 0, -20, 20), num(a[8], 0, -20, 20)); });
-    news('f', a => { const v = owns(a[1]) && G.ents.get(a[1]); if (v) { v.alive = false; onDeath(v, G.ents.get(unwire(a[2])), num(a[3], 1, 0, 99) | 0, !!a[4]); } });
+    news('f', a => { const v = owns(a[1]) && G.ents.get(a[1]); if (v) { v.alive = false; onDeath(v, G.ents.get(unwire(a[2])), num(a[3], 1, 0, 99) | 0, !!a[4], arr(a[5]).slice(0, 4).map(unwire)); } });
     news('pk', a => { const it = World.map.items[num(a[1]) | 0]; if (it) { it.off = T + ITEM[it.type].t * 1000; sound('pick', it.x, it.y, it.z, false); } }); news('m', a => { if (!isMod('mute', e.pid)) chatLine(e, str(a[1], 120)); });
   }
   for (const [id, e] of G.ents) if (e.remote && !live.has(id)) { G.ents.delete(id); Net.seen.delete(id); sysChat(tr('left', e.name)); }
@@ -379,12 +398,22 @@ function stepFx(dt) {
   G.tracers = G.tracers.filter(t => (t.t += dt) < t.life); G.proj = G.proj.filter(p => { for (let i = 0; i < 2; i++) if (!stepProj(p, dt / 2)) return false; return true; });
   for (const p of G.proj) R.lights.push({ x: p.x, y: p.y, z: p.z, r: 4, c: PCOL[p.w], k: 1.4 });
   for (const e of G.ents.values()) { e.flash = Math.max(0, e.flash - dt * 14); if (e.flash > 0 && e.w && e.alive) { const m = muzzle(e); R.lights.unshift({ x: m[0], y: m[1], z: m[2], r: 6, c: [1, .75, .4], k: 1.2 * e.flash }); } }
+  mapLights();
 }
 
 // ---------- svět a zbraň v ruce ----------
+// zářivky haly: svítí nejbližší, vzdálenější plynule slábnou, aby nic neproblikávalo
+function mapLights() { const L = World.map?.lights, c = G.cam?.m; if (!L || !c) return; const n = 4 - Math.min(2, R.lights.length); R.lights.length = Math.min(2, R.lights.length); const S = L.map(l => ({ l, d: Math.hypot(l.x - c[12], (l.y - c[13]) * 1.5, l.z - c[14]) })).sort((a, b) => a.d - b.d), far = S[n]?.d ?? 99; for (const q of S.slice(0, n)) R.lights.push({ ...q.l, k: q.l.k * clamp((far - q.d) / 5, 0, 1) }); }
+function gateDraw(p, t, n) {
+  const M = M4.trs(p.x, p.y + 1.32, p.z, 1, 1, 1, 0, p.yaw, 0), N = 14; for (let i = 0; i < N; i++) { const a = i / N * 6.2832, x = Math.cos(a) * 1.12, y = Math.sin(a) * 1.28; R.part('box', M, x, y, 0, .2, .64, .34, [.035, .025, .06], 0, 0, 0, Math.atan2(y / 1.28 * 1.12, x) ); R.part('box', M, x * .9, y * .9, 0, .05, .5, .38, [.62, .2, 1], .75 + .25 * Math.sin(t * 3 - i * .9), 0, 0, Math.atan2(y, x)); }
+  R.part('cyl', M, 0, 0, 0, 1.96, .03, 2.26, [.05, .012, .11], .9, HP);
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw); for (let i = 0; i < 64; i++) { const k = (t * .34 + i * .137 + n * .3) % 1, a = (i % 4) * 1.5708 + (i >> 2) * .1 + k * 5.2 + t * 1.1, q = (1 - k) * .98, x = Math.cos(a) * q, y = Math.sin(a) * q * 1.15, f = Math.sin(k * Math.PI), o = i & 1 ? .07 : -.07; R.particle(p.x + c * x - s * o, p.y + 1.32 + y, p.z - s * x - c * o, .16 + .2 * (1 - k), (i % 4 ? .42 : .95) * f, (i % 4 ? .1 : .42) * f, f, 0); }
+  R.particle(p.x, p.y + 1.32, p.z, .95 + .08 * Math.sin(t * 2.2 + n), .2, .05, .42, 0);
+}
 function drawWorldDyn(t) {
   const I = M4.id(), m = World.map;
   for (const p of m.pads) { const y = p.y; R.part('box', I, p.x, y + .05, p.z, 2.1, .12, 2.1, C.dark); R.part('box', I, p.x, y + .1, p.z, 1.75, .08, 1.75, C.yel, .35); const a = Math.atan2(-p.v[0], -p.v[2]), M = M4.trs(p.x, y, p.z, 1, 1, 1, 0, a, 0); for (let i = 0; i < 3; i++) { const k = (t * 1.6 + i / 3) % 1; for (const s of [-1, 1]) R.part('box', M, s * .23, .16 + k * 1.1, .15 - k * .3, .56 * (1 - k * .5), .05, .13, C.org, .9, 0, s * -.7); } }
+  for (const [i, p] of (m.gates || []).entries()) gateDraw(p, t, i);
   for (const it of m.items) {
     R.part('cyl', I, it.x, it.y + .04, it.z, 1.1, .07, 1.1, C.dark); const c = hex(ITEM[it.type].col); R.part('cyl', I, it.x, it.y + .06, it.z, .85, .06, .85, c, .5); if (now() < it.off) continue;
     const M = M4.trs(it.x, it.y + .72 + Math.sin(t * 2.4 + it.i) * .09, it.z, 1, 1, 1, 0, t * 1.5 + it.i, 0), big = it.type === 'mega' ? 1.5 : 1;
@@ -413,13 +442,14 @@ const inGame = () => G.mode === 'play' && !G.paused;
 function lock() { const c = $('gl'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { freeLook = true; }); if (!c.requestPointerLock) freeLook = true; } catch { freeLook = true; } }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === $('gl'); if (locked) freeLook = false; else if (inGame() && !freeLook && !G.chatting) pause(true); });
 document.addEventListener('pointerlockerror', () => { freeLook = true; });
-document.addEventListener('mousemove', ev => { if (!inGame() || !(locked || freeLook) || !G.me?.alive) return; const mx = clamp(ev.movementX, -300, 300), my = clamp(ev.movementY, -300, 300), s = .0021 * cfg.sens * (G.me.zoom ? .3 : 1); G.me.yaw -= mx * s; G.me.pitch = clamp(G.me.pitch - my * s, -1.54, 1.54); V.sx = clamp(V.sx + mx * .0004, -.08, .08); V.sy = clamp(V.sy + my * .0004, -.08, .08); });
-$('gl').addEventListener('mousedown', ev => { if (!inGame()) return; if (!locked) lock(); if (ev.button === 0) keys.fire = keys.click = true; if (ev.button === 2 && WPN[G.me.w].arc) keys.heavy = true; else if (ev.button === 2) G.me.zoom = WPN[G.me.w].zoom ? !G.me.zoom : false; ev.preventDefault(); });
+document.addEventListener('mousemove', ev => { G.act = now(); if (!inGame() || !(locked || freeLook) || !G.me?.alive) return; const mx = clamp(ev.movementX, -300, 300), my = clamp(ev.movementY, -300, 300), s = .0021 * cfg.sens * (G.me.zoom ? .3 : 1); G.me.yaw -= mx * s; G.me.pitch = clamp(G.me.pitch - my * s, -1.54, 1.54); V.sx = clamp(V.sx + mx * .0004, -.08, .08); V.sy = clamp(V.sy + my * .0004, -.08, .08); });
+$('gl').addEventListener('mousedown', ev => { if (!inGame()) return; G.act = now(); if (!locked) lock(); if (ev.button === 0) keys.fire = keys.click = true; if (ev.button === 2 && WPN[G.me.w].arc) keys.heavy = true; else if (ev.button === 2) G.me.zoom = WPN[G.me.w].zoom ? !G.me.zoom : false; ev.preventDefault(); });
 addEventListener('mouseup', ev => { if (ev.button === 0) keys.fire = false; }); addEventListener('contextmenu', ev => { if (G.mode === 'play') ev.preventDefault(); });
 addEventListener('wheel', ev => { if (!inGame()) return; const d = ev.deltaY > 0 ? 1 : -1; if (now() - (keys.wh || 0) > 70) { keys.wh = now(); setW(G.me.lo[(G.me.lo.indexOf(G.me.w) + d + 4) % 4]); } }, { passive: true });
 addEventListener('blur', () => { for (const k in keys) if (k !== 'wh') keys[k] = false; });
 function setW(w) { const e = G.me; if (!e?.alive || e.w === w) return; V.lastW = e.w; V.hw = e.w; V.ht = now(); e.w = w; e.zoom = false; e.rel = 0; e.burst = e.pend = null; V.insp = 0; V.sw = 0; e.cool = Math.max(Math.min(e.cool, .5), RELIC[w] ? .5 : .24); Snd.play('sw', .6); }
 addEventListener('keydown', ev => {
+  G.act = now();
   if (G.mode !== 'play') return; if (G.chatting) { if (ev.code === 'Enter') { const i = $('say'), v = i.value.trim().slice(0, 120); if (v && isMod('mute', myPid())) toast(tr('a.muted')); else if (v) { put('m', 3, v); chatLine(G.me, v); } i.value = ''; endChat(); } if (ev.code === 'Escape') endChat(); return; }
   if (G.paused) { if (ev.code === 'Escape' && !ev.repeat) resume(); return; } if (ev.ctrlKey || ev.metaKey) return;
   keys[ev.code] = true; const d = /^Digit([1-4])$/.exec(ev.code); if (d) setW(G.me.lo[d[1] - 1]); if (ev.code === 'KeyQ') setW(V.lastW); if (ev.code === 'KeyR' && G.me?.alive) reload(G.me); if (ev.code === 'KeyF' && !ev.repeat && G.me?.alive) setW(G.me.w === G.me.lo[3] ? (V.lastW === G.me.lo[3] ? G.me.lo[0] : V.lastW) : G.me.lo[3]); if (ev.code === 'KeyV' && G.me?.alive && RELIC[G.me.w] && !(G.me.rel > 0)) V.insp = now(); if (ev.code === 'Tab') G.board = true; if (ev.code === 'Escape' && freeLook) pause(true);
@@ -444,7 +474,7 @@ function meStep(dt) {
 }
 function roundTick() {
   const T = Date.now() - G.ro, id = Math.floor(T / PERIOD), in_ = T - id * PERIOD, key = G.ro + ':' + id; G.left = Math.max(0, PLAY_MS - in_); const ph = in_ < PLAY_MS ? 'play' : 'end';
-  if (key !== G.rk) { const first = !G.rk; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.local) { e.k = e.d = 0; if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
+  if (key !== G.rk) { const first = !G.rk; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
   if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
 const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (a.id < b.id ? -1 : 1));
@@ -465,15 +495,17 @@ function leave() { G.tok = null; settle(false); netLeave(); pause(false); docume
 let lastT = 0;
 function tick(ts) { requestAnimationFrame(tick); const dt = Math.min(.05, (ts - lastT) / 1000 || .016); lastT = ts; step(dt); draw(dt); }
 function step(dt) {
-  G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); if (G.me && G.ready) { G.playT = (G.playT || 0) + dt; meStep(dt); }
+  G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); if (G.me && G.ready) { G.playT = (G.playT || 0) + dt; if (G.phase === 'play' && now() - (G.act || 0) < 20000) { G.st.tm += dt; if (now() - (G.pendT || 0) > 10000) { G.pendT = now(); notePend(); } } meStep(dt); }
   for (const e of G.ents.values()) { if (e.bot && e.local) { if (e.alive) botStep(e, dt); else if (now() > e.respAt && G.phase !== 'end') spawn(e); } else if (!e.local) { interp(e, dt); if (e.rel > 0) e.rel = Math.max(.01, e.rel - dt); } e.walk += Math.hypot(e.vx, e.vz) * dt * 1.35; }
   for (const e of G.ents.values()) e.spinV = lerp(e.spinV ?? e.spin, e.spin, 1 - Math.exp(-dt * 13));
   stepFx(dt); if (G.mode === 'play') netSend(); G.shake *= Math.exp(-dt * 6);
 }
+// pohled na mapu před začátkem zápasu a na obrázcích v seznamu
+const ORB = { strechy: [40, 17, -.36], chram: [24, 15, -.5], portal: [15, 7.4, -.38] }, orbit = (id, a) => { const [d, y, p] = ORB[id]; return M4.trs(Math.sin(a) * d, y, Math.cos(a) * d, 1, 1, 1, p, a, 0); };
 function draw(dt) {
   const e = G.me; let m, fov = cfg.fov * Math.PI / 180, view = false; const q = G.shake * G.shake, sh = () => rnd(-1, 1) * q * .035;
   if (G.mode === 'menu') { lobbyDraw(dt); hud(); return; }
-  if (!e || !G.ready) { const a = G.t * .045 + .6, c = srvOf(G.srv).map === 'chram', r = c ? 24 : 40; m = M4.trs(Math.sin(a) * r, c ? 15 : 17, Math.cos(a) * r, 1, 1, 1, c ? -.5 : -.36, a, 0); fov = 1.05; }
+  if (!e || !G.ready) { m = orbit(srvOf(G.srv).map, G.t * .045 + .6); fov = 1.05; }
   else if (!e.alive) { const k = G.killer; if (k?.alive) { const y = Math.atan2(-(k.x - e.x), -(k.z - e.z)); e.yaw += angDiff(y, e.yaw) * Math.min(1, dt * 5); e.pitch += (Math.atan2(k.y - e.y - 1.5, Math.hypot(k.x - e.x, k.z - e.z)) - e.pitch) * Math.min(1, dt * 5); } m = M4.trs(e.x, Math.max(e.y, World.map.kill) + 2.4, e.z, 1, 1, 1, e.pitch, e.yaw, 0); }
   else { V.zoom = lerp(V.zoom || 0, e.zoom ? 1 : 0, 1 - Math.exp(-dt * 13)); fov = lerp(fov, .34, V.zoom); m = M4.trs(e.x, e.y + EYE + (e.stepY || 0) - (G.landDip || 0) * .16, e.z, 1, 1, 1, e.pitch + sh(), e.yaw + sh(), sh() - (V.sx || 0) * .15); view = !e.zoom; }
   G.cam = { m, fov }; R.frame(G.cam, G.t, () => drawWorldDyn(G.t), view ? () => drawView(G.t) : null); hud(dt);
@@ -488,6 +520,7 @@ function hud() {
   const e = G.me, T = now(), c = G.cam.m, eye = [c[12], c[13], c[14]]; cx.textAlign = 'center'; cx.lineJoin = 'round';
   for (const o of G.ents.values()) { if (o === e || !o.alive) continue; const ally = teamGame() && o.team === e.team; if (!ally && (T > (o.nameT || 0))) { o.nameT = T + 150; o.nameV = Math.hypot(o.x - eye[0], o.z - eye[2]) < 45 && World.los(eye, [o.x, o.y + 1.6, o.z]); } if (!ally && !o.nameV) continue; const p = R.project(o.x, o.y + 2.02, o.z); if (!p) continue; const s = clamp(22 - p[2] * .25, 13, 18); cx.font = `600 condensed ${s}px "Tektur","Bahnschrift","Arial Narrow",sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,28,32,.75)'; cx.fillStyle = teamGame() ? TEAM[o.team].css : '#fff'; cx.strokeText(o.name, p[0], p[1]); cx.fillText(o.name, p[0], p[1]); if (!o.bot) { cx.fillStyle = '#6ea8ff'; cx.fillRect(p[0] - 10, p[1] + 4, 20, 2); } }
   G.nums = G.nums.filter(n => T - n.t < 800); for (const n of G.nums) { const k = (T - n.t) / 800, p = R.project(n.x, n.y + k * .9, n.z); if (!p) continue; cx.globalAlpha = 1 - k * k; cx.font = `800 condensed ${n.head ? 28 : 22}px "Tektur","Bahnschrift","Arial Narrow",sans-serif`; cx.lineWidth = 4; cx.strokeStyle = '#1d2a30'; cx.fillStyle = n.head ? '#ff6a45' : '#fff'; cx.strokeText(n.v, p[0], p[1]); cx.fillText(n.v, p[0], p[1]); cx.globalAlpha = 1; }
+  const wk = 1 - (T - (G.warp || -1e9)) / 420; if (wk > 0) { const q = cx.createRadialGradient(w / 2, h / 2, h * .08, w / 2, h / 2, w * .62); q.addColorStop(0, 'rgba(214,150,255,.35)'); q.addColorStop(1, 'rgba(96,22,190,.95)'); cx.globalAlpha = wk * wk; cx.fillStyle = q; cx.fillRect(0, 0, w, h); cx.globalAlpha = 1; }
   const X = w / 2, Y = h / 2; if (e.alive) {
     if (e.zoom) { const r = Math.min(w, h) * .44; cx.fillStyle = 'rgba(10,14,16,.93)'; cx.beginPath(); cx.rect(0, 0, w, h); cx.moveTo(X + r, Y); cx.arc(X, Y, r, 0, Math.PI * 2, true); cx.fill(); cx.strokeStyle = '#101618'; cx.lineWidth = 3; cx.beginPath(); cx.arc(X, Y, r, 0, 7); cx.stroke(); cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X - r, Y); cx.lineTo(X + r, Y); cx.moveTo(X, Y - r); cx.lineTo(X, Y + r); cx.stroke(); cx.fillStyle = '#ff5b3a'; cx.fillRect(X - 1.5, Y - 1.5, 3, 3); }
     else { const g = WPN[e.w].fall ? 17 : 5 + Math.hypot(e.vx, e.vz) * .5 + clamp(1 - (T - (e.shotAt || 0)) / 200, 0, 1) * 7; for (const [col, lw] of [['rgba(20,28,32,.8)', 4], ['#fff', 2]]) { cx.strokeStyle = col; cx.lineWidth = lw; cx.beginPath(); if (WPN[e.w].fall || WPN[e.w].proj?.r) cx.arc(X, Y, WPN[e.w].proj ? 9 : g, 0, 7); else for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { cx.moveTo(X + a * g, Y + b * g); cx.lineTo(X + a * (g + 7), Y + b * (g + 7)); } cx.stroke(); } cx.fillStyle = '#fff'; cx.fillRect(X - 1, Y - 1, 2, 2); }
@@ -504,9 +537,21 @@ function hud() {
 }
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 function buildBar() { const B = $('bar'); B.textContent = ''; pf.lo.forEach((w, i) => { const b = el('b', '', i === 3 ? 'F' : i + 1); b.append(el('span', '', WPN[w].name)); B.append(b); }); }
+// odznáčky po zápase: [klíč, hodnota, zobrazení]; nejmíň smrtí platí jen pro toho, kdo opravdu bojoval
+const AWARDS = [['k', e => e.k], ['g', e => e.ds.g], ['h', e => e.ds.h], ['b', e => e.ds.b < 2 ? 0 : e.ds.b], ['a', e => e.ds.a], ['m', e => e.ds.m]];
+function awards(L) {
+  const M = new Map(L.map(e => [e, []])), give = (k, W, v) => { if (W.length <= 2) for (const e of W) M.get(e).push([k, v]); };
+  for (const [k, f] of AWARDS) { const v = Math.max(0, ...L.map(f)); if (v > 0) give(k, L.filter(e => f(e) === v), v); }
+  const F = L.filter(e => e.k + e.ds.a > 1 || e.ds.g >= 150); if (F.length > 1) { const v = Math.min(...F.map(e => e.d)); give('d', F.filter(e => e.d === v), v); } return M;
+}
 function board() {
-  const B = $('rows'); B.textContent = ''; $('bh').textContent = G.phase === 'end' ? winner().text : srvOf(G.srv).name; $('bs').textContent = G.phase === 'end' ? tr('nextin', G.next) : tr(teamGame() ? 'go.team' : 'go.ffa', srvOf(G.srv).mapName);
-  const add = L => L.forEach((e, i) => { const r = el('tr', e === G.me ? 'you' : ''); r.append(el('td', '', i + 1), nmTd(e), el('td', '', e.k), el('td', '', e.d)); if (teamGame()) r.firstChild.style.boxShadow = 'inset 5px 0 ' + TEAM[e.team].css; B.append(r); }); const r = ranks(); if (teamGame()) { const s = teamScore(), o = s[0] >= s[1] ? [0, 1] : [1, 0]; for (const t of o) { const h = el('tr', 'th'); const d = el('td', '', TEAM[t].n); d.colSpan = 2; d.style.color = TEAM[t].css; h.append(d, el('td', '', s[t]), el('td')); B.append(h); add(r.filter(e => e.team === t)); } } else add(r);
+  const end = G.phase === 'end', B = $('rows'), r = ranks(), A = end ? awards(r) : null, X = $('board'); B.textContent = ''; X.classList.toggle('end', end); $('bh').textContent = end ? winner().text : srvOf(G.srv).name; $('bs').textContent = end ? tr('nextin', G.next) : tr(teamGame() ? 'go.team' : 'go.ffa', srvOf(G.srv).mapName);
+  const add = L => L.forEach((e, i) => {
+    const n = r.indexOf(e), md = end && n < 3 && e.k > 0 ? n + 1 : 0, q = el('tr', (e === G.me ? 'you ' : '') + (md ? 'md' + md : '')), no = el('td'), nm = nmTd(e); no.append(md ? el('span', 'medal', md + '.') : ((end ? n : i) + 1) + '');
+    if (md) nm.prepend(el('span', 'mtag', tr('md.' + md))); if (A?.get(e).length) { const w = el('div', 'aws'); for (const [k, v] of A.get(e)) { const c = el('span', 'aw aw-' + k, tr('aw.' + k)); c.append(el('b', '', v.toLocaleString(loc()))); w.append(c); } nm.append(w); }
+    q.append(no, nm, el('td', '', e.k), el('td', '', e.d), el('td', '', e.ds.a), el('td', '', Math.round(e.ds.g).toLocaleString(loc()))); if (teamGame()) no.style.boxShadow = 'inset 5px 0 ' + TEAM[e.team].css; B.append(q);
+  });
+  if (teamGame()) { const s = teamScore(), o = s[0] >= s[1] ? [0, 1] : [1, 0]; for (const t of o) { const h = el('tr', 'th'), d = el('td', '', TEAM[t].n); d.colSpan = 2; d.style.color = TEAM[t].css; h.append(d, el('td', '', s[t]), el('td'), el('td'), el('td')); B.append(h); add(r.filter(e => e.team === t)); } } else add(r);
 }
 function addFeed(k, v, w, head, self) { if (G.mode !== 'play') return; const r = el('p'); const nm = e => { const s = el('b', e === G.me ? 'you' : '', e.name); if (teamGame()) s.style.color = TEAM[e.team].css; return s; }; if (self) r.append(nm(v), el('span', '', w === FALL ? tr('fell') : tr('boom'))); else r.append(nm(k), el('span', head ? 'hd' : '', WPN[w]?.name || tr('fall')), nm(v)); const F = $('feed'); F.append(r); while (F.children.length > 5) F.firstChild.remove(); setTimeout(() => r.remove(), 6000); }
 // přepnutí jazyka kdykoliv, i uprostřed zápasu

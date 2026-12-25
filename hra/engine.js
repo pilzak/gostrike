@@ -241,7 +241,7 @@ class Renderer {
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
     [[3, 0], [3, 12], [4, 24], [1, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); });
     gl.bindVertexArray(null);
-    this.world = { vao, b, n: mesh.length / 11 }; this.env = env;
+    this.world = { vao, b, n: mesh.length / 11, cast: mesh.cast ?? mesh.length / 11 }; this.env = env;
     const s = env.sun, l = Math.hypot(...s); env.sunN = s.map(v => v / l);
     const V = M4.look(env.sunN[0] * 80, env.sunN[1] * 80, env.sunN[2] * 80, 0, 0, 0);
     this.shadowVP = M4.mul(M4.ortho(-bound, bound, -bound, bound, 5, 170), V);
@@ -277,7 +277,7 @@ class Renderer {
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
-      gl.useProgram(this.P.stD.p); gl.uniformMatrix4fv(this.P.stD.u.uVP, false, this.shadowVP); gl.bindVertexArray(this.world.vao); gl.drawArrays(gl.TRIANGLES, 0, this.world.n);
+      gl.useProgram(this.P.stD.p); gl.uniformMatrix4fv(this.P.stD.u.uVP, false, this.shadowVP); gl.bindVertexArray(this.world.vao); gl.drawArrays(gl.TRIANGLES, 0, this.world.cast);
       gl.useProgram(this.P.dyD.p); gl.uniformMatrix4fv(this.P.dyD.u.uVP, false, this.shadowVP); this.flushInst(this.P.dyD); this.flushMesh(this.P.dyD);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -349,8 +349,8 @@ function geoBall(n, m) {
 function buildWorldMesh(boxes) {
   const out = [], solid = boxes.filter(b => !b.deco);
   const dirs = []; for (let i = 0; i < 18; i++) { const y = (i + .5) / 18, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
-  const cache = new Map();
-  for (const b of boxes) for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
+  let cast = -1; // strop se do stínů nekreslí, jinak by v hale byla tma
+  for (const b of boxes) { if (b.ns && cast < 0) cast = out.length; for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
     if (b.deco && a === 1 && s === 0) continue;
     const u = (a + 1) % 3, v = (a + 2) % 3, lu = b.max[u] - b.min[u], lv = b.max[v] - b.min[v], step = b.deco ? 999 : 1.25;
     const nu = Math.max(1, Math.round(lu / step)), nv = Math.max(1, Math.round(lv / step)), n = [0, 0, 0]; n[a] = s ? 1 : -1;
@@ -370,8 +370,8 @@ function buildWorldMesh(boxes) {
       const A = G(i, j), B = G(i + 1, j), C = G(i + 1, j + 1), D = G(i, j + 1);
       if (A[9] + C[9] > B[9] + D[9]) out.push(A, B, C, A, C, D); else out.push(A, B, D, B, C, D);
     }
-  }
-  const f = new Float32Array(out.length * 11); out.forEach((v, i) => f.set(v, i * 11)); return f;
+  } }
+  const f = new Float32Array(out.length * 11); out.forEach((v, i) => f.set(v, i * 11)); f.cast = cast < 0 ? out.length : cast; return f;
 }
 // paprsek proti kvádru; vrací vzdálenost nebo -1
 function rayBox(o, d, b, max) {
@@ -444,6 +444,8 @@ const Snd = {
       case 'hurt': tone(190, 90, .14, .4, 'sawtooth'); break;
       case 'die': tone(340, 50, .5, .35, 'sawtooth'); break;
       case 'jump': tone(180, 300, .09, .12, 'sine'); break;
+      case 'gate': tone(620, 90, .38, .3, 'sine'); tone(140, 980, .42, .16, 'triangle', .06); nz(700, 4200, .4, .32, 'bandpass'); break;
+      case 'lvl': [392, 523, 659, 1047].forEach((f, i) => tone(f, f, i === 3 ? .5 : .12, .16, 'triangle', i * .09)); break;
       case 'pad': tone(180, 900, .32, .35, 'triangle'); nz(500, 3000, .28, .25, 'bandpass'); break;
       case 'pick': tone(620, 930, .09, .25, 'triangle'); tone(930, 1240, .12, .22, 'triangle', .08); break;
       case 'step': nz(700, 250, .06, .16); break;

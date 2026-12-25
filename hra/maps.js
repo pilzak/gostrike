@@ -18,6 +18,8 @@ function mapBuilder() {
   };
   m.item = (type, x, y, z) => m.items.push({ type, x, y, z });
   m.sp = (x, y, z) => m.spawns.push({ x, y, z });
+  // portál: stojí na místě, yaw je směr, kterým z něj hráč vyjde
+  m.gate = (x, y, z, yaw) => (m.gates ||= []).push({ x, y, z, yaw });
   return m;
 }
 const GRAV = 22;
@@ -75,6 +77,42 @@ const MAPS = {
     cityBelow(m);
     for (const [x, z, w, d] of [[0, 0, 24, 24], [0, -25, 30, 12], [0, 25, 30, 12], [25.5, 0, 13, 24], [-25.5, 0, 13, 24]]) m.b(x, -48, z, w, 44.02, d, 7, 0xd8c4a8, 1);
     m.b(0, -49, 0, 700, 1, 700, 5, 0x8fa39a, 1);
+    return m;
+  },
+  portal() { // uzavřená hala s pěti portály
+    const m = mapBuilder(), FL = 0x211a2e, WALL = 0x2c1c47, BLK = 0x16121f, PUR = 0x46286f, MET = 0x34304a, NEO = 0xa24bff, PINK = 0xe04bd0;
+    m.name = 'Portály'; m.kill = -12; m.bound = 32; m.half = 23;
+    m.env = { sun: [.28, 1, .2], sunCol: [.95, .82, 1.25], skyA: [.62, .5, .92], groundA: [.4, .28, .58], fog: [.075, .04, .13], fogD: .012, zen: [.02, .01, .04], hor: [.05, .03, .09], sunGlow: [0, 0, 0] };
+    m.b(0, -1, 0, 46, 1, 46, 1, FL);
+    for (const s of [1, -1]) {
+      const b = (x, y, z, w, h, d, ...q) => m.b(x * s, y, z * s, w, h, d, ...q);
+      // vnější zdi s výklenky a svítícími pruhy
+      b(0, 0, 22.5, 46, 9, 1, 1, WALL); b(22.5, 0, 0, 1, 9, 44, 1, WALL);
+      b(0, .9, 21.97, 44, .1, .08, 6, NEO, 1); b(0, 7.6, 21.97, 44, .16, .08, 6, NEO, 1); b(21.97, 7.6, 0, .08, .16, 44, 6, NEO, 1); b(21.97, .9, 0, .08, .1, 44, 6, NEO, 1);
+      for (let x = -18; x <= 18; x += 6) if (Math.abs(x) > 3) { b(x, 0, 21.7, .9, 9, .7, 0, BLK); }
+      // ochoz podél východní a západní zdi
+      b(19.4, 3.8, 0, 5.2, .4, 44, 1, PUR); b(16.78, 3.9, 0, .06, .16, 44, 6, PINK, 1);
+      b(16.95, 4.2, -9, .3, .8, 26, 3, MET); b(16.95, 4.2, 15, .3, .8, 14, 3, MET);
+      for (const z of [-16, -8, 0, 16]) b(17.4, 0, z, .9, 3.8, .9, 0, BLK);
+      m.stairs(15.6 * s, 13.2 * s, 0, -s, 0, 4.2, 7.2, 2.4, 1, MET);
+      // vnitřní zdi
+      b(-11.2, 0, 9, .8, 3.4, 8.4, 1, WALL); b(-7.4, 0, 13.6, 8.4, 3.4, .8, 1, WALL); b(-7.4, 3.4, 13.6, 8.4, .08, .5, 6, NEO, 1); b(-11.2, 3.4, 9, .5, .08, 8.4, 6, NEO, 1);
+      b(9.2, 0, -2.6, 1.3, 9, 1.3, 0, BLK); b(9.2, 0, 2.6, 1.3, 9, 1.3, 0, BLK); b(9.2, 2.2, -2.6, 1.36, .12, 1.36, 6, NEO, 1); b(9.2, 2.2, 2.6, 1.36, .12, 1.36, 6, NEO, 1);
+      // kryty
+      b(8.4, 0, 10.4, 2.2, 1.3, 2.2, 3, PUR); b(8.4, 1.3, 10.4, 1.2, 1, 1.2, 3, MET); b(4.8, 0, 15.6, .8, 1.2, 3.6, 1, PUR); b(12.4, 0, -6.4, 2, 1.25, 2, 3, MET); b(-13.8, 0, 1.8, 1.8, 1.25, 3.2, 3, PUR); b(20.6, 4.2, -11, 1.8, 1.2, 1.8, 3, MET); b(20.4, 4.2, 12, 1.8, 1.2, 1.8, 3, PUR);
+      // střední plošina
+      m.stairs(0, 9.4 * s, 0, -s, 0, 2, 4.7, 4, 1, MET); b(4.4, 2, 2.9, .4, .8, 3.6, 3, MET); b(4.72, 1.5, 0, .06, .14, 9.4, 6, PINK, 1); b(3.4, 1.5, 4.72, 2.6, .14, .06, 6, PINK, 1); b(-3.4, 1.5, 4.72, 2.6, .14, .06, 6, PINK, 1);
+      // svítící pruhy na podlaze vedou k portálům
+      b(1.9, 0, 14.6, .12, .012, 9, 6, NEO, 1); b(-1.9, 0, 14.6, .12, .012, 9, 6, NEO, 1);
+      m.pad(12 * s, 0, -15.5 * s, 19.2 * s, 4.2, -17 * s, 1.5);
+      m.gate(0, 0, 20.2 * s, s > 0 ? 0 : Math.PI); m.gate(20.6 * s, 4.2, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2);
+      m.item('hp', 7 * s, 0, 18.5 * s); m.item('ammo', -14.5 * s, 0, 12 * s); m.item('ar', 19.4 * s, 4.2, -7 * s); m.item('ammo', 19.4 * s, 4.2, 8 * s); m.item('hp', 13 * s, 0, 1.4 * s); m.item('ar', -7.5 * s, 0, 10.4 * s); m.item('hp', -19 * s, 0, 18 * s);
+      for (const p of [[-19, 0, 19], [12, 0, 19], [-7, 0, 17.6], [19.5, 0, -8], [19.5, 4.2, 17], [19.5, 4.2, -15], [-14, 0, 6], [6.6, 0, 6.6]]) m.sp(p[0] * s, p[1], p[2] * s);
+    }
+    m.b(0, 0, 0, 9.4, 2, 9.4, 1, PUR); m.gate(0, 2, 0, Math.PI / 2); m.item('mega', -3, 2, 0);
+    m.lights = [[0, 5.5, 0, 13], [0, 4, 16.5, 12], [0, 4, -16.5, 12], [16, 6.6, 0, 12], [-16, 6.6, 0, 12], [14, 5, 16, 11], [-14, 5, -16, 11], [-14, 5, 16, 11], [14, 5, -16, 11]].map(([x, y, z, q], i) => ({ x, y, z, r: q, c: i % 2 ? [.62, .26, 1] : [.85, .3, .95], k: 1.15 }));
+    // strop se světly; do stínů se nepočítá
+    const c0 = m.boxes.length; m.b(0, 9, 0, 46, .6, 46, 1, BLK); for (const x of [-15, -5, 5, 15]) m.b(x, 8.88, 0, .45, .13, 40, 6, 0xc79bff); for (const q of m.boxes.slice(c0)) q.ns = 1;
     return m;
   },
   satna() { // lobby: šatna na střeše
