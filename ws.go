@@ -24,6 +24,7 @@ type conn struct {
 	once     sync.Once
 	peer, by string
 	owner    bool
+	acc      bool // přihlášený účtem
 	rooms    map[string]bool
 }
 

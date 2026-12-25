@@ -17,6 +17,16 @@ Klikni na tlačítko, nebo postupuj ručně:
 Otevři adresu hry s `#majitel` na konci a zadej heslo z `OWNER_KEY`.
 Pak máš nekonečno coinů a můžeš jmenovat adminy. Prohlížeč si to pamatuje.
 
+## Účty hráčů (jméno a heslo)
+
+Postup přihlášených hráčů se ukládá do databáze Upstash Redis, která je zdarma.
+
+1. Na upstash.com se přihlas a vytvoř databázi Redis (region Frankfurt).
+2. Zkopíruj `UPSTASH_REDIS_REST_URL` a `UPSTASH_REDIS_REST_TOKEN`.
+3. Na Renderu otevři službu > **Environment** a obě hodnoty tam přidej pod stejnými jmény.
+
+Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohlížeči hráče.
+
 ## Zkouška na vlastním počítači
 
 `OWNER_KEY=moje-heslo go run .` a otevři http://localhost:8080

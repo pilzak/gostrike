@@ -1,5 +1,6 @@
 // GOSTRIKE server: podává hru a propojuje hráče přes WebSocket. Bez účtů, bez cizích knihoven.
-// Nastavení: PORT (doplní hosting) a OWNER_KEY (heslo majitele hry).
+// Nastavení: PORT (doplní hosting), OWNER_KEY (heslo majitele hry)
+// a UPSTASH_REDIS_REST_URL s UPSTASH_REDIS_REST_TOKEN (databáze pro účty hráčů).
 package main
 
 import (
@@ -46,6 +47,7 @@ type hub struct {
 	staff    map[string]staffRec
 	key      string
 	attempts int // špatná hesla v této minutě
+	acc      *accounts
 }
 
 var (
@@ -62,6 +64,8 @@ type msg struct {
 	Room   string                     `json:"r,omitempty"`
 	Secret string                     `json:"key,omitempty"`
 	Owner  string                     `json:"adm,omitempty"`
+	Ses    string                     `json:"ses,omitempty"`
+	Quiet  bool                       `json:"quiet,omitempty"`
 	ID     string                     `json:"id,omitempty"`
 	Name   string                     `json:"n,omitempty"`
 	On     bool                       `json:"on,omitempty"`
@@ -103,6 +107,17 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 	if json.Unmarshal(raw, &m) != nil {
 		return false
 	}
+	var who *session // přihlášený hráč; databáze se ptá bez zámku
+	lost := false
+	if m.T == "hi" && m.Ses != "" && h.acc.on() {
+		var err error
+		who, err = h.acc.who(m.Ses)
+		lost = who == nil && err == nil
+		if err != nil {
+			log.Println("účty:", err)
+			return false // zkusí to znovu, aby hráč nespadl mezi hosty
+		}
+	}
 	h.Lock()
 	defer h.Unlock()
 	if m.T == "hi" {
@@ -111,6 +126,16 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		}
 		sum := sha256.Sum256([]byte("gostrike:" + m.Secret))
 		c.by = "u_" + hex.EncodeToString(sum[:10])
+		if who != nil {
+			c.by, c.acc = who.by(), true
+			if !m.Quiet {
+				for o := range h.conns {
+					if o != c && o.acc && o.by == c.by {
+						o.push([]byte(`{"t":"dup"}`))
+					}
+				}
+			}
+		}
 		bad := false
 		if m.Owner != "" { // heslo majitele, nejvýš 20 omylů za minutu na celý server
 			a, b := sha256.Sum256([]byte(m.Owner)), sha256.Sum256([]byte(h.key))
@@ -121,13 +146,16 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 						delete(h.staff, id)
 					}
 				}
-				h.staff[c.by] = staffRec{R: "owner"}
+				if h.staff[c.by].R != "owner" {
+					h.staff[c.by] = staffRec{R: "owner"}
+					h.saveStaff()
+				}
 			} else {
 				h.attempts++
 				bad = true
 			}
 		}
-		c.push(enc(map[string]any{"t": "me", "peer": c.peer, "by": c.by, "own": c.owner, "bad": bad}))
+		c.push(enc(map[string]any{"t": "me", "peer": c.peer, "by": c.by, "own": c.owner, "bad": bad, "lost": lost}))
 		h.sendStaff()
 		return true
 	}
@@ -197,6 +225,7 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		} else {
 			delete(h.staff, m.ID)
 		}
+		h.saveStaff()
 		h.sendStaff()
 	}
 	return true
@@ -258,7 +287,12 @@ func load() map[string]*asset {
 }
 
 func main() {
-	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY"))}
+	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
+	if h.acc.on() {
+		go h.loadStaff()
+	} else {
+		log.Println("Účty hráčů jsou vypnuté, chybí UPSTASH_REDIS_REST_URL a UPSTASH_REDIS_REST_TOKEN")
+	}
 	if len(h.key) < 8 {
 		h.key = randHex(8)
 		log.Println("OWNER_KEY chybí nebo je kratší než 8 znaků, platí dočasné heslo majitele:", h.key)
@@ -273,6 +307,7 @@ func main() {
 	assets := load()
 	http.HandleFunc("/zdravi", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	http.HandleFunc("/ws", h.serveWS)
+	http.HandleFunc("/ucet/", h.acc.serve)
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		a := assets[r.URL.Path]
 		if a == nil || (r.Method != "GET" && r.Method != "HEAD") {

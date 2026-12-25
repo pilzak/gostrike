@@ -10,3 +10,7 @@ services:
     envVars:
       - key: OWNER_KEY # heslo majitele hry, vyplní se při nasazení
         sync: false
+      - key: UPSTASH_REDIS_REST_URL # databáze pro účty hráčů
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
