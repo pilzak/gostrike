@@ -1,0 +1,308 @@
+// GOSTRIKE server: podává hru a propojuje hráče přes WebSocket. Bez účtů, bez cizích knihoven.
+// Nastavení: PORT (doplní hosting) a OWNER_KEY (heslo majitele hry).
+package main
+
+import (
+	"bytes"
+	"compress/gzip"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"io/fs"
+	"log"
+	"mime"
+	"net/http"
+	"os"
+	"path"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed hra net.js ikona.png
+var files embed.FS
+
+const (
+	maxConns = 300  // víc hráčů najednou server nepustí
+	maxState = 4096 // největší stav jednoho hráče v bajtech
+)
+
+type member struct {
+	c     *conn
+	state map[string]json.RawMessage
+}
+type staffRec struct {
+	R string `json:"r"`
+	N string `json:"n,omitempty"`
+}
+type hub struct {
+	sync.Mutex
+	rooms    map[string]map[string]*member // místnost → peer → stav
+	conns    map[*conn]bool
+	staff    map[string]staffRec
+	key      string
+	attempts int // špatná hesla v této minutě
+}
+
+var (
+	roomRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,47}$`)
+	secretRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
+	idRe     = regexp.MustCompile(`^u_[0-9a-f]{20}$`)
+	fieldRe  = regexp.MustCompile(`^[A-Za-z]{1,12}$`)
+)
+
+func randHex(n int) string { b := make([]byte, n); rand.Read(b); return hex.EncodeToString(b) }
+
+type msg struct {
+	T      string                     `json:"t"`
+	Room   string                     `json:"r,omitempty"`
+	Secret string                     `json:"key,omitempty"`
+	Owner  string                     `json:"adm,omitempty"`
+	ID     string                     `json:"id,omitempty"`
+	Name   string                     `json:"n,omitempty"`
+	On     bool                       `json:"on,omitempty"`
+	Full   bool                       `json:"full,omitempty"`
+	D      map[string]json.RawMessage `json:"d,omitempty"`
+}
+
+func enc(v any) []byte { b, _ := json.Marshal(v); return b }
+
+// volá se se zamčeným hubem
+func (h *hub) cast(room string, except *conn, b []byte) {
+	for _, m := range h.rooms[room] {
+		if m.c != except {
+			m.c.push(b)
+		}
+	}
+}
+func (h *hub) sendStaff() {
+	b := enc(map[string]any{"t": "staff", "all": h.staff})
+	for c := range h.conns {
+		if c.by != "" {
+			c.push(b)
+		}
+	}
+}
+func (h *hub) leave(c *conn, room string) {
+	if r := h.rooms[room]; r != nil && r[c.peer] != nil {
+		delete(r, c.peer)
+		if len(r) == 0 {
+			delete(h.rooms, room)
+		}
+		h.cast(room, c, enc(map[string]any{"t": "x", "r": room, "p": c.peer}))
+	}
+	delete(c.rooms, room)
+}
+
+func (h *hub) handle(c *conn, raw []byte) bool {
+	var m msg
+	if json.Unmarshal(raw, &m) != nil {
+		return false
+	}
+	h.Lock()
+	defer h.Unlock()
+	if m.T == "hi" {
+		if c.by != "" || !secretRe.MatchString(m.Secret) {
+			return false
+		}
+		sum := sha256.Sum256([]byte("gostrike:" + m.Secret))
+		c.by = "u_" + hex.EncodeToString(sum[:10])
+		bad := false
+		if m.Owner != "" { // heslo majitele, nejvýš 20 omylů za minutu na celý server
+			a, b := sha256.Sum256([]byte(m.Owner)), sha256.Sum256([]byte(h.key))
+			if h.attempts < 20 && subtle.ConstantTimeCompare(a[:], b[:]) == 1 {
+				c.owner = true
+				for id, s := range h.staff {
+					if s.R == "owner" && id != c.by {
+						delete(h.staff, id)
+					}
+				}
+				h.staff[c.by] = staffRec{R: "owner"}
+			} else {
+				h.attempts++
+				bad = true
+			}
+		}
+		c.push(enc(map[string]any{"t": "me", "peer": c.peer, "by": c.by, "own": c.owner, "bad": bad}))
+		h.sendStaff()
+		return true
+	}
+	if c.by == "" {
+		return false
+	}
+	switch m.T {
+	case "j":
+		if !roomRe.MatchString(m.Room) || (len(c.rooms) >= 4 && !c.rooms[m.Room]) {
+			return true
+		}
+		r := h.rooms[m.Room]
+		if r == nil {
+			r = map[string]*member{}
+			h.rooms[m.Room] = r
+		}
+		list := [][]any{}
+		for id, x := range r {
+			if x.c != c {
+				list = append(list, []any{id, x.c.by, x.state})
+			}
+		}
+		if r[c.peer] == nil {
+			r[c.peer] = &member{c, map[string]json.RawMessage{}}
+			h.cast(m.Room, c, enc(map[string]any{"t": "u", "r": m.Room, "p": c.peer, "b": c.by, "full": true, "d": map[string]any{}}))
+		}
+		c.rooms[m.Room] = true
+		c.push(enc(map[string]any{"t": "s", "r": m.Room, "peers": list}))
+	case "l":
+		h.leave(c, m.Room)
+	case "p":
+		r := h.rooms[m.Room]
+		if r == nil || r[c.peer] == nil {
+			return true
+		}
+		next := map[string]json.RawMessage{}
+		if !m.Full {
+			for k, v := range r[c.peer].state {
+				next[k] = v
+			}
+		}
+		for k, v := range m.D {
+			if !fieldRe.MatchString(k) {
+				return true
+			}
+			if string(v) == "null" {
+				delete(next, k)
+			} else {
+				next[k] = v
+			}
+		}
+		size := 2
+		for k, v := range next {
+			size += len(k) + len(v) + 4
+		}
+		if size > maxState {
+			return true
+		}
+		r[c.peer].state = next
+		h.cast(m.Room, c, enc(map[string]any{"t": "u", "r": m.Room, "p": c.peer, "b": c.by, "full": m.Full, "d": m.D}))
+	case "staff": // adminy smí měnit jen majitel
+		if !c.owner || !idRe.MatchString(m.ID) || m.ID == c.by || len(m.Name) > 80 || len(h.staff) > 200 {
+			return true
+		}
+		if m.On {
+			h.staff[m.ID] = staffRec{R: "admin", N: m.Name}
+		} else {
+			delete(h.staff, m.ID)
+		}
+		h.sendStaff()
+	}
+	return true
+}
+
+func (h *hub) drop(c *conn) {
+	h.Lock()
+	defer h.Unlock()
+	for r := range c.rooms {
+		h.leave(c, r)
+	}
+	delete(h.conns, c)
+}
+
+// ---------- soubory hry ----------
+type asset struct {
+	typ, tag string
+	raw, gz  []byte
+}
+
+func pack(name string, b []byte) *asset {
+	t := mime.TypeByExtension(path.Ext(name))
+	switch path.Ext(name) {
+	case ".js":
+		t = "text/javascript; charset=utf-8"
+	case ".html":
+		t = "text/html; charset=utf-8"
+	case ".png":
+		t = "image/png"
+	}
+	var z bytes.Buffer
+	w, _ := gzip.NewWriterLevel(&z, 9)
+	w.Write(b)
+	w.Close()
+	s := sha256.Sum256(b)
+	return &asset{t, `"` + hex.EncodeToString(s[:8]) + `"`, b, z.Bytes()}
+}
+
+func load() map[string]*asset {
+	m := map[string]*asset{}
+	fs.WalkDir(files, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, _ := files.ReadFile(p)
+		name := strings.TrimPrefix(p, "hra/")
+		if name == "index.html" {
+			s := strings.Replace(string(b), `<script src="i18n.js"></script>`, `<script src="i18n.js"></script><script src="net.js"></script>`, 1)
+			if !strings.Contains(s, `src="net.js"`) {
+				log.Fatal("v index.html chybí i18n.js")
+			}
+			b = []byte(strings.Replace(s, "<head>", `<head><link rel="icon" href="ikona.png">`, 1))
+		}
+		m["/"+name] = pack(name, b)
+		return nil
+	})
+	m["/"] = m["/index.html"]
+	return m
+}
+
+func main() {
+	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY"))}
+	if len(h.key) < 8 {
+		h.key = randHex(8)
+		log.Println("OWNER_KEY chybí nebo je kratší než 8 znaků, platí dočasné heslo majitele:", h.key)
+	}
+	go func() {
+		for range time.Tick(time.Minute) {
+			h.Lock()
+			h.attempts = 0
+			h.Unlock()
+		}
+	}()
+	assets := load()
+	http.HandleFunc("/zdravi", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
+	http.HandleFunc("/ws", h.serveWS)
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		a := assets[r.URL.Path]
+		if a == nil || (r.Method != "GET" && r.Method != "HEAD") {
+			http.NotFound(w, r)
+			return
+		}
+		H := w.Header()
+		H.Set("Content-Type", a.typ)
+		H.Set("ETag", a.tag)
+		H.Set("Cache-Control", "no-cache")
+		H.Set("Vary", "Accept-Encoding")
+		H.Set("X-Content-Type-Options", "nosniff")
+		H.Set("Referrer-Policy", "same-origin")
+		H.Set("Content-Security-Policy", "frame-ancestors 'self'")
+		if r.Header.Get("If-None-Match") == a.tag {
+			w.WriteHeader(304)
+			return
+		}
+		b := a.raw
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			H.Set("Content-Encoding", "gzip")
+			b = a.gz
+		}
+		w.Write(b)
+	})
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	log.Println("GOSTRIKE server běží na portu", port)
+	s := &http.Server{Addr: ":" + port, ReadHeaderTimeout: 10 * time.Second}
+	log.Fatal(s.ListenAndServe())
+}

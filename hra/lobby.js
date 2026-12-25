@@ -1,0 +1,141 @@
+// Lobby: profil hráče, coiny, šatna, obchod a výběr arény.
+'use strict';
+
+// ---------- profil (prohlížeč + účet, když to stránka dovolí) ----------
+const REW = [['k', 10], ['hs', 5], ['d2', 10], ['d3', 25], ['d4', 50], ['d5', 100], ['d', -3]], WIN = 50;
+const newSt = () => ({ k: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, d: 0 });
+const OLD = [0, 6, 4, 2, 15, 3, 13, 9]; // barvy původních obleků
+const int = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
+function cleanPf(o) {
+  o = o && typeof o === 'object' ? o : {}; const own = {}; if (o.own && typeof o.own === 'object') for (const k in o.own) if (/^[a-z]+\.\d+$/.test(k)) { const m = /^(prim|sec|snip)\.(\d+)$/.exec(k), w = m && OLD_ARMS[m[1]][m[2]]; own[m ? 'arm.' + w : k] = 1; }
+  const p = { coins: int(o.coins), xp: int(o.xp), own, look: cleanLook(o.look), lo: DEF_LO.slice(), rev: int(o.rev), look2: 1, sk: {}, base: int(o.base, 0), stat: cleanSt(o.stat), uid: /^[a-z0-9]{8,16}$/.test(o.uid || '') ? o.uid : rid(), rx: Array.isArray(o.rx) ? o.rx.filter(x => typeof x === 'string').slice(-200) : [], tx: Array.isArray(o.tx) ? o.tx.filter(t => Array.isArray(t) && t.length === 4).slice(0, 5) : [], srv: srvOk(o.srv) ? o.srv : 0 };
+  if (o.sk && typeof o.sk === 'object') for (const w in o.sk) if (WPN[w] && SKINS[o.sk[w]] && own['skin.' + (w * 100 + o.sk[w])]) p.sk[w] = o.sk[w];
+  if (!o.look2 && p.look + '' === '2,0,1,0,1,12,1,14,0,13') p.look = DEF_LOOK.slice(); // původní oranžový začátek → vojenský
+  const lo = Array.isArray(o.lo) ? o.lo.slice() : []; if (lo.length === 3 && [0, 15, 17].includes(lo[1])) { lo[3] = lo[1]; lo[1] = 7; } // zbraně nablízko se přestěhovaly do vlastního slotu
+  WS.forEach((s, i) => { const w = lo[i]; if (ARMS[s].some(a => a.w === w && has(s, ARMS[s].indexOf(a), own))) p.lo[i] = w; }); GS.forEach((s, i) => { if (!has(s, p.look[i * 2], own)) p.look[i * 2] = DEF_LOOK[i * 2]; }); return p;
+}
+const items = s => GEAR[s] || ARMS[s], ownKey = (s, i) => ARMS[s] ? 'arm.' + ARMS[s][i].w : s + '.' + i, has = (s, i, own = pf.own) => !items(s)[i].p || !!own[ownKey(s, i)];
+let pf = (() => { const s = store.get('pf', null); if (s) return cleanPf(s); const x = store.get('xp', 0), c = OLD[cfg.suit] ?? 0, p = cleanPf({ coins: 300 + Math.floor(x / 2), xp: x, rev: 1 }); if (c) p.look[1] = p.look[3] = c; return p; })();
+const Cloud = { doc: null, ok: false, busy: false, again: false };
+function savePf() { pf.rev++; store.set('pf', pf); cloudPush(); wallet(); }
+async function cloudPush() {
+  if (!Cloud.ok) return; if (Cloud.busy) { Cloud.again = true; return; } Cloud.busy = true; const rev = pf.rev;
+  try { const { base, ...d } = pf; await Cloud.doc.set(JSON.parse(JSON.stringify(d))); pf.base = rev; store.set('pf', pf); } catch (e) { if (/permission|not_|revoked|denied|disabled/.test(e?.code || '')) Cloud.ok = false; }
+  Cloud.busy = false; if (Cloud.again) { Cloud.again = false; setTimeout(cloudPush, 600); }
+}
+// majitel hry má coiny bez omezení; skutečný zůstatek se mu při nákupu nemění
+let rich = false; const pays = c => rich || pf.coins >= c, take = c => { if (!rich) pf.coins -= c; };
+async function richInit() { try { const u = await window.claude?.use?.('user'); if (await u?.isOwner?.()) { rich = true; if (G.mode === 'menu') menu(); else wallet(); } } catch { } }
+async function cloudInit() {
+  try {
+    const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return;
+    Cloud.doc = db.doc('data/users/' + id + '/odpal'); const s = await Cloud.doc.get(); if (s.metadata?.fromCache && !s.exists) return;
+    if (s.exists) { const c = cleanPf(s.data()), mine = pf.rev > pf.base; if (!mine || !pf.base) { const l = pf; c.rx = [...new Set([...c.rx, ...l.rx])].slice(-200); for (const t of l.tx) if (!c.tx.some(x => x[0] === t[0])) c.tx.push(t); if (l.stat.k + l.stat.d > c.stat.k + c.stat.d) c.stat = l.stat; if (c.rev >= l.rev || !l.base) { pf = c; if (mine && l.rev > 1) { pf.coins = Math.max(c.coins, l.coins); pf.xp = Math.max(c.xp, l.xp); Object.assign(pf.own, l.own); } } } else if (c.rev > pf.base) { Object.assign(pf.own, c.own); pf.rx = [...new Set([...pf.rx, ...c.rx])].slice(-200); if (c.stat.k + c.stat.d > pf.stat.k + pf.stat.d) pf.stat = c.stat; pf.coins = Math.max(pf.coins, c.coins); pf.xp = Math.max(pf.xp, c.xp); pf.rev = Math.max(pf.rev, c.rev); } pf.base = c.rev; }
+    Cloud.ok = true; store.set('pf', pf); if (pf.rev > pf.base || !s.exists) cloudPush(); if (G.mode === 'menu') { menu(); lobbyHello(); }
+  } catch (e) { console.warn('ukládání k účtu není dostupné', e?.code || e); }
+}
+
+// ---------- výplata ----------
+function payout(st, win) { const rows = REW.map(([k, v]) => ({ k, c: st[k], v, s: st[k] * v })).filter(r => r.c); if (win) rows.push({ k: 'win', c: 1, v: WIN, s: WIN }); return { rows, sum: Math.max(0, rows.reduce((a, r) => a + r.s, 0)) }; }
+function settle(win) { const st = G.st; if (!st || !(win || Object.values(st).some(Boolean))) return; G.st = newSt(); store.set('pend', null); G.pay = payout(st, win); pf.coins += G.pay.sum; statAdd(st, win, G.pay.sum); savePf(); lobbyHello(); showPay($('pay')); showPay($('lastpay')); }
+function showPay(b) {
+  b.hidden = !G.pay; if (!G.pay) return; b.textContent = ''; const h = el('p', 'sum'); h.append(tr('match'), el('b', 'coin', '+' + G.pay.sum)); b.append(h);
+  const u = el('p', 'det'); for (const r of G.pay.rows) { const s = el('span'); s.append(tr('r.' + r.k) + (r.c > 1 ? ' ' + r.c + '×' : '') + ' ', el('b', '', (r.s > 0 ? '+' + r.s : '−' + -r.s))); u.append(s); } b.append(u);
+}
+const notePend = () => store.set('pend', G.st);
+
+// ---------- šatna ----------
+const isShop = () => L.tab === 'gear' || L.tab === 'arms';
+const L = { tab: 'play', slot: 'helm', prev: null, skin: null, rot: 0, vr: 0, cam: null, me: null, others: [] };
+const FOC = { all: [.96, 3.15, 0], helm: [1.66, 1.2, 0], glass: [1.66, .85, 0], armor: [1.28, 1.85, .15], pants: [.62, 2.1, .3], boots: [.2, 1.3, .5], prim: [1.32, 1.75, .95], sec: [1.36, 1.5, .95], snip: [1.32, 1.95, .95], melee: [1.3, 2.3, .5] };
+const POS = [[1.75, -1.1], [-1.75, -1.3], [3.1, -2.1], [-3.1, -2.3]], PED = .3;
+const curLook = () => { const a = pf.look.slice(), p = L.prev; if (p && GS.includes(p.s)) a[GS.indexOf(p.s) * 2] = p.i; return a; };
+const curW = () => { const p = L.prev; if (p && WS.includes(p.s)) return ARMS[p.s][p.i].w; const i = WS.indexOf(L.slot); if (L.tab === 'gear') return -1; return pf.lo[L.tab === 'arms' && i >= 0 ? i : 0]; };
+function lobbyHello() { Net.lobby?.presence({ srv: G.mode === 'play' ? G.srv : -1, n: cfg.nick, l: pf.look, w: pf.lo[0], k: pf.sk[pf.lo[0]] || 0, ...socPresence() }).catch(() => { }); }
+function lobbyDraw(dt) {
+  Mod.tick(); const f = FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
+  if (!L.drag) { L.rot += L.vr * dt; L.vr *= Math.exp(-dt * 3); } const m = L.me ||= mkEnt('lob', { ground: true, alive: true, own: true }); Object.assign(m, { look: curLook(), w: curW(), x: 0, y: PED, z: 0, yaw: Math.PI - .22 + L.rot - c[2], pitch: Math.sin(G.t * 1.3) * .025, walk: 0 });
+  const W = $('gl').clientWidth, pw = $('panel').offsetWidth, off = W > 640 ? (pw + 16) / W : 0;
+  G.cam = { m: M4.trs(0, PED + c[0] + .08, c[1], 1, 1, 1, -.045, 0, 0), fov: .72, off };
+  const seen = [], P = Net.lobby && !Net.dead ? Net.lobby.peers() : []; for (const p of P) if (!p.sameTab && p.kind === 'viewer' && p.presence.srv === -1 && Array.isArray(p.presence.l) && seen.length < POS.length) seen.push(p);
+  L.others = seen.map((p, i) => mkEnt(p.peer, { ground: true, look: cleanLook(p.presence.l), name: str(p.presence.n, 16) || tr('noname'), w: clamp(num(p.presence.w, 1) | 0, 0, WPN.length - 1), sk: num(p.presence.k, 0, 0, SKINS.length - 1) | 0, x: POS[i][0], y: 0, z: POS[i][1], yaw: Math.PI + POS[i][0] * -.14, pitch: Math.sin(G.t * 1.2 + i) * .03 }));
+  R.frame(G.cam, G.t, () => { drawChar(m, G.t); for (const o of L.others) drawChar(o, G.t); }, null);
+}
+
+// ---------- náhledy ----------
+const TH = { helm: [1.61, .82], glass: [1.625, .5], armor: [1.13, 1.2], pants: [.48, 1.45], boots: [.06, .75] };
+let thT = 0; Mod.fresh = () => { if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; document.querySelectorAll('#grid canvas').forEach((c, i) => thumb(c, L.slot, i)); lobbyDraw(0); }, 260); };
+function thumb(cv, s, i) {
+  const bg = hex(0x343e4c), px = 176; cv.width = cv.height = px;
+  if (GEAR[s]) { const e = mkEnt('th', { ground: true, look: pf.look.slice(), w: -1, yaw: Math.PI - .45, prot: 0, th: s !== 'glass' }), q = GS.indexOf(s); if (s === 'glass') e.look[0] = 0; e.look[q * 2] = i; R.thumb(px, { m: M4.trs(0, TH[s][0] + .1, TH[s][1], 1, 1, 1, -.07, 0, 0), fov: .72 }, bg, () => drawChar(e, 0)); }
+  else R.thumb(px, { m: M4.trs(1.72, .32, -.22, 1, 1, 1, -.17, HP, 0), fov: .72 }, bg, () => { const w = ARMS[s][i].w, z = RELIC[w]?.melee ? RELIC[w].th || .5 : 1; drawWeapon(w, z < 1 ? M4.trs(0, 0, -.2, z, z, z, -.95, .25, 0) : M4.trs(0, 0, 0, 1, 1, 1, 0, .25, 0), undefined, null, 0, pf.sk[w] || 0); });
+  cv.getContext('2d').drawImage(R.cv, 0, 0);
+}
+const PIC = {}; // obrázky map vzniknou až po prvním vykreslení lobby
+function arenaPics() {
+  const go = i => { if (i > 1 || G.mode !== 'menu') return; const id = ['strechy', 'chram'][i]; loadMap(id); const a = i ? .9 : .75, r = i ? 25 : 38; R.frame({ m: M4.trs(Math.sin(a) * r, i ? 15 : 17, Math.cos(a) * r, 1, 1, 1, i ? -.48 : -.34, a, 0), fov: .8 }, 3, () => drawWorldDyn(0), null);
+    const c = PIC[id] = el('canvas'), w = R.cv.width, h = R.cv.height, k = Math.max(208 / w, 120 / h); c.width = 208; c.height = 120; c.getContext('2d').drawImage(R.cv, (208 - w * k) / 2, (120 - h * k) / 2, w * k, h * k); document.querySelectorAll('.srv').forEach(srvPic); loadMap('satna'); lobbyDraw(0); setTimeout(go, 60, i + 1); }; setTimeout(go, 250, 0);
+}
+const srvPic = b => { const p = PIC[srvOf(+b.dataset.id).map]; if (p) b.firstChild.getContext('2d').drawImage(p, 0, 0); };
+
+// ---------- seznam serverů ----------
+// nahoře ty, kde někdo hraje; servery založené hráči zmizí, když z nich odejde poslední
+function srvRows() { const P = srvPeople(), ids = [...new Set([...P.keys(), ...SRVTXT.keys()])], n = i => P.get(i)?.length || 0; return ids.sort((a, b) => n(b) - n(a) || a - b).map(id => ({ id, who: P.get(id) || [] })); }
+const srvBest = () => { const r = srvRows().find(r => r.who.length && r.who.length < MAXP); return r ? r.id : pf.srv < PERM ? pf.srv : 0; };
+function srvList() {
+  const rows = srvRows(), sig = JSON.stringify([LANG, rows]), B = $('srvs'); $('goto').textContent = tr('quick', srvOf(srvBest()).name); if (B._s === sig) return; B._s = sig; const old = new Map([...B.children].map(b => [+b.dataset.id, b]));
+  rows.forEach((r, i) => {
+    const s = srvOf(r.id), n = r.who.length; let b = old.get(r.id); old.delete(r.id);
+    if (!b) { b = el('button', 'srv'); b.type = 'button'; b.dataset.id = r.id; const c = el('canvas'), t = el('span', 'tx'); c.width = 208; c.height = 120; t.append(el('b'), el('span'), el('em')); b.append(c, t, el('i')); srvPic(b); b.onclick = () => start(r.id); }
+    const [nm, md, who] = b.children[1].children; nm.textContent = s.name; md.textContent = tr(s.team ? 'go.team' : 'go.ffa', s.mapName); who.textContent = r.who.slice(0, 4).join(', ') + (n > 4 ? '…' : ''); who.hidden = !n;
+    b.lastChild.textContent = n >= MAXP ? tr('full') : n ? n + '/' + MAXP : tr('bots'); b.classList.toggle('live', !!n); b.disabled = n >= MAXP; if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
+  }); for (const b of old.values()) b.remove();
+  document.querySelectorAll('#mkkind button').forEach((b, i) => b.textContent = tr(i & 1 ? 'go.team' : 'go.ffa', tr(i & 2 ? 'map.chram' : 'map.strechy')));
+}
+
+// ---------- panel ----------
+function wallet() { document.querySelectorAll('.wallet').forEach(e => e.textContent = rich ? '∞' : pf.coins.toLocaleString(loc())); $('lvl').textContent = tr('level', level()); }
+const wStat = w => { const W = WPN[w], d = W.dmg * (W.n || 1) * (W.burst || 1); return [[tr('st.dmg'), d / 95], [tr('st.rate'), Math.min(1, .11 / W.rate + .08)], [tr('st.range'), W.range ? W.range / 40 : W.reach ? W.reach / 60 : W.proj && !W.zoom ? (W.proj.r ? .45 : .6) : W.fall ? .3 : W.zoom ? 1 : W.spr > .015 ? .55 : .7]]; };
+const typeOf = (s, i) => (GEAR[s] ? GEAR[s][i] : WPN[ARMS[s][i].w]).type;
+const nameOf = (s, i) => GEAR[s] ? GEAR[s][i].n : WPN[ARMS[s][i].w].name;
+function worn(s) { return GEAR[s] ? pf.look[GS.indexOf(s) * 2] : ARMS[s].findIndex(a => a.w === pf.lo[WS.indexOf(s)]); }
+function wear(s, i) { if (GEAR[s]) pf.look[GS.indexOf(s) * 2] = i; else pf.lo[WS.indexOf(s)] = ARMS[s][i].w; savePf(); lobbyHello(); }
+function pick(s, i) { L.skin = null; if (has(s, i)) { L.prev = null; if (worn(s) !== i) wear(s, i); } else L.prev = { s, i }; Snd.start(); Snd.play('sw', .6); marks(); }
+const css = c => '#' + c.toString(16).padStart(6, '0'), skKey = (w, i) => 'skin.' + (w * 100 + i), skHas = (w, i) => !i || !!pf.own[skKey(w, i)];
+const selOf = s => L.prev ? L.prev.i : worn(s), rethumb = () => { document.querySelectorAll('#grid canvas').forEach((c, j) => thumb(c, L.slot, j)); lobbyDraw(0); };
+// barvy: 16 odstínů, 5 palet u sad, u zbraní celé vzhledy
+function colsUi() {
+  const s = L.slot, C = $('cols'), sel = selOf(s); C.textContent = ''; C.className = ARMS[s] ? 'sk' : isSet(s, sel) ? 'pal' : ''; C.hidden = s === 'glass' && sel === 0;
+  if (ARMS[s]) { const w = ARMS[s][sel].w, on = L.skin ? L.skin.i : pf.sk[w] || 0;
+    SKINS.forEach((k, i) => { const b = el('button'), q = el('span', 'sw'), h = skHas(w, i); b.type = 'button'; q.style.background = i ? `linear-gradient(120deg,${css(k[2])} 45%,${css(k[4])} 45% 72%,${css(k[3])} 72%)` : 'linear-gradient(120deg,#3a3f45 45%,#8a6233 45% 72%,#1e2124 72%)'; if (k[8]) b.className = 'an'; b.append(q, el('b', '', SKINTXT[i][LANG]), el('i', h ? '' : 'coin', h ? (i === (pf.sk[w] || 0) ? tr('on') : tr('have')) : k[1])); b.ariaPressed = i === on;
+      b.onclick = () => { Snd.start(); Snd.play('sw', .6); if (h) { L.skin = null; pf.sk[w] = i; savePf(); lobbyHello(); rethumb(); } else L.skin = { w, i }; marks(); }; C.append(b); }); return; }
+  const n = GS.indexOf(s) * 2 + 1, set = isSet(s, sel), cur = set ? pf.look[n] % 5 : pf.look[n];
+  (set ? PALS.map((p, i) => [PALTXT[i][LANG], `linear-gradient(120deg,${css(p[1])} 45%,${css(p[3])} 45% 72%,${css(p[4])} 72%)`]) : PAL.map((c, i) => [COLTXT[i][LANG], css(c)])).forEach(([name, bg], i) => { const b = el('button'); b.type = 'button'; b.title = b.ariaLabel = name; b.style.background = bg; b.ariaPressed = i === cur; b.onclick = () => { pf.look[n] = i; savePf(); lobbyHello(); rethumb(); marks(); }; C.append(b); });
+}
+function marks() {
+  const s = L.slot, sel = selOf(s); document.querySelectorAll('#grid button').forEach((b, i) => { b.ariaPressed = i === sel; const o = b.querySelector('i'), h = has(s, i); o.className = h ? '' : 'coin'; o.textContent = h ? (i === worn(s) ? tr('on') : tr('have')) : items(s)[i].p; });
+  const p = L.prev, k = L.skin, B = $('buy'); B.hidden = !p && !k;
+  if (k && !has(s, sel)) { B.disabled = true; B.textContent = tr('buyfirst', nameOf(s, sel)); }
+  else if (p || k) { const c = k ? SKINS[k.i][1] : items(p.s)[p.i].p, n = k ? tr('skin', SKINTXT[k.i][LANG]) : nameOf(p.s, p.i), miss = rich ? 0 : c - pf.coins; B.disabled = miss > 0; B.textContent = miss > 0 ? tr('missing', n, miss) : tr('buy', n, c); }
+  const S = $('stats'); S.textContent = ''; S.hidden = !ARMS[s]; if (ARMS[s]) for (const [n, v] of wStat(ARMS[s][sel].w)) { const r = el('div'), q = el('span', 'bar'), f = el('i'); f.style.width = clamp(v, .04, 1) * 100 + '%'; q.append(f); r.append(el('span', '', n), q); S.append(r); }
+  colsUi();
+}
+function setTab(t) {
+  L.tab = t; L.prev = L.skin = null; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('chatf').hidden = t !== 'chat';
+  if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
+function shop() {
+  const T = $('slots'); T.textContent = ''; for (const s of L.tab === 'gear' ? GS : WS) { const b = el('button', '', tr('slot.' + s)); b.type = 'button'; b.ariaPressed = s === L.slot; b.onclick = () => { L.slot = s; L.prev = L.skin = null; L.rot = L.vr = 0; shop(); }; T.append(b); }
+  const D = $('grid'); D.textContent = ''; items(L.slot).forEach((_, i) => { const b = el('button'), c = el('canvas'); b.type = 'button'; thumb(c, L.slot, i); b.append(c, el('b', '', nameOf(L.slot, i)), el('span', 'ty', typeOf(L.slot, i)), el('i')); if (itemFx(L.slot, i)) b.append(el('span', 'lit', tr('lit'))); b.onclick = () => pick(L.slot, i); D.append(b); }); lobbyDraw(0); marks();
+}
+function menu() {
+  $('nick').value = cfg.nick; wallet(); netLabel(); showPay($('lastpay'));
+  setTab(L.tab);
+}
+function lobby() { G.mode = 'menu'; reset(); G.me = null; loadMap('satna'); L.cam = null; }
+function wireLobby() {
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t)); $('mksrv').onclick = () => { const k = $('mkkind'); k.hidden = !k.hidden; $('mksrv').ariaExpanded = !k.hidden; }; document.querySelectorAll('#mkkind button').forEach((b, i) => b.onclick = () => { $('mkkind').hidden = true; start(newSrv(i)); });
+  $('buy').onclick = () => { const k = L.skin; if (k) { const c = SKINS[k.i][1]; if (!pays(c) || skHas(k.w, k.i) || !has(L.slot, selOf(L.slot))) return; take(c); pf.own[skKey(k.w, k.i)] = 1; pf.sk[k.w] = k.i; L.skin = null; savePf(); lobbyHello(); Snd.start(); Snd.play('kill', .8); rethumb(); marks(); return; } const p = L.prev; if (!p || has(p.s, p.i)) return; const c = items(p.s)[p.i].p; if (!pays(c)) return; take(c); pf.own[ownKey(p.s, p.i)] = 1; L.prev = null; wear(p.s, p.i); Snd.start(); Snd.play('kill', .8); marks(); };
+  const c = $('gl'); c.addEventListener('pointerdown', e => { if (G.mode === 'menu') { L.drag = 1; L.vr = 0; try { c.setPointerCapture(e.pointerId); } catch { } } }); c.addEventListener('pointermove', e => { if (L.drag) { const d = e.movementX * .011; L.rot += d; L.vr = d * 40; } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => L.drag = 0);
+  const p = store.get('pend', null); if (p) { G.st = Object.assign(newSt(), Object.fromEntries(Object.keys(newSt()).map(k => [k, int(p[k])]))); settle(false); }
+}
+boot();
