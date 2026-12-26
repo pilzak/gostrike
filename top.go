@@ -16,9 +16,10 @@ import (
 const (
 	topMax  = 5000
 	topPage = 50
-	topTop  = 5     // kolik prvních má nárok na Holo Temný rytíř
-	topRank = tKill // podle čeho se to počítá: stejné pořadí, jaké žebříček ukáže po otevření
-	topKD   = 20    // do pořadí podle K/D až od tolika zabití, jinak by vedl ten, kdo má 1:0
+	topTop  = 5    // kolik prvních má nárok na Holo Temný rytíř
+	winGap  = 540  // zápas trvá 10 minut, častěji než jednou za 9 minut se výhra neuzná
+	topRank = tWin // podle čeho se to počítá: stejné pořadí, jaké žebříček ukáže po otevření
+	topKD   = 20   // do pořadí podle K/D až od tolika zabití, jinak by vedl ten, kdo má 1:0
 )
 
 // pořadí hodnot stejné jako TOPK v hra/social.js
@@ -40,7 +41,8 @@ const (
 type topRec struct {
 	N  string    `json:"n"`
 	V  [tN]int64 `json:"v"`
-	At int64     `json:"t"` // poslední přijatá změna
+	At int64     `json:"t"`           // poslední přijatá změna
+	W  int64     `json:"w,omitempty"` // kdy se naposledy uznala výhra
 }
 
 func topName(s string) string {
@@ -113,7 +115,17 @@ func (h *hub) topPut(c *conn, name string, vals []int64) {
 }
 func (h *hub) topSet(id, name string, v [tN]int64, old *topRec) {
 	now := time.Now().Unix()
-	n := topMerge(old, v, int64(h.play[id]))
+	n, won, had := topMerge(old, v, int64(h.play[id])), int64(0), int64(0)
+	if old != nil {
+		won, had = old.W, old.V[tWin]
+	}
+	if n[tWin] > had {
+		if now-won >= winGap {
+			n[tWin], won = had+1, now
+		} else {
+			n[tWin] = had // zbytek počká na příště
+		}
+	}
 	if old == nil {
 		if n[tMatch] == 0 && n[tKill] == 0 { // kdo ještě nehrál, v žebříčku není
 			return
@@ -136,7 +148,7 @@ func (h *hub) topSet(id, name string, v [tN]int64, old *topRec) {
 	} else {
 		h.play[id] -= float64(n[tTime])
 	}
-	h.top[id] = &topRec{N: name, V: n, At: now}
+	h.top[id] = &topRec{N: name, V: n, At: now, W: won}
 	h.topDirty[id] = true
 	h.topBest()
 }
@@ -156,7 +168,7 @@ func (h *hub) playTick(c *conn) {
 	h.playTo[c.by], c.playAt = now, now
 }
 
-// Kdo má nárok na rytíře: přesně prvních pět řádků žebříčku podle zabití. Shodu rozhodují výhry, pak méně smrtí
+// Kdo má nárok na rytíře: přesně prvních pět řádků žebříčku podle výher. Shodu rozhodují zabití, pak méně smrtí
 // a nakonec totožnost, takže nárok má vždy nejvýš pět hráčů. Volá se po každé změně žebříčku, po jeho načtení i smazání.
 func (h *hub) topBest() {
 	if !h.topReady {

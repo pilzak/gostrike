@@ -112,8 +112,9 @@ func TestTies(t *testing.T) {
 	for i := 1; i <= 4; i++ {
 		put(h, i, 500, 9, 1)
 	}
-	put(h, 10, 100, 2, 50) // stejně zabití, víc výher
-	put(h, 11, 100, 1, 10) // stejně zabití i výher, méně smrtí
+	put(h, 10, 100, 2, 50) // víc výher
+	put(h, 14, 9000, 1, 1) // spousta zabití, ale míň výher
+	put(h, 11, 100, 1, 10) // stejně výher i zabití, méně smrtí
 	put(h, 12, 100, 1, 20)
 	put(h, 13, 100, 1, 10)
 	h.topBest()
@@ -121,7 +122,10 @@ func TestTies(t *testing.T) {
 		t.Errorf("shoda: %v", h.best)
 	}
 	L := h.topOrder(topRank)
-	got := []string{L[5].id, L[6].id, L[7].id}
+	if L[5].id != tid(14) {
+		t.Error("při stejných výhrách má být výš ten s víc zabitími")
+	}
+	got := []string{L[6].id, L[7].id, L[8].id}
 	if strings.Join(got, "") != tid(11)+tid(13)+tid(12) {
 		t.Errorf("pořadí při shodě: %v", got)
 	}
@@ -188,6 +192,23 @@ func TestForgedStats(t *testing.T) {
 	v := h.top[tid(1)].V
 	if v[tTime] > 601 || v[tKill] > 205 {
 		t.Errorf("za 10 minut uznáno %v", v)
+	}
+	// výhry: ani s hodinami hraní ne víc než jedna za devět minut
+	if v[tWin] != 1 {
+		t.Errorf("uznáno výher %d", v[tWin])
+	}
+	h.play[tid(1)] = 6 * 3600
+	c.topAt = time.Time{}
+	say(h, c, fake)
+	if w := h.top[tid(1)].V[tWin]; w != 1 {
+		t.Errorf("druhá výhra hned po první: %d", w)
+	}
+	h.top[tid(1)].W -= winGap
+	h.play[tid(1)] = 600
+	c.topAt = time.Time{}
+	say(h, c, fake)
+	if w := h.top[tid(1)].V[tWin]; w != 2 {
+		t.Errorf("výhra po dalším zápase: %d", w)
 	}
 	// poctivý zápas projde celý
 	e := h.tconn(2)

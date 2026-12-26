@@ -33,10 +33,10 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 
 ## Temný rytíř (Holo pro Top 5)
 
-- Nosit ho smí jen prvních pět hráčů v žebříčku podle zabití. Shodu rozhodují výhry, potom méně smrtí, nakonec totožnost hráče. Pořadí počítá `topOrder` v `top.go`, stejné vidí i tabulka ve hře. Počet míst a sloupec se mění v konstantách `topTop` a `topRank`.
+- Nosit ho smí jen prvních pět hráčů v žebříčku podle výher. Shodu rozhodují zabití, potom méně smrtí, nakonec totožnost hráče. Pořadí počítá `topOrder` v `top.go`, stejné vidí i tabulka ve hře. Počet míst a sloupec se mění v konstantách `topTop` a `topRank`.
 - Nárok se přepočítá po každé změně žebříčku. Kdo z Top 5 vypadne, tomu rytíř hned zmizí a vrátí se jeho uložená výstroj. Majitel ani admini ho automaticky nemají a nejde ho nikomu dát.
 - Hra zatím nemá sezóny. Když se žebříček v databázi smaže (klíč `top`) a server restartuje, nárok zmizí všem.
-- Zápasy počítá prohlížeč, server ale uzná jen tolik času, kolik hráč opravdu strávil na herním serveru, a k němu nejvýš přiměřený počet zabití. Upravený program tak nemůže přeskočit čas, úplně vyloučit podvod ale nejde.
+- Zápasy počítá prohlížeč, server ale uzná jen tolik času, kolik hráč opravdu strávil na herním serveru, a k němu nejvýš přiměřený počet zabití a jednu výhru za 9 minut. Upravený program tak nemůže přeskočit čas, úplně vyloučit podvod ale nejde.
 - Model je v `tools/knight.js` (`node tools/knight.js` → `hra/holo-knight.bin`), pohyb pláště a kouř v `hra/holo.js`. Pravidla hlídá `go test .`
 
 ## Zvuky zbraní
