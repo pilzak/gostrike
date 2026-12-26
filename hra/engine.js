@@ -224,8 +224,9 @@ class Renderer {
     [[3, 0], [3, 12], [4, 24], [3, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 52, o); });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, x); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, ib);
     for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(4 + i); gl.vertexAttribPointer(4 + i, 4, gl.FLOAT, false, 80, i * 16); gl.vertexAttribDivisor(4 + i, 1); } gl.bindVertexArray(null);
-    this.mesh.set(key, { vao, ib, n: m.i.length, d: [] });
+    this.mesh.set(key, { vao, ib, bf: [b, x, ib], n: m.i.length, d: [] });
   }
+  dropMesh(key) { const m = this.mesh.get(key); if (!m) return; for (const b of m.bf) this.gl.deleteBuffer(b); this.gl.deleteVertexArray(m.vao); this.mesh.delete(key); }
   drawMesh(key, M, c, em) { this.mesh.get(key).d.push(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8], M[9], M[10], M[11], M[12], M[13], M[14], M[15], c[0], c[1], c[2], em); }
   flushMesh(P) {
     const gl = this.gl; gl.useProgram(P.p); for (const m of this.mesh.values()) if (m.d.length) { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.ib); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.d), gl.DYNAMIC_DRAW); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0, m.d.length / 20); }
@@ -349,8 +350,8 @@ function geoBall(n, m) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { p(i, j); p(i + 1, j); p(i + 1, j + 1); p(i, j); p(i + 1, j + 1); p(i, j + 1); } return o;
 }
 // kvádry mapy → mřížka vrcholů s předpočítaným zastíněním koutů
-function buildWorldMesh(boxes) {
-  const out = [], solid = boxes.filter(b => !b.deco);
+function buildWorldMesh(boxes, tris) { // tris = hotové trojúhelníky (listí, stromy, střechy)
+  const out = tris ? tris.slice() : [], solid = boxes.filter(b => !b.deco);
   const dirs = []; for (let i = 0; i < 18; i++) { const y = (i + .5) / 18, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
   let cast = -1; // strop se do stínů nekreslí, jinak by v hale byla tma
   for (const b of boxes) { if (b.ns && cast < 0) cast = out.length; for (let a = 0; a < 3; a++) for (const s of [0, 1]) {

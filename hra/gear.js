@@ -57,7 +57,7 @@ const Mod = {
   done(k, m) { R.addMesh(k, m); this.fine.add(k); this.keep(k, m); this.fresh?.(k); },
   keep(k, m) { if (/^w\d|(helm|armor|boot|pant)(\d+)|S\d/.test(k)) this.cpu.set(k, m); },
   // přebarvená kopie sítě pro paletu nebo vzhled zbraně
-  paint(k, v) { const id = k + '@' + v.id; if (R.mesh.has(id)) return id; const m = this.cpu.get(k); if (!m) return k; const a = new Float32Array(m.v); for (let i = 0; i < a.length; i += 13) { const c = v.f(a[i + 6], a[i + 7], a[i + 8], Math.round(a[i + 11])); if (c) { a[i + 6] = c[0]; a[i + 7] = c[1]; a[i + 8] = c[2]; if (c.length > 3) a[i + 11] = c[3]; } } R.addMesh(id, { v: a, i: m.i }); return id; },
+  paint(k, v) { const id = k + '@' + v.id; if (R.mesh.has(id)) return id; const m = this.cpu.get(k); if (!m) return k; const a = new Float32Array(m.v); for (let i = 0; i < a.length; i += 13) { const c = v.f(a[i + 6], a[i + 7], a[i + 8], Math.round(a[i + 11])); if (c) { a[i + 6] = c[0]; a[i + 7] = c[1]; a[i + 8] = c[2]; if (c.length > 3) a[i + 11] = c[3]; } } R.addMesh(id, { v: a, i: m.i }); this.tmp?.push(id); return id; },
   next() { if (this.busy || !this.wk || !this.q.length) return; const k = this.busy = this.q.shift(); this.wk.postMessage({ key: k }); },
   want(k) { if (this.busy === k || this.q[0] === k) return; const i = this.q.indexOf(k); if (i > 0) this.q.splice(i, 1); this.q.unshift(k); this.next(); },
   tick() { if (this.wk || !this.q.length || G.mode !== 'menu') return; const k = this.q.shift(); this.done(k, Models.buildPart(k, 0)); }, // bez workeru po jednom v lobby
@@ -68,7 +68,7 @@ const Mod = {
 };
 const WHITE3 = [1, 1, 1];
 const botSk = i => [0, 4, 8, 3, 10, 7][i % 6], lookCol = (l, n) => isSet(GS[n >> 1], l[n]) ? hex(PALS[l[n + 1] % 5][1]) : hex(PAL[l[n + 1]]);
-const skOf = (e, w) => e?.own ? (L.skin && G.mode === 'menu' && L.skin.w === w ? L.skin.i : pf.sk[w] || 0) : e?.sk || 0;
+const skOf = (e, w) => e?.own ? (L.prev && G.mode === 'menu' && ARMS[L.prev.s]?.[L.prev.i].w === w ? L.prev.v : pf.sk[w] || 0) : e?.sk || 0;
 function drawWeapon(w, M, far, e, em = 0, sk = skOf(e, w)) { const v = skinV(sk); em += 10 * (SKINS[sk]?.[8] || WPN[w].fx || 0); if (RELIC[w]) return Relics.draw(w, M, e, em, far, v); if (em >= 70 && em < 80) smokeW(w, M); Mod.draw('w' + w, M, WHITE3, em, far, v); }
 
 // ---------- postava ----------

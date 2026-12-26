@@ -51,7 +51,7 @@ WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type',
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
 TEAM.forEach((t, i) => live(t, 'n', () => tr('team.' + i)));
 // Server je jen číslo: 0–7 jsou stálé, od 1000 je zakládají hráči. Mapa, režim i jméno se z čísla spočítají, takže seznam nejde rozbít cizími daty.
-const ARENAS = ['strechy', 'chram', 'portal'], KINDS = ARENAS.length * 2, PERM_KIND = [4, 5, 0, 1, 2, 3, 0, 1, 2, 4]; // druh = mapa × 2 + týmy
+const ARENAS = ['strechy', 'chram', 'portal', 'zona'], KINDS = ARENAS.length * 2, PERM_KIND = [4, 5, 6, 7, 0, 1, 2, 3, 0, 6]; // druh = mapa × 2 + týmy
 const PERM = SRVTXT.length, MAXP = 8, SRVC = {}, SRVMAX = 1000 + NEWTXT.length * 90 * KINDS;
 const srvOk = id => Number.isInteger(id) && (id >= 0 && id < PERM || id >= 1000 && id < SRVMAX);
 function srvOf(id) {
@@ -81,7 +81,7 @@ const fwd = (yaw, pitch) => { const c = Math.cos(pitch); return [-Math.sin(yaw) 
 const meshCache = {};
 function loadMap(id) {
   if (World.id === id) return; const m = World.load(id);
-  R.setWorld(meshCache[id] ||= buildWorldMesh(m.boxes), m.env, m.bound);
+  R.setWorld(meshCache[id] ||= buildWorldMesh(m.boxes, m.tris), m.env, m.bound);
 }
 
 // ---------- pohyb ----------
@@ -260,17 +260,17 @@ function botStep(e, dt) {
   const A = e.ai, D = DIFF[cfg.diff], N = World.nav; A.think -= dt; A.sw -= dt;
   if (A.think <= 0) {
     A.think = .22; let best = null, bd = 60; const o = [e.x, e.y + EYE, e.z];
-    for (const q of G.ents.values()) { if (!q.alive || !foes(e, q) || now() < q.prot) continue; const d = Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z) - (q === A.tgt ? 6 : 0); if (d < bd && World.los(o, [q.x, q.y + 1.2, q.z])) { bd = d; best = q; } }
+    for (const q of G.ents.values()) { if (!q.alive || !foes(e, q) || now() < q.prot) continue; const d = Math.hypot(q.x - e.x, q.y - e.y, q.z - e.z) - (q === A.tgt ? 6 : 0); if (d < bd && World.see(o, [q.x, q.y + 1.2, q.z], q === A.tgt && A.vis ? 0 : now() - (q.shotAt || -1e9) < 1500 ? 0 : d)) { bd = d; best = q; } }
     if (best) { if (!A.vis || A.tgt !== best) A.visT = now(); A.tgt = best; A.vis = true; A.seen = now(); A.last = [best.x, best.y, best.z]; } else { A.vis = false; if (now() - A.seen > 5000 || !A.tgt?.alive) A.tgt = null; }
     A.ex = rnd(-1, 1) * D.err; A.ey = rnd(-1, 1) * D.err * .7;
     if (best && A.sw <= 0) { A.sw = rnd(1.5, 4); const d = bd; const [p1, p2, p3, p4] = e.lo, W1 = WPN[p1], mel = WPN[p4].range, near = W1.fall || W1.reach < 12, boom = W1.proj?.r > 3; e.w = d < mel + 1.2 && Math.random() < .4 ? p4 : d < 3.5 ? (boom ? p2 : p1) : d < 9 ? (Math.random() < .3 ? p2 : p1) : d < 24 ? (near ? p2 : Math.random() < .25 ? p2 : p1) : Math.random() < .75 || near ? p3 : p1; e.rel = 0; e.burst = e.pend = null; }
   }
   if (!A.path || A.pi >= A.path.length || A.stuck > .9) {
     A.stuck = 0; let to = null; const from = N.near(e.x, e.y, e.z), want = World.map.items.filter(i => now() > i.off && (i.type === 'mega' ? e.hp < 150 : i.type === 'hp' ? e.hp < 65 : i.type === 'ar' ? e.ar < 50 : false));
-    if (A.vis) { const F = N.N[from]; for (let i = 0; i < 12; i++) { const q = N.N[rnd(N.N.length) | 0]; if (Math.hypot(q.x - F.x, q.z - F.z) < 9 && Math.abs(q.y - F.y) < 2.5) { to = q; break; } } }
+    if (A.vis) { const F = N.N[from]; for (let i = 0; i < 12; i++) { const q = N.N[N.go[rnd(N.go.length) | 0]]; if (Math.hypot(q.x - F.x, q.z - F.z) < 9 && Math.abs(q.y - F.y) < 2.5) { to = q; break; } } }
     else if (A.tgt && A.last) { to = N.N[N.near(...A.last)]; A.last = null; }
     if (!to && want.length && Math.random() < .6) { want.sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z)); to = N.N[N.near(want[0].x, want[0].y, want[0].z)]; }
-    to ||= N.N[rnd(N.N.length) | 0]; A.path = e.ground || !A.path ? N.path(from, N.N.indexOf(to)) : A.path; A.pi = 0; if (A.path && A.path.length > 45) A.path.length = 45;
+    to ||= N.N[N.go[rnd(N.go.length) | 0]]; A.path = e.ground || !A.path ? N.path(from, N.N.indexOf(to)) : A.path; A.pi = 0; if (A.path && A.path.length > 45) A.path.length = 45;
   }
   let wx = 0, wz = 0, jump = false; let nd = A.path && N.N[A.path[A.pi]];
   if (nd?.pad) { if (e.fly) { while (N.N[A.path[A.pi]]?.pad) A.pi++; nd = N.N[A.path[A.pi]]; } else { const p = World.map.pads.find(p => Math.hypot(p.x - nd.x, p.z - nd.z) < 1.3); if (p) nd = { x: p.x, y: p.y, z: p.z, pad: 1 }; } }
@@ -514,7 +514,7 @@ function step(dt) {
   stepFx(dt); if (G.mode === 'play') netSend(); G.shake *= Math.exp(-dt * 6);
 }
 // pohled na mapu před začátkem zápasu a na obrázcích v seznamu
-const ORB = { strechy: [40, 17, -.36], chram: [24, 15, -.5], portal: [15, 7.4, -.38] }, orbit = (id, a) => { const [d, y, p] = ORB[id]; return M4.trs(Math.sin(a) * d, y, Math.cos(a) * d, 1, 1, 1, p, a, 0); };
+const ORB = { strechy: [40, 17, -.36], chram: [24, 15, -.5], portal: [15, 7.4, -.38], zona: [44, 25, -.52] }, orbit = (id, a) => { const [d, y, p] = ORB[id]; return M4.trs(Math.sin(a) * d, y, Math.cos(a) * d, 1, 1, 1, p, a, 0); };
 function draw(dt) {
   const e = G.me; let m, fov = cfg.fov * Math.PI / 180, view = false; const q = G.shake * G.shake, sh = () => rnd(-1, 1) * q * .035;
   if (G.mode === 'menu') { lobbyDraw(dt); hud(); return; }
@@ -531,7 +531,7 @@ function hud() {
   if (G.mode === 'menu') { cx.textAlign = 'center'; cx.lineJoin = 'round'; cx.font = '600 condensed 17px "Tektur","Bahnschrift","Arial Narrow",sans-serif'; cx.lineWidth = 4; cx.strokeStyle = 'rgba(20,28,32,.8)'; cx.fillStyle = '#fff'; for (const o of L.others) { const p = R.project(o.x, 2.05, o.z); if (p) { cx.strokeText(o.name, p[0], p[1]); cx.fillText(o.name, p[0], p[1]); } } return; }
   if (!G.ready) return;
   const e = G.me, T = now(), c = G.cam.m, eye = [c[12], c[13], c[14]]; cx.textAlign = 'center'; cx.lineJoin = 'round';
-  for (const o of G.ents.values()) { if (o === e || !o.alive) continue; const ally = teamGame() && o.team === e.team; if (!ally && (T > (o.nameT || 0))) { o.nameT = T + 150; o.nameV = Math.hypot(o.x - eye[0], o.z - eye[2]) < 45 && World.los(eye, [o.x, o.y + 1.6, o.z]); } if (!ally && !o.nameV) continue; const p = R.project(o.x, o.y + 2.02, o.z); if (!p) continue; const s = clamp(22 - p[2] * .25, 13, 18); cx.font = `600 condensed ${s}px "Tektur","Bahnschrift","Arial Narrow",sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,28,32,.75)'; cx.fillStyle = teamGame() ? TEAM[o.team].css : '#fff'; cx.strokeText(o.name, p[0], p[1]); cx.fillText(o.name, p[0], p[1]); if (!o.bot) { cx.fillStyle = '#6ea8ff'; cx.fillRect(p[0] - 10, p[1] + 4, 20, 2); } }
+  for (const o of G.ents.values()) { if (o === e || !o.alive) continue; const ally = teamGame() && o.team === e.team; if (!ally && (T > (o.nameT || 0))) { o.nameT = T + 150; o.nameV = Math.hypot(o.x - eye[0], o.z - eye[2]) < 45 && World.see(eye, [o.x, o.y + 1.6, o.z], Math.hypot(o.x - eye[0], o.z - eye[2])); } if (!ally && !o.nameV) continue; const p = R.project(o.x, o.y + 2.02, o.z); if (!p) continue; const s = clamp(22 - p[2] * .25, 13, 18); cx.font = `600 condensed ${s}px "Tektur","Bahnschrift","Arial Narrow",sans-serif`; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,28,32,.75)'; cx.fillStyle = teamGame() ? TEAM[o.team].css : '#fff'; cx.strokeText(o.name, p[0], p[1]); cx.fillText(o.name, p[0], p[1]); if (!o.bot) { cx.fillStyle = '#6ea8ff'; cx.fillRect(p[0] - 10, p[1] + 4, 20, 2); } }
   G.nums = G.nums.filter(n => T - n.t < 800); for (const n of G.nums) { const k = (T - n.t) / 800, p = R.project(n.x, n.y + k * .9, n.z); if (!p) continue; cx.globalAlpha = 1 - k * k; cx.font = `800 condensed ${n.head ? 28 : 22}px "Tektur","Bahnschrift","Arial Narrow",sans-serif`; cx.lineWidth = 4; cx.strokeStyle = '#1d2a30'; cx.fillStyle = n.head ? '#ff6a45' : '#fff'; cx.strokeText(n.v, p[0], p[1]); cx.fillText(n.v, p[0], p[1]); cx.globalAlpha = 1; }
   const wk = 1 - (T - (G.warp || -1e9)) / 420; if (wk > 0) { const q = cx.createRadialGradient(w / 2, h / 2, h * .08, w / 2, h / 2, w * .62); q.addColorStop(0, 'rgba(214,150,255,.35)'); q.addColorStop(1, 'rgba(96,22,190,.95)'); cx.globalAlpha = wk * wk; cx.fillStyle = q; cx.fillRect(0, 0, w, h); cx.globalAlpha = 1; }
   const X = w / 2, Y = h / 2; if (e.alive) {
