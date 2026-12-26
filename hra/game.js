@@ -27,14 +27,14 @@ const WPN = [
   // druhá várka: snd zvuk jiné zbraně, reach kam boti střílejí, far dostřel, flame oheň, zap blesk
   /* 18 Gorynyč */ { fx: 2, dmg: 7, rate: .062, amm: 240, pick: 120, auto: 1, kick: .002, col: 0xff8a2e, mag: 80, rel: 2, flame: 1, reach: 9, snd: 'flame', proj: { v: 21, g: -1.5, r: 0, life: .5 } },
   /* 19 Raidžin */ { fx: 3, dmg: 11, rate: .1, n: 1, spr: .006, amm: 150, pick: 75, auto: 1, kick: .003, col: 0x6fd0ff, mag: 40, rel: 1.8, zap: 1, far: 30, reach: 27, snd: 'zap' },
-  /* 20 Koščej */ { dmg: 15, rate: .125, n: 1, spr: .021, amm: 150, pick: 75, auto: 1, kick: .008, col: 0x7dffb0, mag: 50, rel: 2.4, snd: 'w6' },
+  /* 20 Koščej */ { dmg: 15, rate: .125, n: 1, spr: .021, amm: 150, pick: 75, auto: 1, kick: .008, col: 0x7dffb0, mag: 50, rel: 2.4, snd: 's20' },
   /* 21 Ymir */ { fx: 5, dmg: 11, rate: .72, n: 7, spr: .04, amm: 30, pick: 15, kick: .034, fall: 1, knock: .5, col: 0x9fe4ff, mag: 5, rel: 1.8, snd: 'ice' },
   /* 22 Amaterasu */ { fx: 1, dmg: 27, rate: .23, n: 1, spr: .004, amm: 75, pick: 30, kick: .014, col: 0xffc24a, mag: 15, rel: 1.7, snd: 'w11' },
   /* 23 Medúza */ { dmg: 16, rate: .36, n: 1, spr: .01, amm: 60, pick: 24, kick: .012, col: 0x6cff5a, burst: 2, mag: 12, rel: 1.4, snd: 'w16' },
   /* 24 Žar-ptica */ { fx: 2, dmg: 48, rate: .5, amm: 16, pick: 8, kick: .03, col: 0xff8a3a, mag: 2, rel: 1.5, snd: 'w4', proj: { v: 34, g: 8, r: 2.7, life: 3 } },
   /* 25 Kryo-7 */ { dmg: 27, rate: .27, amm: 54, pick: 27, kick: .014, col: 0x9fe4ff, mag: 9, rel: 1.4, snd: 'ice', proj: { v: 88, g: 2, r: 0, life: 2 } },
   /* 26 Lamia */ { dmg: 14, rate: .5, n: 6, spr: .045, amm: 18, pick: 9, kick: .045, fall: 1, knock: .6, col: 0xff4a4a, mag: 1, rel: 1.15, snd: 'w2' },
-  /* 27 Huginn */ { dmg: 10, rate: .085, n: 1, spr: .024, amm: 120, pick: 60, auto: 1, kick: .008, col: 0xb07aff, mag: 22, rel: 1.5, snd: 'w1' },
+  /* 27 Huginn */ { dmg: 10, rate: .085, n: 1, spr: .024, amm: 120, pick: 60, auto: 1, kick: .008, col: 0xb07aff, mag: 22, rel: 1.5, snd: 's27' },
   /* 28 Hor */ { dmg: 84, rate: 1.15, n: 1, spr: 0, amm: 20, pick: 10, kick: .045, zoom: 1, col: 0xffc24a, mag: 5, rel: 2, snd: 'w3' },
   /* 29 Perun */ { fx: 3, dmg: 98, rate: 1.55, n: 1, spr: 0, amm: 12, pick: 6, kick: .055, zoom: 1, col: 0x6fd0ff, mag: 3, rel: 2.3, zap: 1, thick: 1, knock: 4, snd: 'w14' },
   /* 30 Fáfnir */ { dmg: 62, rate: .78, n: 1, spr: .002, amm: 24, pick: 12, kick: .034, zoom: 1, col: 0xff8a3a, mag: 6, rel: 1.9, snd: 'w9' },
@@ -45,7 +45,8 @@ const WPN = [
   /* 35 Carnwennan */ { dmg: 31, rate: .27, range: 2.4, arc: .5, sd: .11, hd: .3, hr: .75, hx: 2.2, amm: Infinity, knock: 2, col: 0xb07aff, snd: 'w15' },
   /* 36 Tiamat */ { fx: 2, dmg: 64, rate: .74, range: 3, arc: .8, sd: .29, hd: .56, hr: 1.25, hx: 1.75, amm: Infinity, knock: 8, col: 0xff7a3a, snd: 'w17' },
   /* 37 Gáe Bulg */ { dmg: 45, rate: .5, range: 4.2, arc: .32, sd: .18, hd: .42, hr: .95, hx: 1.8, amm: Infinity, knock: 5, col: 0xffc24a, snd: 'w15' },
-  /* 38 Seléné */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xa64dff, mag: 4, rel: 2.1, knock: 2, beam: 1, snd: 'beam' }
+  /* 38 Seléné */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xa64dff, mag: 4, rel: 2.1, knock: 2, beam: 1, snd: 'beam' },
+  /* 39 Abaddon: čísla stejná jako Seléné, liší se vzhled, zvuk a paprsek */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xff1c24, mag: 4, rel: 2.1, knock: 2, beam: 2, snd: 'awp' }
 ];
 WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type', () => WTXT[i][1][LANG]); });
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
@@ -118,8 +119,14 @@ function gates(e) {
   Object.assign(e, { x: t.x + fx * 1.35, y: t.y + .02, z: t.z + fz * 1.35, vx: fx * sp, vz: fz * sp, vy: 0, yaw: t.yaw, stepY: 0, gateT: now() + 900 }); if (e.ai) { e.ai.path = null; e.ai.think = 0; } if (e === G.me) G.warp = now(); warpFx(e.x, e.y, e.z, e === G.me);
 }
 function warpFx(x, y, z, own) { sound('gate', x, y + 1, z, own); for (let i = 0; i < 26; i++) { const a = rnd(6.283), q = rnd(1, 3.4); G.fx.push({ x: x + Math.cos(a) * .3, y: y + rnd(.2, 1.8), z: z + Math.sin(a) * .3, vx: Math.cos(a) * q, vy: rnd(-.4, 1.6), vz: Math.sin(a) * q, drag: 3, s: rnd(.07, .2), gs: -.1, life: rnd(.35, .8), t: 0, c: i % 3 ? [.6, .22, 1] : [1, .5, 1], add: 1, a: .9 }); } }
+// Abaddon: zblízka celý výstřel, z dálky jen hluboká ozvěna, za zdí tlumeně; po výstřelu cvakne závěr
+function awpSound(x, y, z, own, v) {
+  if (own) { Snd.play('awp', v); awpBolt(1, 0); return; } const m = G.cam?.m; if (!m) return; const dx = x - m[12], dz = z - m[14], d = Math.hypot(dx, y - m[13], dz), pan = (dx * m[0] + dz * m[2]) / (d + 4) * .8, k = clamp((d - 14) / 26, 0, 1), muf = World.los([m[12], m[13], m[14]], [x, y, z]) ? 0 : 1, q = v * (muf ? .75 : 1);
+  Snd.play('awp', q * .8 * (1 - k) / (1 + (d / 11) ** 1.5), pan, muf); Snd.play('awpfar', q * .8 * k / (1 + (d / 45) ** 1.4), pan * .7, muf); if (d < 14) awpBolt(.6 / (1 + (d / 4) ** 1.6), pan);
+}
+const awpBolt = (v, pan) => { const b = Snd.shot.awpbolt; if (Snd.ctx && b && v > .02) Snd.sample(b, v * .8, pan, .3); };
 function sound(n, x, y, z, own, v = 1) {
-  if (own) return Snd.play(n, v); const c = G.cam; if (!c) return; const dx = x - c.m[12], dy = y - c.m[13], dz = z - c.m[14], d = Math.hypot(dx, dy, dz);
+  if (n === 'awp') return awpSound(x, y, z, own, v); if (own) return Snd.play(n, v); const c = G.cam; if (!c) return; const dx = x - c.m[12], dy = y - c.m[13], dz = z - c.m[14], d = Math.hypot(dx, dy, dz);
   Snd.play(n, v * .75 / (1 + (d / 9) ** 1.6), (dx * c.m[0] + dz * c.m[2]) / (d + 4) * .8);
 }
 
@@ -151,7 +158,7 @@ function reload(e) { const W = WPN[e.w]; if (!W.mag || e.rel > 0 || e.mag[e.w] >
 function stepWeapon(e, dt) {
   const W = WPN[e.w]; if (e.pend && (e.pend.t -= dt) <= 0) { const p = e.pend; e.pend = null; if (p.w === e.w && G.phase !== 'end') strike(e, p.w, p.heavy); }
   if (e.burst && (e.burst.t -= dt) <= 0) { if (e.mag[e.w] > 0 && G.phase !== 'end') { shoot(e, e.w); e.burst.t = .068; if (--e.burst.n <= 0) e.burst = null; } else e.burst = null; }
-  if (e.rel > 0) { e.rel -= dt; const u = 1 - e.rel / W.rel; if (e === G.me) { const k = u > .82 ? 3 : u > .5 ? 2 : u > .12 ? 1 : 0; if (k > (V.rs || 0)) { V.rs = k; Snd.play(['', 'rl0', 'rl1', 'rl2'][k], .8); } } if (e.rel <= 0) { e.rel = 0; e.mag[e.w] = e.bot ? W.mag : Math.min(W.mag, e.ammo[e.w]); } }
+  if (e.rel > 0) { e.rel -= dt; const u = 1 - e.rel / W.rel; if (e === G.me) { const k = u > .82 ? 3 : u > .5 ? 2 : u > .12 ? 1 : 0; if (k > (V.rs || 0)) { V.rs = k; if (W.snd === 'awp' && Snd.shot.awprl) { if (k === 1) Snd.play('awprl', .9); } else Snd.play(['', 'rl0', 'rl1', 'rl2'][k], .8); } } if (e.rel <= 0) { e.rel = 0; e.mag[e.w] = e.bot ? W.mag : Math.min(W.mag, e.ammo[e.w]); } }
   else if (W.mag && e.mag[e.w] <= 0 && !e.burst && e.cool < W.rate * .35) reload(e);
 }
 function fire(e, w, heavy) {
@@ -376,24 +383,29 @@ function interp(e, dt) {
 
 // ---------- efekty ----------
 function muzzle(e, w) {
-  if (e === G.me && G.cam && G.mode === 'play') return M4.point(G.cam.m, e.zoom ? 0 : .2, -.17, -.9);
+  if (e === G.me && G.cam && G.mode === 'play') return WPN[w ?? e.w].beam === 2 && !e.zoom ? M4.point(G.cam.m, .16, -.13, -1.55) : M4.point(G.cam.m, e.zoom ? 0 : .2, -.17, -.9);
   const d = fwd(e.yaw, e.pitch); return [e.x + Math.cos(e.yaw) * .1 + d[0] * .95, e.y + 1.4 + d[1] * .9, e.z - Math.sin(e.yaw) * .1 + d[2] * .95];
 }
 function tracer(e, w, o, d, t, body, hit) {
-  if (WPN[w].beam) { const a = muzzle(e, w), b = [0, 1, 2].map(i => o[i] + d[i] * t); G.tracers.push({ a, b, t: 0, life: .95, beam: 1 }); beamHit(b, d, hit); if (hit) impact(o, d, t, body, w); return; }
+  if (WPN[w].beam) { const a = muzzle(e, w), b = [0, 1, 2].map(i => o[i] + d[i] * t); G.tracers.push({ a, b, t: 0, life: WPN[w].beam === 2 ? .42 : .95, beam: WPN[w].beam }); beamHit(b, d, hit, WPN[w].beam); if (hit) impact(o, d, t, body, w); return; }
   if (WPN[w].zap) { const m = muzzle(e, w), q = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], n = clamp(Math.ceil(t / 2.2), 3, 12), j = WPN[w].thick ? .1 : .2; let a = m; for (let i = 1; i <= n; i++) { const k = i / n, f = i < n ? j : 0, b = m.map((v, x) => lerp(v, q[x], k) + rnd(-f, f)); G.tracers.push({ a, b, t: 0, life: WPN[w].thick ? .4 : .09, c: hex(WPN[w].col), w: WPN[w].thick ? .05 : .025, w3: true }); a = b; } if (hit) impact(o, d, t, body, w); return; }
   const m = muzzle(e, w), p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t]; G.tracers.push({ a: m, b: p, t: 0, life: w === 3 ? .5 : w === 9 ? .3 : w === 14 ? .35 : .075, c: hex(WPN[w].col), w: w === 3 ? .045 : w === 9 ? .03 : w === 14 ? .05 : .02, w3: !!WPN[w].zoom || !!WPN[w].thick }); if (hit) impact(o, d, t, body, w);
 }
 // fialový paprsek: jasné jádro, záře kolem a světelná šroubovice, která se pomalu rozplyne
 function drawBeam(l) {
   const u = l.t / l.life, d = l.b.map((v, i) => v - l.a[i]), L = Math.hypot(...d); if (L < .3) return; const f = d.map(v => v / L), y = Math.atan2(-f[0], -f[2]), x = Math.atan2(f[1], Math.hypot(f[0], f[2])), c = l.a.map((v, i) => v + d[i] / 2), M = M4.trs(c[0], c[1], c[2], 1, 1, 1, x, y, 0), e = (1 - u) ** 2, k = Math.max(0, 1 - u / .55) ** 1.5;
+  if (l.beam === 2) { // rudý: tenčí a kratší, ať nezakrývá cíl
+    if (k > .02) { R.part('box', M, 0, 0, 0, .024 * k, .024 * k, L, [1, .86, .8], 1, 0, 0, .785); R.part('box', M, 0, 0, 0, .058 * k, .012 * k, L, [1, .08, .07], 1, 0, 0, u * 4); R.part('box', M, 0, 0, 0, .012 * k, .058 * k, L, [1, .08, .07], 1, 0, 0, u * 4); }
+    const n = Math.min(90, Math.ceil(L / .4)); for (let i = 0; i <= n; i++) { const s = i / n, j = Math.sin(i * 12.9) * .03 * u; R.particle(l.a[0] + d[0] * s + j, l.a[1] + d[1] * s + u * u * .06, l.a[2] + d[2] * s - j, .12 + .1 * u, .34 * e, .018 * e, .02 * e, 0); if (i % 3 === 0) R.particle(l.a[0] + d[0] * s + j * 3, l.a[1] + d[1] * s + j * 2, l.a[2] + d[2] * s, .02 * (1 - u), e, .25 * e, .12 * e, 0); } return;
+  }
   if (k > .02) { R.part('box', M, 0, 0, 0, .034 * k, .034 * k, L, [.97, .86, 1], 1, 0, 0, .785); R.part('box', M, 0, 0, 0, .075 * k, .017 * k, L, [.68, .3, 1], 1, 0, 0, u * 6); R.part('box', M, 0, 0, 0, .017 * k, .075 * k, L, [.68, .3, 1], 1, 0, 0, u * 6); }
   const n = Math.min(110, Math.ceil(L / .32)); for (let i = 0; i <= n; i++) { const s = i / n; R.particle(l.a[0] + d[0] * s, l.a[1] + d[1] * s, l.a[2] + d[2] * s, .2 + .22 * u, .2 * e, .055 * e, .42 * e, 0); }
   const m = Math.min(150, Math.ceil(L / .17)), r = .05 + .2 * (1 - (1 - u) ** 3); for (let i = 0; i < m; i++) { const s = i / m, q = s * L * 5.2 - u * 3.5, p = M4.point(M, Math.cos(q) * r, Math.sin(q) * r + u * u * .1, (.5 - s) * L), g = e * (.7 + .3 * Math.sin(i * 2.4)); R.particle(p[0], p[1], p[2], .042 * (1 - u * .5), .62 * g, .26 * g, 1 * g, 0); }
 }
-function beamHit(b, d, hit) {
-  const p = b.map((v, i) => v - d[i] * .08); G.fx.push({ x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, t: 0, life: .55, s: .25, gs: 1.5, c: [.55, .2, 1], a: .8, add: 1, light: 5.5 }); if (!hit) return;
-  for (let i = 0; i < 16; i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: rnd(-3, 3) - d[0] * 2, vy: rnd(-1, 3.5), vz: rnd(-3, 3) - d[2] * 2, t: 0, life: rnd(.35, .8), s: rnd(.03, .07), gs: -.04, g: 5, drag: 2.5, c: [.72, .4, 1], a: 1, add: 1 });
+function beamHit(b, d, hit, kind) {
+  const c1 = kind === 2 ? [1, .1, .07] : [.55, .2, 1], c2 = kind === 2 ? [1, .3, .2] : [.72, .4, 1];
+  const p = b.map((v, i) => v - d[i] * .08); G.fx.push({ x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, t: 0, life: .55, s: .25, gs: 1.5, c: c1, a: .8, add: 1, light: kind === 2 ? 4 : 5.5 }); if (!hit) return;
+  for (let i = 0; i < 16; i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: rnd(-3, 3) - d[0] * 2, vy: rnd(-1, 3.5), vz: rnd(-3, 3) - d[2] * 2, t: 0, life: rnd(.35, .8), s: rnd(.03, .07), gs: -.04, g: 5, drag: 2.5, c: c2, a: 1, add: 1 });
 }
 function impact(o, d, t, body, w) {
   const p = [o[0] + d[0] * (t - .05), o[1] + d[1] * (t - .05), o[2] + d[2] * (t - .05)], c = w > 9 ? hex(WPN[w].col) : body ? [1, .85, .5] : [.92, .82, .68], mt = w > 9;
@@ -482,7 +494,7 @@ function meStep(dt) {
   const sp = Math.hypot(e.vx, e.vz); if (e.ground) { V.bob += sp * dt * .98; e.st = (e.st || 0) + sp * dt; if (e.st > 2.7) { e.st = 0; Snd.play('step', .6); } }
   e.stepY = (e.stepY || 0) * Math.exp(-dt * 16); G.landDip = (G.landDip || 0) * Math.exp(-dt * 9); if (now() - (V.ht || -1e9) > (RELIC[V.hw] ? HOLSTER : 0)) V.sw = Math.min(1, V.sw + dt * (RELIC[e.w] ? 2 : 3.8)); stepWeapon(e, dt); V.sx *= Math.exp(-dt * 7.5); V.sy *= Math.exp(-dt * 7.5); e.cool -= dt; touchItems(e);
   const W = WPN[e.w]; if (act && e.cool <= 0 && keys.heavy && W.arc) { V.insp = 0; fire(e, e.w, true); } keys.heavy = false;
-  if (act && e.cool <= 0 && (keys.fire || keys.click) && !(e.rel > 0)) { V.insp = 0; if (e.ammo[e.w] > 0) { fire(e, e.w); e.pitch = Math.min(1.54, e.pitch + (W.kick || 0) * (W.auto ? rnd(.4, 1) : 1)); if (W.auto) e.yaw += rnd(-.004, .004); } else { Snd.play('dry'); e.cool = .3; toast(tr('noammo')); } } keys.click = false;
+  if (act && e.cool <= 0 && (keys.fire || keys.click) && !(e.rel > 0)) { V.insp = 0; if (e.ammo[e.w] > 0) { fire(e, e.w); e.pitch = Math.min(1.54, e.pitch + (W.kick || 0) * (W.auto ? rnd(.4, 1) : 1)); if (W.auto) e.yaw += rnd(-.004, .004); } else { Snd.play(W.snd === 'awp' && Snd.shot.awpdry ? 'awpdry' : 'dry'); e.cool = .3; toast(tr('noammo')); } } keys.click = false;
   if (e.alive && e.y < World.map.kill) kill(e, 'me', FALL, false);
 }
 function roundTick() {

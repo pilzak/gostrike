@@ -1,9 +1,11 @@
 // Žebříček: statistiky všech hráčů, přihlášených i hostů. Klíčem je totožnost, kterou přidělil server.
-// Zápasy počítá hra v prohlížeči, server proto nové součty jen přijme a ořízne na to, co se za uplynulý čas dá stihnout.
+// Zápasy počítá hra v prohlížeči, server proto nové součty ořízne podle času, který hráč opravdu strávil na herním serveru
+// (měří ho server sám podle připojení do místnosti), takže se výsledky nedají jen tak vymyslet.
 package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"sort"
 	"strings"
@@ -14,7 +16,9 @@ import (
 const (
 	topMax  = 5000
 	topPage = 50
-	topKD   = 20 // do pořadí podle K/D až od tolika zabití, jinak by vedl ten, kdo má 1:0
+	topTop  = 5     // kolik prvních má nárok na Holo Temný rytíř
+	topRank = tKill // podle čeho se to počítá: stejné pořadí, jaké žebříček ukáže po otevření
+	topKD   = 20    // do pořadí podle K/D až od tolika zabití, jinak by vedl ten, kdo má 1:0
 )
 
 // pořadí hodnot stejné jako TOPK v hra/social.js
@@ -32,8 +36,6 @@ const (
 	tXP
 	tN
 )
-
-var topStart = time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC).Unix() // dřív hra nebyla
 
 type topRec struct {
 	N  string    `json:"n"`
@@ -54,29 +56,32 @@ func topName(s string) string {
 	return s
 }
 
-// součty jen rostou a nikdy víc, než dovolí čas
-func topMerge(old *topRec, v [tN]int64, now int64) [tN]int64 {
+// součty jen rostou; play = kolik nevyužitých vteřin ve hře má hráč podle serveru
+func topMerge(old *topRec, v [tN]int64, play int64) [tN]int64 {
 	var o [tN]int64
-	since := topStart
 	if old != nil {
-		o, since = old.V, old.At
+		o = old.V
 	}
 	var d [tN]int64
 	for i := range v {
 		d[i] = max(0, v[i]-o[i])
 	}
 	lim := func(i int, m int64) { d[i] = min(d[i], max(0, m)) }
-	lim(tTime, now-since+60)
+	lim(tTime, play)
 	t := d[tTime]
-	lim(tKill, t/2+15)
-	lim(tDeath, t/2+15)
-	lim(tMatch, t/20+2)
+	few := int64(0)
+	if t >= 20 {
+		few = 1
+	}
+	lim(tKill, t/3+4*few)
+	lim(tDeath, t/2+4*few)
+	lim(tMatch, t/60+few)
 	lim(tWin, d[tMatch])
 	lim(tHead, d[tKill])
-	lim(tAssist, t/2+15)
-	lim(tDmg, t*150+2000)
-	lim(tCoin, t*20+3000)
-	lim(tXP, t*60+6000)
+	lim(tAssist, t/3+4*few)
+	lim(tDmg, t*150+1000*few)
+	lim(tCoin, t*20+1500*few)
+	lim(tXP, t*60+3000*few)
 	d[tStreak] = 0
 	for i := range d {
 		o[i] += d[i]
@@ -91,6 +96,7 @@ func (h *hub) topPut(c *conn, name string, vals []int64) {
 		return
 	}
 	c.topAt = time.Now()
+	h.playTick(c)
 	var v [tN]int64
 	for i, x := range vals {
 		if x < 0 || x > 1<<40 {
@@ -107,7 +113,7 @@ func (h *hub) topPut(c *conn, name string, vals []int64) {
 }
 func (h *hub) topSet(id, name string, v [tN]int64, old *topRec) {
 	now := time.Now().Unix()
-	n := topMerge(old, v, now)
+	n := topMerge(old, v, int64(h.play[id]))
 	if old == nil {
 		if n[tMatch] == 0 && n[tKill] == 0 { // kdo ještě nehrál, v žebříčku není
 			return
@@ -125,8 +131,67 @@ func (h *hub) topSet(id, name string, v [tN]int64, old *topRec) {
 	} else if n == old.V && name == old.N {
 		return
 	}
+	if old != nil {
+		h.play[id] -= float64(n[tTime] - old.V[tTime])
+	} else {
+		h.play[id] -= float64(n[tTime])
+	}
 	h.top[id] = &topRec{N: name, V: n, At: now}
 	h.topDirty[id] = true
+	h.topBest()
+}
+
+// připíše čas strávený v herní místnosti; dvě okna téhož hráče se počítají jednou
+func (h *hub) playTick(c *conn) {
+	if c.playAt.IsZero() {
+		return
+	}
+	now, from := time.Now(), c.playAt
+	if u := h.playTo[c.by]; u.After(from) {
+		from = u
+	}
+	if d := now.Sub(from).Seconds(); d > 0 {
+		h.play[c.by] = min(h.play[c.by]+d, 6*3600)
+	}
+	h.playTo[c.by], c.playAt = now, now
+}
+
+// Kdo má nárok na rytíře: přesně prvních pět řádků žebříčku podle zabití. Shodu rozhodují výhry, pak méně smrtí
+// a nakonec totožnost, takže nárok má vždy nejvýš pět hráčů. Volá se po každé změně žebříčku, po jeho načtení i smazání.
+func (h *hub) topBest() {
+	if !h.topReady {
+		return
+	}
+	best := map[string]int{}
+	for i, x := range h.topOrder(topRank) {
+		if i == topTop {
+			break
+		}
+		best[x.id] = i + 1
+	}
+	same := len(best) == len(h.best)
+	for id, n := range best {
+		if h.best[id] != n {
+			same = false
+		}
+		if h.best[id] == 0 {
+			h.holoLog(fmt.Sprintf("nárok získán (%d. místo)", n), "server", id, holoKnight)
+		}
+	}
+	for id := range h.best {
+		if best[id] == 0 {
+			h.holoLog("nárok ztracen", "server", id, holoKnight)
+		}
+	}
+	if same {
+		return
+	}
+	h.best = best
+	h.holoTidy()
+	if h.ready {
+		h.save()
+	}
+	h.sendHolo()
 }
 
 // host si založil účet a postup si vzal s sebou: jeho starý řádek zmizí, ať tam není dvakrát
@@ -135,10 +200,20 @@ func (h *hub) topMove(c *conn) {
 		return
 	}
 	delete(h.topWait, c.guest)
-	if h.top[c.guest] != nil {
+	if g := h.top[c.guest]; g != nil {
+		if h.top[c.by] == nil {
+			h.top[c.by] = g
+			h.topDirty[c.by] = true
+			if r := h.holo[c.guest]; r != nil && r.On == holoKnight && h.holo[c.by] == nil {
+				h.holo[c.by] = &holoRec{Own: map[string]bool{}, On: holoKnight}
+			}
+		}
 		delete(h.top, c.guest)
 	}
+	h.play[c.by] += h.play[c.guest]
+	delete(h.play, c.guest)
 	h.topDirty[c.guest] = true
+	h.topBest()
 }
 
 func (r *topRec) score(k int) float64 {
@@ -151,30 +226,42 @@ func (r *topRec) score(k int) float64 {
 	}
 	return float64(r.V[k])
 }
-func (h *hub) topGet(c *conn, k, from int) {
-	if k < 0 || k > tN || from < 0 || time.Since(c.topAsk) < 150*time.Millisecond {
-		return
-	}
-	c.topAsk = time.Now()
-	type row struct {
-		id string
-		r  *topRec
-		s  float64
-	}
-	L := make([]row, 0, len(h.top))
+
+type topRow struct {
+	id string
+	r  *topRec
+	s  float64
+}
+
+// jediné pořadí ve hře: řídí se jím tabulka i nárok na rytíře
+func (h *hub) topOrder(k int) []topRow {
+	L := make([]topRow, 0, len(h.top))
 	for id, r := range h.top {
-		L = append(L, row{id, r, r.score(k)})
+		L = append(L, topRow{id, r, r.score(k)})
 	}
 	sort.Slice(L, func(i, j int) bool {
 		a, b := L[i], L[j]
 		if a.s != b.s {
 			return a.s > b.s
 		}
-		if a.r.V[tKill] != b.r.V[tKill] {
-			return a.r.V[tKill] > b.r.V[tKill]
+		for _, k := range []int{tKill, tWin} {
+			if a.r.V[k] != b.r.V[k] {
+				return a.r.V[k] > b.r.V[k]
+			}
+		}
+		if a.r.V[tDeath] != b.r.V[tDeath] {
+			return a.r.V[tDeath] < b.r.V[tDeath]
 		}
 		return a.id < b.id
 	})
+	return L
+}
+func (h *hub) topGet(c *conn, k, from int) {
+	if k < 0 || k > tN || from < 0 || time.Since(c.topAsk) < 150*time.Millisecond {
+		return
+	}
+	c.topAsk = time.Now()
+	L := h.topOrder(k)
 	out := func(i int) []any { return []any{i + 1, L[i].id, L[i].r.N, L[i].r.V} }
 	rows, me := [][]any{}, []any(nil)
 	for i := range L {
@@ -208,6 +295,9 @@ func (h *hub) topLoad() {
 				h.topSet(id, w.N, w.V, h.top[id])
 			}
 			h.topWait = nil
+			h.topBest()
+			h.holoTidy()
+			h.sendHolo()
 			h.Unlock()
 			break
 		}

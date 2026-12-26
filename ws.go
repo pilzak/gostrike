@@ -27,7 +27,8 @@ type conn struct {
 	refused       int    // odmítnuté žádosti o Holo skin
 	guest         string // totožnost bez účtu
 	topAt, topAsk time.Time
-	acc           bool // přihlášený účtem
+	playAt        time.Time // od kdy se počítá čas na herním serveru
+	acc           bool      // přihlášený účtem
 	rooms         map[string]bool
 }
 

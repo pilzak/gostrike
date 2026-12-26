@@ -1,10 +1,12 @@
-// Holo skiny jen pro adminy. O vlastnictví i nasazení rozhoduje server: hráč pošle žádost,
+// Holo skiny: liška a zombie jsou jen pro adminy, temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
+// O vlastnictví i nasazení rozhoduje server: hráč pošle žádost,
 // server ověří jeho roli a vlastnictví a výsledek rozešle všem pod totožností, kterou sám přidělil.
 // Pole ve stavu hráče nic neznamenají, takže podvržený skin nikdo jiný neuvidí.
 package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"sort"
 	"time"
@@ -13,14 +15,16 @@ import (
 const (
 	holoFox    = "fox"    // jediný kus, patří majiteli hry (tomu, kdo zná OWNER_KEY)
 	holoZombie = "zombie" // majitel nebo admin ho může dát jinému adminovi
+	holoKnight = "knight" // odměna za Top 5, nedá se udělit ani koupit
 	holoLogMax = 500
 )
 
-var holoAll = map[string]bool{holoFox: true, holoZombie: true}
+var holoAll = map[string]bool{holoFox: true, holoZombie: true, holoKnight: true}
 
 type holoRec struct {
 	Own map[string]bool `json:"own"`
 	On  string          `json:"on,omitempty"`
+	Was string          `json:"was,omitempty"` // co měl na sobě před rytířem, vrátí se mu po ztrátě nároku
 }
 
 // role podle seznamu na serveru; volá se se zamčeným hubem
@@ -55,15 +59,23 @@ func (h *hub) holoTidy() {
 	for id, r := range h.holo {
 		role := h.role(id)
 		for k := range r.Own {
-			if !holoAll[k] || role == "" || (k == holoFox && role != "owner") {
+			if !holoAll[k] || k == holoKnight || role == "" || (k == holoFox && role != "owner") {
 				delete(r.Own, k)
 				h.holoLog("odebráno (role)", "server", id, k)
 			}
 		}
-		if !r.Own[r.On] {
+		if !r.Own[r.Was] {
+			r.Was = ""
+		}
+		if r.On == holoKnight {
+			if h.topReady && h.best[id] == 0 { // dokud není načtený žebříček, nárok se neposuzuje
+				r.On, r.Was = r.Was, ""
+				h.holoLog("sundáno (mimo Top 5)", "server", id, holoKnight)
+			}
+		} else if !r.Own[r.On] {
 			r.On = ""
 		}
-		if len(r.Own) == 0 {
+		if len(r.Own) == 0 && r.On == "" {
 			delete(h.holo, id)
 		}
 	}
@@ -93,8 +105,14 @@ func (h *hub) holoMove(from, to string) {
 	for k := range r.Own {
 		h.holoGive(to, k)
 	}
-	if h.holo[to].On == "" {
-		h.holo[to].On = r.On
+	if h.holo[to] == nil {
+		h.holo[to] = &holoRec{Own: map[string]bool{}}
+	}
+	if on := r.On; h.holo[to].On == "" {
+		if on == holoKnight { // místo v žebříčku se nestěhuje, jen skiny
+			on = r.Was
+		}
+		h.holo[to].On = on
 	}
 	delete(h.holo, from)
 	h.holoLog("přesun majitele", from, to, "*")
@@ -105,7 +123,7 @@ func (h *hub) holoMsg(c *conn) []byte {
 	on, own := map[string]string{}, map[string][]string{}
 	staff := h.role(c.by) != ""
 	for id, r := range h.holo {
-		if r.On != "" {
+		if r.On != "" && (r.On != holoKnight || h.best[id] > 0) {
 			on[id] = r.On
 		}
 		if staff {
@@ -115,7 +133,7 @@ func (h *hub) holoMsg(c *conn) []byte {
 			sort.Strings(own[id])
 		}
 	}
-	m := map[string]any{"t": "holo", "on": on}
+	m := map[string]any{"t": "holo", "on": on, "rank": h.best[c.by]}
 	if staff {
 		m["own"] = own
 	}
@@ -147,7 +165,7 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 		no("load")
 		return
 	}
-	if role == "" {
+	if role == "" && !(act == "equip" && (k == "" || k == holoKnight)) {
 		no("role")
 		return
 	}
@@ -157,7 +175,29 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 			if r == nil || r.On == "" {
 				return
 			}
-			r.On = ""
+			h.holoLog("sundáno", c.by, c.by, r.On)
+			r.On, r.Was = "", ""
+			if len(r.Own) == 0 {
+				delete(h.holo, c.by)
+			}
+		} else if k == holoKnight { // rozhoduje jen místo, které spočítal server; tvrzení hráče se nečtou
+			if !h.topReady {
+				no("load")
+				return
+			}
+			if h.best[c.by] == 0 {
+				no("top")
+				return
+			}
+			if r == nil {
+				r = &holoRec{Own: map[string]bool{}}
+				h.holo[c.by] = r
+			}
+			if r.On == k {
+				return
+			}
+			r.Was, r.On = r.On, k
+			h.holoLog(fmt.Sprintf("nasazeno (%d. místo)", h.best[c.by]), c.by, c.by, k)
 		} else {
 			if !holoAll[k] || !h.holoOwns(c.by, k) {
 				no("own")
@@ -166,7 +206,8 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 			if r.On == k {
 				return
 			}
-			r.On = k
+			r.On, r.Was = k, ""
+			h.holoLog("nasazeno", c.by, c.by, k)
 		}
 	case "grant", "revoke":
 		if k != holoZombie || !idRe.MatchString(id) { // liška se nerozdává ani nebere

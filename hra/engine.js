@@ -389,14 +389,14 @@ function rayBox(o, d, b, max) {
 
 // ---------- zvuk (vše syntetické) ----------
 const Snd = {
-  ctx: null, vol: .6, voice: {}, said: null,
+  ctx: null, vol: .6, voice: {}, shot: {}, said: null,
   start() {
     if (this.ctx) { this.ctx.resume?.().catch(() => { }); return; }
     try {
       const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = c.createGain(); this.out.gain.value = this.vol;
       const cmp = c.createDynamicsCompressor(); this.out.connect(cmp); cmp.connect(c.destination);
       this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      for (const k in VOICE) c.decodeAudioData(Uint8Array.from(atob(VOICE[k]), q => q.charCodeAt(0)).buffer).then(b => { this.voice[k] = b; }, () => { });
+      for (const [L, to] of [[VOICE, this.voice], [SHOTS, this.shot]]) for (const k in L) c.decodeAudioData(Uint8Array.from(atob(L[k]), q => q.charCodeAt(0)).buffer).then(b => { to[k] = b; }, () => { });
     } catch { this.ctx = null; }
   },
   // hlasová hláška; nová utne předchozí, aby se nepřekrývaly
@@ -405,8 +405,10 @@ const Snd = {
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(this.out); s.start(t + .02); this.said = { s, g, k }; return true;
   },
   setVol(v) { this.vol = v; if (this.out) this.out.gain.value = v; },
-  play(name, vol = 1, pan = 0) {
-    const c = this.ctx; if (!c || vol < .015) return; const t = c.currentTime, g = c.createGain(), p = c.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.out);
+  // nahraný zvuk: rate drobně mění výšku, aby dávka nezněla strojově; muf tlumí zvuk za zdí
+  sample(b, vol, pan, dl = 0, rate = 1, muf = 0) { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); let n = s; if (muf) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; n.connect(f); n = f; } n.connect(g); g.connect(p); p.connect(this.out); s.start(c.currentTime + dl); },
+  play(name, vol = 1, pan = 0, muf = 0) {
+    const c = this.ctx; if (!c || vol < .015) return; const smp = this.shot[{ w1: 's1', w6: 's6', w3: 's3' }[name] || name]; if (smp) return this.sample(smp, vol, pan, 0, /^(s\d|w\d)/.test(name) ? .96 + Math.random() * .08 : 1, muf); const t = c.currentTime, g = c.createGain(), p = c.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.out);
     const tone = (f0, f1, len, v, type = 'square', dl = 0) => { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + dl); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dl + len); e.gain.setValueAtTime(v, t + dl); e.gain.exponentialRampToValueAtTime(.001, t + dl + len); o.connect(e); e.connect(g); o.start(t + dl); o.stop(t + dl + len); };
     const nz = (f0, f1, len, v, type = 'lowpass') => { const s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(e); e.connect(g); s.start(t, Math.random() * .5, len); };
     switch (name) {
@@ -414,6 +416,9 @@ const Snd = {
       case 'w1': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;
       case 'w2': nz(3200, 180, .28, .95); tone(150, 45, .18, .5, 'triangle'); break;
       case 'beam': tone(1900, 140, .55, .3, 'sawtooth'); tone(420, 55, .75, .5, 'sine'); tone(2600, 700, .9, .1, 'sine', .04); nz(9000, 500, .5, .45, 'bandpass'); break;
+      case 'awp': nz(3200, 180, .5, .9); tone(160, 40, .4, .6, 'sine'); break;
+      case 's20': nz(3600, 400, .13, .7); tone(210, 60, .1, .35); break;
+      case 's27': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;
       case 'w3': nz(8000, 300, .4, .7); tone(900, 60, .25, .32, 'sawtooth'); break;
       case 'w4': tone(210, 620, .13, .4, 'sine'); nz(900, 300, .1, .3); break;
       case 'w5': nz(1400, 240, .42, .8); tone(120, 50, .3, .5, 'sawtooth'); break;

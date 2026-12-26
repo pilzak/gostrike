@@ -57,6 +57,9 @@ type hub struct {
 	topWait  map[string]topRec // přišlo dřív, než se načetla databáze
 	topDirty map[string]bool
 	topReady bool
+	best     map[string]int     // kdo je v Top 5 a na kolikátém místě
+	play     map[string]float64 // vteřiny na herních serverech, které ještě nejsou v žebříčku
+	playTo   map[string]time.Time
 }
 
 var (
@@ -115,6 +118,15 @@ func (h *hub) leave(c *conn, room string) {
 		h.cast(room, c, enc(map[string]any{"t": "x", "r": room, "p": c.peer}))
 	}
 	delete(c.rooms, room)
+	if strings.HasPrefix(room, "odpal-") {
+		h.playTick(c)
+		c.playAt = time.Time{}
+		for r := range c.rooms {
+			if strings.HasPrefix(r, "odpal-") {
+				c.playAt = time.Now()
+			}
+		}
+	}
 }
 
 func (h *hub) handle(c *conn, raw []byte) bool {
@@ -201,6 +213,9 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 			h.cast(m.Room, c, enc(map[string]any{"t": "u", "r": m.Room, "p": c.peer, "b": c.by, "full": true, "d": map[string]any{}}))
 		}
 		c.rooms[m.Room] = true
+		if strings.HasPrefix(m.Room, "odpal-") && c.playAt.IsZero() {
+			c.playAt = time.Now()
+		}
 		c.push(enc(map[string]any{"t": "s", "r": m.Room, "peers": list}))
 	case "l":
 		h.leave(c, m.Room)
@@ -332,7 +347,7 @@ func load() map[string]*asset {
 }
 
 func main() {
-	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, holo: map[string]*holoRec{}, dirty: make(chan struct{}, 1), logs: make(chan string, 64), top: map[string]*topRec{}, topWait: map[string]topRec{}, topDirty: map[string]bool{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
+	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, holo: map[string]*holoRec{}, dirty: make(chan struct{}, 1), logs: make(chan string, 64), top: map[string]*topRec{}, topWait: map[string]topRec{}, topDirty: map[string]bool{}, best: map[string]int{}, play: map[string]float64{}, playTo: map[string]time.Time{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
 	if h.acc.on() {
 		go h.loadStaff()
 		go h.holoLogger()
@@ -349,6 +364,12 @@ func main() {
 		for range time.Tick(time.Minute) {
 			h.Lock()
 			h.attempts = 0
+			for id, t := range h.playTo { // kdo hodinu nehrál, o nevyužitý čas přijde
+				if time.Since(t) > time.Hour {
+					delete(h.playTo, id)
+					delete(h.play, id)
+				}
+			}
 			h.Unlock()
 		}
 	}()

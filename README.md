@@ -31,6 +31,18 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 
 `OWNER_KEY=moje-heslo go run .` a otevři http://localhost:8080
 
+## Temný rytíř (Holo pro Top 5)
+
+- Nosit ho smí jen prvních pět hráčů v žebříčku podle zabití. Shodu rozhodují výhry, potom méně smrtí, nakonec totožnost hráče. Pořadí počítá `topOrder` v `top.go`, stejné vidí i tabulka ve hře. Počet míst a sloupec se mění v konstantách `topTop` a `topRank`.
+- Nárok se přepočítá po každé změně žebříčku. Kdo z Top 5 vypadne, tomu rytíř hned zmizí a vrátí se jeho uložená výstroj. Majitel ani admini ho automaticky nemají a nejde ho nikomu dát.
+- Hra zatím nemá sezóny. Když se žebříček v databázi smaže (klíč `top`) a server restartuje, nárok zmizí všem.
+- Zápasy počítá prohlížeč, server ale uzná jen tolik času, kolik hráč opravdu strávil na herním serveru, a k němu nejvýš přiměřený počet zabití. Upravený program tak nemůže přeskočit čas, úplně vyloučit podvod ale nejde.
+- Model je v `tools/knight.js` (`node tools/knight.js` → `hra/holo-knight.bin`), pohyb pláště a kouř v `hra/holo.js`. Pravidla hlídá `go test .`
+
+## Zvuky zbraní
+
+`python3 tools/zvuky.py <složka s nahrávkami>` spočítá zvuky odstřelovačky Abaddon, vystřihne střely z nahrávek a vše srovná na podobnou hlasitost. Výsledek je v `hra/voice.js`.
+
 ## Holo skiny (jen pro adminy)
 
 - `hra/holo.js` hýbe kostmi a kreslí záložku Holo, `hra/skin.js` kreslí materiály a srst, práva hlídá `holo.go`.

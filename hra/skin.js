@@ -37,6 +37,10 @@ void main(){
  else if(m==10){t=tri(5.,3.2,b,g);vec4 u;vec3 g2;u=tri(4.,9.,b,g2);g=g*.75+g2*.45;al*=.42+.72*t.z;al=mix(al,vec3(.13,.02,.018),smoothstep(.62,.9,t.w)*.6);al=mix(al,al*.4,smoothstep(.05,-.4,cv)*.8);ro=.36+.25*u.z;sss=.45;}
  else if(m==11){float f=dot(normalize(R*n),v),h=f*1.3+lp.y*2.2+lp.x*1.1+uT*.06;vec3 q=.5+.5*cos(6.283*(h+vec3(0.,.33,.67)));al=mix(vec3(.5,.28,.85),q,.62)*.8;me=.9;ro=.18;E=q*al*.28;}
  else if(m==12){ro=.22;k=.05;al*=.95;}
+ else if(m==13){t=tri(3.,4.,b,g);float e=smoothstep(.14,.55,cv+.3*(t.w-.5));al=mix(al*(.75+.5*t.w),vec3(.30,.32,.40),e*.6);al*=mix(1.,.45,smoothstep(.0,-.4,cv));me=mix(.72,1.,e);k=.03;ro=.2+.2*t.w-.05*e;g*=.3;}
+ else if(m==14){t=tri(4.,7.,b,g);g*=.5;al*=.7+.5*t.z;me=.25;k=.06;ro=.2+.15*t.w;float f=pow(1.-max(dot(normalize(R*ln),v),0.),2.5);E=al*(.10+.12*uPulse)+vec3(.24,.05,.6)*f*.35;}
+ else if(m==15){t=tri(0.,30.,b,g);g*=.55;al*=.55+.6*t.z;al*=.86+.25*vn(lp.xy*11.+lp.z*9.);ro=.92;sheen=.55;}
+ else if(m==16){t=tri(1.,21.,b,g);g*=.9;ro=.5;sheen=.4;float z=.55+.75*t.z;E=c.rgb*c.rgb*z*(.45+.55*mix(1.,uPulse,.8))*1.05;al*=.5;}
  else{ro=.6;}
  g-=n*dot(g,n);n=normalize(R*(n+g));if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);
  float nv=max(dot(n,v),.001),d=dot(n,uSun),s=d>-.3?shadow(w,normalize(R*ln)):0.;if(uFur>0.)d=d*.6+.35;

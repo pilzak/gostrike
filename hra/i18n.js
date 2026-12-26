@@ -49,7 +49,8 @@ Mjölnir|Mjölnir|Мйольнір; bouřné kladivo|storm hammer|молот б�
 Carnwennan|Carnwennan|Карнвеннан; stínová dýka|shadow dagger|кинджал тіні
 Tiamat|Tiamat|Тіамат; dračí sekera|dragon axe|драконяча сокира
 Gáe Bulg|Gáe Bulg|Га Болг; kopí úsvitu|spear of dawn|спис світанку
-Seléné|Selene|Селена; stříbrná paprsková odstřelovačka|silver beam sniper|срібна променева снайперка`);
+Seléné|Selene|Селена; stříbrná paprsková odstřelovačka|silver beam sniper|срібна променева снайперка
+Abaddon|Abaddon|Абаддон; karmínová odstřelovačka|crimson sniper|багряна снайперка`);
 
 // ---------- výstroj (pořadí jako GEAR) ----------
 const GTXT = {
@@ -160,6 +161,7 @@ top.p = Hráč | Player | Гравець
 top.lvl = Úroveň | Level | Рівень
 top.me = Jsi na {0}. místě. | You are number {0}. | Ти на {0}-му місці.
 top.nome = Zatím tu nejsi, dohraj první zápas. | You are not here yet, finish your first match. | Тебе тут ще немає, зіграй перший матч.
+top.knight = Prvních 5 podle zabití může nosit Holo Temný rytíř. | The first 5 by kills can wear the Dark Knight Holo. | Перші 5 за вбивствами можуть носити Holo Темний лицар.
 top.hint = Kliknutím na sloupec změníš řazení. | Click a column to sort. | Натисни на стовпець, щоб змінити порядок.
 top.kd = Podle K/D se řadí až od 20 zabití. | K/D ranking starts at 20 kills. | За K/D рахуються гравці від 20 вбивств.
 top.load = Načítám žebříček… | Loading the leaderboard… | Завантажую рейтинг…
@@ -209,11 +211,18 @@ a.unmute = Zrušit ztlumení | Unmute | Зняти заглушення
 a.kick = Vyhodit na 10 minut | Kick for 10 minutes | Вигнати на 10 хвилин
 a.unkick = Pustit zpátky | Let back in | Пустити назад
 a.kicked = Admin tě vyhodil, na servery můžeš zase za pár minut. | An admin kicked you. You can join servers again in a few minutes. | Адмін тебе вигнав. На сервери можна буде за кілька хвилин.
-h.info = Skiny na celé tělo jen pro adminy. Zakryjí celou výstroj, po sundání se zase ukáže. | Full-body skins for admins only. They cover all your gear, which comes back when you take them off. | Скіни на все тіло лише для адмінів. Вони закривають усе спорядження, а після зняття воно повертається.
+h.info = Další skiny jsou jen pro adminy. Zakryjí celou výstroj, po sundání se zase ukáže. | The other skins are for admins only. They cover all your gear, which comes back when you take them off. | Інші скіни лише для адмінів. Вони закривають усе спорядження, а після зняття воно повертається.
 h.fox = Kitsune, první liška | Kitsune, the First Fox | Кіцуне, перша лисиця
 h.fox.d = Jediný kus ve hře, patří majiteli. | The only one in the game, it belongs to the owner. | Єдиний примірник у грі, належить власнику.
 h.zombie = Revenant RX-13 | Revenant RX-13 | Ревенант RX-13
 h.zombie.d = Kyborg zombie s reaktorem v hrudi. | Cyborg zombie with a reactor in its chest. | Кіборг-зомбі з реактором у грудях.
+h.knight = Temný rytíř | Dark Knight | Темний лицар
+h.knight.d = Jen pro 5 hráčů s nejvíc zabitími v žebříčku. | Only for the 5 players with the most kills on the leaderboard. | Лише для 5 гравців із найбільшою кількістю вбивств у рейтингу.
+h.rank = Jsi na {0}. místě, rytíř je tvůj. | You are number {0}, the knight is yours. | Ти на {0}-му місці, лицар твій.
+h.norank = Zatím nejsi v Top 5. | You are not in the Top 5 yet. | Ти ще не в Топ-5.
+h.gain = Jsi v Top 5! V záložce Holo na tebe čeká Temný rytíř. | You made the Top 5! The Dark Knight is waiting in the Holo tab. | Ти в Топ-5! Темний лицар чекає у вкладці Holo.
+h.lost = Vypadl jsi z Top 5, Temného rytíře teď má někdo jiný. | You dropped out of the Top 5, the Dark Knight now belongs to someone else. | Ти випав із Топ-5, Темний лицар тепер в іншого гравця.
+h.no.top = Temného rytíře může nosit jen Top 5 žebříčku. | Only the Top 5 of the leaderboard can wear the Dark Knight. | Темного лицаря може носити лише Топ-5 рейтингу.
 h.on = Nasadit | Equip | Одягнути
 h.off = Sundat Holo | Take Holo off | Зняти Holo
 h.take = Vzít si | Claim | Забрати собі
@@ -223,7 +232,7 @@ h.give = Dát Holo Revenant | Give Revenant Holo | Дати Holo Ревенан�
 h.rem = Vzít Holo Revenant | Remove Revenant Holo | Забрати Holo Ревенант
 h.warn = Máš na sobě Holo skin, proto výstroj není vidět. | You are wearing a Holo skin, so your gear is hidden. | На тобі Holo-скін, тому спорядження не видно.
 h.no.load = Server teprve načítá data, zkus to za chvíli. | The server is still loading, try again in a moment. | Сервер ще завантажує дані, спробуй за мить.
-h.no.role = Holo skiny jsou jen pro adminy. | Holo skins are for admins only. | Holo-скіни лише для адмінів.
+h.no.role = Tenhle Holo skin je jen pro adminy. | This Holo skin is for admins only. | Цей Holo-скін лише для адмінів.
 h.no.own = Tenhle Holo skin nemáš. | You don't own this Holo skin. | У тебе немає цього Holo-скіна.
 h.no.unique = Tenhle Holo skin je jediný a nejde předat. | This Holo skin is unique and can't be given away. | Цей Holo-скін єдиний, його не можна передати.
 h.no.target = Holo skin může dostat jen admin. | Only an admin can receive a Holo skin. | Holo-скін може отримати лише адмін.

@@ -58,6 +58,10 @@ Object.assign(RELIC, {
   28: long([0, .052, -.99], [.5, .11, .22, .03], { rp: [.03, .06, 0], v: [.2, -.2, -.5] }), 29: long([0, .05, -1.03], [.65, .16, .26, .04], { rp: [-.04, .01, -.17], eq: KDROP, rl: RL_B, v: [.2, -.2, -.5] }),
   30: long([0, .052, -1.05], [.36, .08, .17, .04], { eq: KSIDE, mv: {}, v: [.2, -.2, -.5] }), 31: long([0, .05, -.88], [.24, .05, .1, .02], { eq: KDROP, v: [.2, -.2, -.5] }),
   32: long([0, .085, -.6], [.34, .07, .1, .02], { rp: [-.02, .1, -.3], rl: RL_B, mv: { core: { glow: 1, f: s => { const k = s.r ? ramp(s.r, .45, .8) : s.k > .97 ? 0 : 1; return M4.trs(0, 0, .16 * (1 - k), Math.max(.01, k), Math.max(.01, k), Math.max(.01, k)); } } } }),
+  // zásobník jde při nabíjení ven a zpátky, závěr se po výstřelu natáhne rukou
+  39: long([0, .053, -1.07], [.6, .13, .2, .03], { l: [0, -.012, -.33], rp: [-.03, -.09, -.1], rl: RL_B, v: [.2, -.2, -.5], mv: {
+    core: { glow: 1.15 }, mag: { f: s => { const k = hold(s.r, .16, .3, .5, .7); return M4.trs(0, -.2 * k, .02 * k, 1, 1, 1, .35 * k); } },
+    bolt: { f: s => { const u = s.sh / 1000, a = hold(u, .3, .42, .9, 1.02), b = hold(u, .42, .58, .7, .88); return M4.mul(M4.trs(0, .058, .085 * b, 1, 1, 1, 0, 0, 1.0 * a), M4.trs(0, -.058, 0)); } } } }),
   38: long([0, .054, -1.11], [.62, .13, .2, .03], { l: [0, -.008, -.36], rp: [-.03, .0, -.2], rl: RL_B, v: [.2, -.2, -.5], mv: { core: { glow: 1.6, f: s => { const k = s.r ? ramp(s.r, .35, .8) : 1; return M4.mul(M4.trs(0, .054, -.28, Math.max(.05, k), Math.max(.05, k), Math.max(.02, k)), M4.trs(0, -.054, .28)); } } } }),
   33: blade(-.0, -.14, 1, [.3, -.36, -.66], [-.42, .1, .22], { tw: 1.05, th: .62 }),
   34: blade(-.25, .1, .7, [.34, -.38, -.74], [-.34, .1, .16], { tw: .9, eq: KDROP, th: .62 }),
@@ -74,7 +78,7 @@ function puffs(n, t, at, size, rise, al) {
 function smokeW(w, M) { const D = RELIC[w], m = D ? D.m : [0, .05, -.62], mel = D?.melee; puffs(18, G.t, k => mel ? M4.point(M, 0, m[1] * (.42 + .58 * k), (k * 7 % 1 - .5) * .1) : M4.point(M, (k * 5 % 1 - .5) * .03, .07, .02 + (m[2] - .02) * k), .085, .19, .3); }
 const Relics = {
   draw(w, M, e, em, far, vr) {
-    const D = RELIC[w], W = WPN[w], sh = e ? now() - (e.shotAt || -1e9) : 1e9, s = { t: G.t, r: e && e.rel > 0 ? 1 - e.rel / W.rel : 0, k: clamp(1 - sh / 700, 0, 1) ** 2, n: e ? (e.spinV ?? e.spin ?? 0) : 0 }; if (em >= 70 && em < 80) smokeW(w, D.tw ? M4.mul(M, M4.trs(0, 0, 0, 1, 1, 1, 0, D.tw, 0)) : M); if (D.tw) M = M4.mul(M, M4.trs(0, 0, 0, 1, 1, 1, 0, D.tw, 0));
+    const D = RELIC[w], W = WPN[w], sh = e ? now() - (e.shotAt || -1e9) : 1e9, s = { t: G.t, sh, r: e && e.rel > 0 ? 1 - e.rel / W.rel : 0, k: clamp(1 - sh / 700, 0, 1) ** 2, n: e ? (e.spinV ?? e.spin ?? 0) : 0 }; if (em >= 70 && em < 80) smokeW(w, D.tw ? M4.mul(M, M4.trs(0, 0, 0, 1, 1, 1, 0, D.tw, 0)) : M); if (D.tw) M = M4.mul(M, M4.trs(0, 0, 0, 1, 1, 1, 0, D.tw, 0));
     Mod.draw('w' + w, M, WHITE3, em, far, vr); for (const k in D.mv) { const g = D.mv[k]; Mod.draw('w' + w + k, g.f ? M4.mul(M, g.f(s)) : M, WHITE3, em + (g.glow || 0) * (.1 + .08 * Math.sin(s.t * 1.6) + .8 * s.k + (s.r ? .4 * Math.sin(s.r * 3.14) : 0)), far, vr); }
   }
 };
