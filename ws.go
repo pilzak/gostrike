@@ -17,16 +17,18 @@ import (
 )
 
 type conn struct {
-	nc       net.Conn
-	br       *bufio.Reader
-	out      chan []byte
-	quit     chan struct{}
-	once     sync.Once
-	peer, by string
-	owner    bool
-	refused  int  // odmítnuté žádosti o Holo skin
-	acc      bool // přihlášený účtem
-	rooms    map[string]bool
+	nc            net.Conn
+	br            *bufio.Reader
+	out           chan []byte
+	quit          chan struct{}
+	once          sync.Once
+	peer, by      string
+	owner         bool
+	refused       int    // odmítnuté žádosti o Holo skin
+	guest         string // totožnost bez účtu
+	topAt, topAsk time.Time
+	acc           bool // přihlášený účtem
+	rooms         map[string]bool
 }
 
 // posílají se jen změny, takže se nic nesmí ztratit: kdo nestíhá, je odpojen a načte se znovu

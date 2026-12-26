@@ -38,3 +38,8 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 - **Kitsune** (`fox`) je jediný kus. Dostane ho automaticky ten, kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`. Žádné ID není v kódu.
 - **Revenant** (`zombie`) může dát majitel nebo jiný admin jen adminovi. Kdo přestane být admin, o skin přijde.
 - Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).
+
+## Žebříček
+
+- `top.go` drží statistiky všech hráčů (i hostů) a ukládá je do databáze pod klíč `top`. Součty posílá hra po každém zápase, server je ořízne na to, co se za uplynulý čas dá stihnout.
+- Vzhled je v `hra/social.js` (`topUi`).

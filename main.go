@@ -21,6 +21,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -52,6 +53,10 @@ type hub struct {
 	ready    bool // seznamy z databáze jsou načtené
 	dirty    chan struct{}
 	logs     chan string
+	top      map[string]*topRec
+	topWait  map[string]topRec // přišlo dřív, než se načetla databáze
+	topDirty map[string]bool
+	topReady bool
 }
 
 var (
@@ -76,6 +81,9 @@ type msg struct {
 	Act    string                     `json:"a,omitempty"`
 	Skin   string                     `json:"k,omitempty"`
 	Full   bool                       `json:"full,omitempty"`
+	V      []int64                    `json:"v,omitempty"`
+	Key    int                        `json:"by,omitempty"`
+	From   int                        `json:"from,omitempty"`
 	D      map[string]json.RawMessage `json:"d,omitempty"`
 }
 
@@ -134,6 +142,7 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		sum := sha256.Sum256([]byte("gostrike:" + m.Secret))
 		c.by = "u_" + hex.EncodeToString(sum[:10])
 		if who != nil {
+			c.guest = c.by
 			c.by, c.acc = who.by(), true
 			if !m.Quiet {
 				for o := range h.conns {
@@ -237,6 +246,15 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		h.holoTidy()
 		h.save()
 		h.sendStaff()
+	case "top":
+		switch m.Act {
+		case "put":
+			h.topPut(c, m.Name, m.V)
+		case "mv":
+			h.topMove(c)
+		default:
+			h.topGet(c, m.Key, m.From)
+		}
 	case "holo":
 		h.handleHolo(c, m.Act, m.Skin, m.ID)
 	}
@@ -255,8 +273,11 @@ func (h *hub) drop(c *conn) {
 // ---------- soubory hry ----------
 type asset struct {
 	typ, tag string
-	raw, gz  []byte
+	raw      []byte
+	gz       atomic.Pointer[[]byte] // nil, dokud se nezabalí
 }
+
+var slow []func()
 
 func pack(name string, b []byte) *asset {
 	t := mime.TypeByExtension(path.Ext(name))
@@ -270,12 +291,22 @@ func pack(name string, b []byte) *asset {
 	case ".bin":
 		t = "application/octet-stream"
 	}
-	var z bytes.Buffer
-	w, _ := gzip.NewWriterLevel(&z, 9)
-	w.Write(b)
-	w.Close()
 	s := sha256.Sum256(b)
-	return &asset{t, `"` + hex.EncodeToString(s[:8]) + `"`, b, z.Bytes()}
+	a := &asset{typ: t, tag: `"` + hex.EncodeToString(s[:8]) + `"`, raw: b}
+	zip := func() {
+		var z bytes.Buffer
+		w, _ := gzip.NewWriterLevel(&z, 6)
+		w.Write(b)
+		w.Close()
+		g := z.Bytes()
+		a.gz.Store(&g)
+	}
+	if len(b) > 1<<20 { // velké modely až na pozadí, ať server naběhne hned
+		slow = append(slow, zip)
+	} else {
+		zip()
+	}
+	return a
 }
 
 func load() map[string]*asset {
@@ -301,12 +332,13 @@ func load() map[string]*asset {
 }
 
 func main() {
-	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, holo: map[string]*holoRec{}, dirty: make(chan struct{}, 1), logs: make(chan string, 64), key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
+	h := &hub{rooms: map[string]map[string]*member{}, conns: map[*conn]bool{}, staff: map[string]staffRec{}, holo: map[string]*holoRec{}, dirty: make(chan struct{}, 1), logs: make(chan string, 64), top: map[string]*topRec{}, topWait: map[string]topRec{}, topDirty: map[string]bool{}, key: strings.TrimSpace(os.Getenv("OWNER_KEY")), acc: newAccounts(os.Getenv("UPSTASH_REDIS_REST_URL"), os.Getenv("UPSTASH_REDIS_REST_TOKEN"))}
 	if h.acc.on() {
 		go h.loadStaff()
 		go h.holoLogger()
+		go h.topLoad()
 	} else {
-		h.ready = true
+		h.ready, h.topReady = true, true
 		log.Println("Účty hráčů jsou vypnuté, chybí UPSTASH_REDIS_REST_URL a UPSTASH_REDIS_REST_TOKEN")
 	}
 	if len(h.key) < 8 {
@@ -321,6 +353,11 @@ func main() {
 		}
 	}()
 	assets := load()
+	go func() {
+		for _, f := range slow {
+			f()
+		}
+	}()
 	http.HandleFunc("/zdravi", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 	http.HandleFunc("/ws", h.serveWS)
 	http.HandleFunc("/ucet/", h.acc.serve)
@@ -343,9 +380,9 @@ func main() {
 			return
 		}
 		b := a.raw
-		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		if g := a.gz.Load(); g != nil && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			H.Set("Content-Encoding", "gzip")
-			b = a.gz
+			b = *g
 		}
 		w.Write(b)
 	})

@@ -41,6 +41,27 @@ function statUi() {
   for (const [w, c] of W) { const r = el('div', 'gunrow'), q = el('span', 'bar'), f = el('i'); f.style.width = c / W[0][1] * 100 + '%'; q.append(f); r.append(el('span', '', WPN[w].name), q, el('b', '', nf(c))); B.append(r); }
 }
 
+// ---------- žebříček ----------
+// pořadí hodnot stejné jako v top.go: [klíč textu, je to hlavní sloupec]
+const TOPK = ['s.t', 'kills', 's.w', 's.m', 'deaths', 'r.hs', 'assists', 'st.dmg', 's.b', 's.e', 'top.lvl', 's.kd'], TOPC = [1, 2, 11, 0, 3, 5, 6, 10];
+const Top = { by: 1, rows: [], all: 0, me: null, ok: true, busy: false, t: 0, pt: 0, sent: '' };
+const hrs = t => t >= 36000 ? nf(Math.floor(t / 3600)) + ' h' : t >= 3600 ? (t / 3600).toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' h' : Math.floor(t / 60) + ' min';
+const topVal = (v, k) => k === 0 ? hrs(v[0]) : k === 11 ? kd(v[1], v[4]) : k === 10 ? nf(lvlOf(v[10])) : nf(v[k]);
+// po zápase a po připojení se pošlou součty; server je sám zkontroluje
+function topSend(ms = 1500) { if (!window.TopNet) return; clearTimeout(Top.pt); Top.pt = setTimeout(() => { const s = pf.stat; if (!TopNet.up() || !(s.m || s.k)) return; TopNet.put(cfg.nick, [s.t, s.k, s.w, s.m, s.d, s.hs, s.a, s.g, s.b, s.e, pf.xp]); if (L.tab === 'top' && G.mode === 'menu') setTimeout(topAsk, 400); }, ms); }
+function topAsk(more) { clearTimeout(Top.t); if (L.tab !== 'top' || G.mode !== 'menu') return; Top.busy = true; window.TopNet?.ask(Top.by, more ? Top.rows.length : 0); if (!more) Top.t = setTimeout(() => { if (Top.rows.length <= 50) topAsk(); }, 20000); }
+function topGot(m) { if (m.k !== Top.by) return; Top.busy = false; Top.rows = m.from ? Top.rows.slice(0, m.from).concat(m.rows) : m.rows; Top.all = m.all; Top.me = m.me; Top.ok = m.ok; topUi(); }
+function topUi() {
+  const B = $('ttop'); if (L.tab !== 'top' || G.mode !== 'menu') return; const old = B.querySelector('.topw'), y = $('ttop').parentNode.scrollTop, x = old?.scrollLeft || 0; B.textContent = ''; const h = el('div', 'shead'), me = Top.me; h.append(el('h2', '', tr('tab.top')), el('span', 'cnt', tr('top.n', nf(Top.all)))); B.append(h);
+  if (!Top.rows.length) { B.append(el('p', 'mute', tr(Top.busy || !Top.ok ? 'top.load' : 'top.none'))); return; }
+  B.append(el('p', 'mute', (me ? tr('top.me', nf(me[0])) : tr('top.nome')) + ' ' + tr(Top.by === 11 ? 'top.kd' : 'top.hint')));
+  const W = el('div', 'topw'), T = el('table', 'top'), H = el('tr'), th = (t, c) => { const q = el('th', c, t); q.scope = 'col'; H.append(q); return q; }; th('#', 'rk'); th(tr('top.p'), 'nm');
+  for (const k of TOPC) { const q = th('', Top.by === k ? 'on' : ''), b = el('button', '', tr(TOPK[k])); b.type = 'button'; if (Top.by === k) q.ariaSort = 'descending'; b.onclick = () => { if (Top.by === k) return; Top.by = k; Snd.start(); Snd.play('sw', .5); topAsk(); document.querySelectorAll('#ttop th').forEach(x => x.classList.toggle('on', x === q)); }; q.append(b); }
+  const D = el('thead'), Y = el('tbody'); D.append(H); const row = ([n, id, name, v]) => { const r = el('tr', id === myPid() ? 'me' : ''), c = el('td', 'nm'), i = el('td', 'rk' + (n < 4 ? ' r' + n : '')); i.append(el('i', '', nf(n))); const d = el('div'); d.append(el('b', '', cleanTxt(name, 16) || tr('noname')), badge(roleOf(id))); c.append(d); r.append(i, c); for (const k of TOPC) r.append(el('td', Top.by === k ? 'on' : '', topVal(v, k))); return r; };
+  Y.append(...Top.rows.map(row)); if (me && !Top.rows.some(r => r[1] === me[1])) { const g = el('tr', 'gap'), c = el('td', '', '…'); c.colSpan = TOPC.length + 2; g.append(c); Y.append(g, row(me)); } T.append(D, Y); W.append(T); B.append(W); W.scrollLeft = x;
+  if (Top.rows.length < Top.all) { const b = el('button', 'act', tr('top.more')); b.type = 'button'; b.style.width = '100%'; b.onclick = () => { b.disabled = true; topAsk(true); }; B.append(b); } $('ttop').parentNode.scrollTop = y;
+}
+
 // ---------- posílání coinů ----------
 // Odesílateli se coiny odečtou hned a převod drží ve svém stavu, dokud ho příjemce nepotvrdí. Každý převod má číslo, takže se připíše jen jednou.
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 12);
@@ -134,6 +155,7 @@ function socTick() { // nejvýš čtyřikrát za sekundu
   } chatUi(); peopleUi(); holoUi();
 }
 function wireSocial() {
+  if (window.TopNet) { TopNet.cb = topGot; document.querySelector('#tabs [data-t=top]').hidden = false; topSend(4000); }
   HoloNet.cb = holoMsg; holoMsg(); // zprávy ze serveru mohly přijít dřív, než se hra načetla
   $('cform').onsubmit = ev => { ev.preventDefault(); const i = $('csay'); if (say(i.value)) i.value = ''; }; setInterval(socTick, 5000);
   // stejný profil otevřený ve dvou oknech: převezmi novější stav

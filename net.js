@@ -22,13 +22,14 @@
   }
   const lobby = new Room('lobby'); rooms.set('lobby', lobby);
   const HN = window.HoloNet ||= { on: {}, own: null, cb: null }; HN.send = o => send({ t: 'holo', ...o });
+  const TN = window.TopNet = { cb: null, up: () => up, ask: (by, from) => send({ t: 'top', by, from }), put: (n, v) => { if (up && !taken) { if (ses && ls.get('mv')) { send({ t: 'top', a: 'mv' }); ls.set('mv', null); } send({ t: 'top', a: 'put', n, v }); } } };
   const on = {
     dup() { taken = true; note(W.dup[LANG]); },
-    me(m) { me = m; own = m.own; if (m.lost) { ses = acc = null; ls.set('ses', null); ls.set('acc', null); setTimeout(() => { note(W.lost[LANG]); lab(); }, 600); } if (m.bad) { ls.set('owner', null); setTimeout(() => ask(true), 300); } up = true; wait = 500; for (const r of rooms.values()) { r.P.clear(); r.full = r.dirty = true; r.sent = {}; r.changed(); send({ t: 'j', r: r.name }); } ready(); conn.forEach(f => f(true)); },
+    me(m) { me = m; own = m.own; if (m.lost) { ses = acc = null; ls.set('ses', null); ls.set('acc', null); setTimeout(() => { note(W.lost[LANG]); lab(); }, 600); } if (m.bad) { ls.set('owner', null); setTimeout(() => ask(true), 300); } up = true; wait = 500; setTimeout(() => typeof topSend === 'function' && topSend(4000), 0); for (const r of rooms.values()) { r.P.clear(); r.full = r.dirty = true; r.sent = {}; r.changed(); send({ t: 'j', r: r.name }); } ready(); conn.forEach(f => f(true)); },
     s(m) { const r = rooms.get(m.r); if (!r) return; r.P.clear(); for (const [p, by, d] of m.peers) r.P.set(p, wrap(p, by, d)); r.joined?.(); r.joined = null; r.flush(); r.changed(); },
     u(m) { const r = rooms.get(m.r); if (!r) return; const o = r.P.get(m.p), d = m.full ? {} : { ...o?.presence }; for (const k in m.d) if (m.d[k] === null) delete d[k]; else d[k] = m.d[k]; r.P.set(m.p, wrap(m.p, m.b, d)); r.changed(); },
     x(m) { const r = rooms.get(m.r); if (r?.P.delete(m.p)) r.changed(); },
-    holo(m) { HN.on = m.on || {}; HN.own = m.own || null; HN.cb?.(); }, holono(m) { HN.cb?.(m.e); },
+    holo(m) { HN.on = m.on || {}; HN.own = m.own || null; HN.cb?.(); }, holono(m) { HN.cb?.(m.e); }, top(m) { TN.cb?.(m); },
     staff(m) { staff = m.all || {}; if (own) { // server po uspání zapomíná, seznam adminů mu vrátí majitelův prohlížeč
         if (!on.back) { on.back = true; let c = {}; try { c = JSON.parse(ls.get('staff')) || {}; } catch { } for (const id in c) if (!staff[id]) send({ t: 'staff', id, n: c[id], on: true }); }
         const c = {}; for (const id in staff) if (staff[id].r === 'admin') c[id] = staff[id].n || ''; if (Object.keys(c).length || on.kept) { ls.set('staff', JSON.stringify(c)); on.kept = true; } }
@@ -82,7 +83,7 @@
   ab.onclick = () => {
     if (!ses) return dlg(W.login[LANG], W.info[LANG], [[W.name[LANG], 'text', 'username'], [W.pass[LANG], 'password', 'current-password']], [
       [W.login[LANG], async ([n, p]) => { const r = await api('vstup', { n: norm(n), p }); if (r.err) return err(r); ls.set('host', JSON.stringify({ pf, nick: cfg.nick })); enter(r, r.d ? { ...r.d, base: r.d.rev } : null); }], // postup hosta počká stranou na odhlášení
-      [W.make[LANG], async ([n, p]) => { const r = await api('novy', { n: norm(n), p }); if (r.err) return err(r); ls.set('host', null); enter(r, { ...pf, base: 0 }); }, 'gold']]);
+      [W.make[LANG], async ([n, p]) => { const r = await api('novy', { n: norm(n), p }); if (r.err) return err(r); ls.set('host', null); ls.set('mv', '1'); enter(r, { ...pf, base: 0 }); }, 'gold']]);
     dlg(acc, W.saved[LANG], [], [[W.chg[LANG], () => dlg(W.chg[LANG], '', [[W.old[LANG], 'password', 'current-password'], [W.neu[LANG], 'password', 'new-password']], [[W.ok2[LANG], async ([o, n]) => { const r = await api('heslo', { s: ses, p: o, new: n }); if (r.err) return err(r); ses = r.s; ls.set('ses', ses); document.getElementById('odlg')?.remove(); note(W.chgd[LANG]); }]])],
       [W.out[LANG], async () => { if (!taken && Cloud.ok) { await new Promise(r => setTimeout(r, 350)); const r = await api('uloz', { s: ses, d: strip() }); if (r.err && r.err !== 'ses') return err(r); } leaving = true; await api('ven', { s: ses }); ls.set('ses', null); ls.set('acc', null); let h = null; try { h = JSON.parse(ls.get('host')); } catch { } ls.set('host', null); raw.set('pf', h?.pf); raw.set('cfg', { ...cfg, nick: h?.nick || tr('player') + (100 + Math.random() * 900 | 0) }); raw.set('pend', null); raw.set('cme', null); location.reload(); }, 'red']]);
   };
