@@ -134,13 +134,13 @@ void main(){
   else if(s==14){ // krev: tmavá, mokrá, odráží oblohu
     float k=nf(vec3(w.x*7.,w.y*7.,w.z*7.),7.);a*=.72+.5*k;n=normalize(n+(vec3(nf(w*19.,19.),.5,nf(w*19.+5.,19.))-.5)*.16);float y=reflect(-v,n).y,f=.02+.28*pow(1.-max(dot(n,v),0.),4.);gEmi+=mix(uFog*.3,uSkyA*.45,smoothstep(0.,.7,y))*f;g=.16;}
   else if(s==13){float f=pow(.5+.5*sin(lp.z*26.+lp.y*14.+uT*3.2),6.);a=mix(a*.8,mix(a,vec3(1.),.62),f);em=max(em,.95);} // energie proudící kanálky
-  else if(s==12){ // zrcadlový kov (zlato, stříbro): odráží oblohu a zem mapy, světla, slunce a pruhy studiových světel
-    n=normalize(n+(vec3(nf(q*70.,70.),nf(q*70.+31.,70.),nf(q*70.+57.,70.))-.5)*.016*nr);vec3 r=reflect(-v,n);r=normalize(r+vec3(lp.z*.5,lp.z*.55+lp.y*1.6-.1,0.));float y=r.y,z=atan(r.z,r.x),f=pow(1.-max(dot(n,v),0.),4.);
+  else if(s==12||s==15){ float sm=s==15?0.:1.;// zrcadlový kov; 15 = hladké logo v úvodní animaci, jas řídí base.a (zlato, stříbro): odráží oblohu a zem mapy, světla, slunce a pruhy studiových světel
+    n=normalize(n+(vec3(nf(q*70.,70.),nf(q*70.+31.,70.),nf(q*70.+57.,70.))-.5)*.016*nr*sm);vec3 r=reflect(-v,n);r=normalize(r+(s==15?vec3(lp.x*.05,lp.y*.55-.42,0.):vec3(lp.z*.5,lp.z*.55+lp.y*1.6-.1,0.)));float y=r.y,z=atan(r.z,r.x),f=pow(1.-max(dot(n,v),0.),4.);
     vec3 sky=mix(vec3(.42)+uFog*1.1,vec3(.10)+uSkyA*.42,smoothstep(.05,.85,y)),gr=mix(vec3(.19)+uGroundA*.18,vec3(.05)+uGroundA*.25,smoothstep(0.,-.75,y)),e=mix(gr,sky,smoothstep(-.03,.05,y));
     e*=.82+.36*n3(r*2.6+4.);e+=1.05*smoothstep(.30,.36,y)*(1.-smoothstep(.50,.57,y))*smoothstep(-.25,.35,sin(z*3.+.8));e+=.5*smoothstep(-.42,-.36,y)*(1.-smoothstep(-.26,-.2,y))*smoothstep(.1,.5,sin(z*2.+2.));
     e+=uSunCol*(pow(max(dot(r,uSun),0.),240.)*3.5+pow(max(dot(r,uSun),0.),22.)*.35);for(int i=0;i<4;i++){vec3 L=uPL[i].xyz-w;float D=length(L);e+=uPC[i]*pow(max(dot(r,L/max(D,.01)),0.),48.)*2.2/(1.+D*D*.06);}
     e=mix(e,vec3(.40)+uFog*.22,NV*.7);float sw=pow(.5+.5*sin((lp.z*1.0+lp.y*.8)*7.-uT*.9),34.);e+=sw*.55*smoothstep(-.5,.6,y);
-    a=mix(a*e*1.12,e*mix(a,vec3(1.),.6),f*.65)+a*vec3(1.1)*smoothstep(1.05,1.9,e.g)*.5;a+=(.6+a)*smoothstep(.90,.985,nf(q*95.+r*7.,95.))*.55*nr*(1.-NV);a=min(a,vec3(1.7));em=.86;ao=mix(1.,ao,.8);g=.5;}
+    a=mix(a*e*1.12,e*mix(a,vec3(1.),.6),f*.65)+a*vec3(1.1)*smoothstep(1.05,1.9,e.g)*.5;a+=(.6+a)*smoothstep(.90,.985,nf(q*95.+r*7.,95.))*.55*nr*(1.-NV)*sm;if(s==15)a=a*(.62+base.a*.75)+base.rgb*base.a*(.20+.20*smoothstep(-.2,.9,r.y));a=min(a,vec3(1.7));em=.86;ao=mix(1.,ao,.8);g=.5;}
   else if(s>=10){ // materiál z GLB: barva, kovovost, drsnost a záře ze souboru
     float me=clamp((inf.y-10.)/.9,0.,1.),ro=inf.z;ao=1.;em=0.;vec3 r=reflect(-v,n);float sky=smoothstep(-.35,.8,r.y);a*=mix(1.,.78+.6*sky*(1.25-ro),me);g=mix(.9,.06,ro)*mix(.6,1.3,me);gEmi=pow(emi,vec3(2.2))*(.55+1.3*base.a);}
   if((s==4||s==9)&&min(base.r,min(base.g,base.b))>.76){ // leštěné stříbro: tmavá zem, jasný obzor a pruhy světel

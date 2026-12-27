@@ -45,7 +45,7 @@ void main(){
   if(uQ>.5&&m!=6){float di=smoothstep(.95,.35,ao+.35*(fb(u*1.7+11.)-.5));a=mix(a,a*vec3(.66,.62,.58),di*.6);gl*=1.-.6*di;}
   // naleštěná podlaha a louže zrcadlí scénu
   float k=0.;if(uQ>.5&&n.y>.9&&abs(w.y-uRef.z)<.06&&m!=6){float pu=smoothstep(.56,.63,fb(w.xz*.21+4.)*.8+vn(w.xz*1.7)*.2)*uRef.y;k=max(pu,uRef.x*(.55+.45*smoothstep(.35,.7,fb(w.xz*1.3))));a*=1.-.5*pu;g=mix(g,vec2(0),pu);gl=mix(gl,1.4,k);
-    vec2 rp=(vec2(vn(w.xz*3.+uT*.5),vn(w.xz*3.-uT*.45+9.))-.5)*.10*pu;g*=1.-.6*k;g*=1.-.8*uRef.x;n=normalize(n-T*(g.x+rp.x)-B*(g.y+rp.y));vec2 s=gl_FragCoord.xy/uRes+n.xz*vec2(.10,.16)*(.4+.6*pu);vec3 R=vec3(0);if(uRef.x+uRef.y>0.){float bl=.0012+.0035*uRef.x*(1.-pu)*smoothstep(12.,1.,dist);for(int i=0;i<4;i++)R+=texture(uRefl,clamp(s+(vec2(i&1,i>>1)*2.-1.)*vec2(bl,bl*2.2),.002,.998)).rgb*.25;}float f=mix(.10,1.,pow(1.-max(dot(vec3(0,1,0),v),0.),3.2));gEmi+=pow(R,vec3(2.2))*1.25*f*k;a*=1.-.55*f*k;}
+    vec2 rp=(vec2(vn(w.xz*3.+uT*.5),vn(w.xz*3.-uT*.45+9.))-.5)*.10*pu;g*=1.-.6*k;g*=1.-.8*uRef.x;n=normalize(n-T*(g.x+rp.x)-B*(g.y+rp.y));vec2 s=gl_FragCoord.xy/uRes+n.xz*vec2(.10,.16)*(.4+.6*pu);vec3 R=vec3(0);if(uRef.x+uRef.y>0.){float bl=.0012+.0035*uRef.x*(1.-pu)*smoothstep(12.,1.,dist);float q=hash(gl_FragCoord.xy)*6.283;for(int i=0;i<5;i++){float j=q+float(i)*2.4;R+=texture(uRefl,clamp(s+vec2(cos(j),sin(j)*2.2)*bl*(.35+.3*float(i)),.002,.998)).rgb*.2;}}float f=mix(.10,1.,pow(1.-max(dot(vec3(0,1,0),v),0.),3.2));gEmi+=pow(R,vec3(2.2))*1.25*f*k;a*=1.-.55*f*k;}
   else if(ax)n=normalize(n-T*g.x-B*g.y);
   o=vec4(shade(a,n,w,ao,em,gl),m==6?.85:em);}`;
 

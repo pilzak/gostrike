@@ -81,3 +81,7 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 - `hra/smrt.js`: tělo padá ve směru zásahu (póza v `drawBody` přes `e.fall`), zbraň vypadne, krev stříkne na zem a zdi a rozlije se kaluž. Materiál krve je `s: 14`.
 - `chF` v `hra/engine.js`: `nf()` rozplyne vzor menší než bod obrazovky, aby při pohybu nezrnil. Nové vzory pište přes `nf(poloha, frekvence)`.
 - Přezdívky botů jsou v `BOTN` v `hra/i18n.js`, vybírá je `botName()` podle serveru a kola.
+
+## Úvodní animace
+
+`hra/intro.js` ukáže při prvním spuštění výzvu ke kliknutí a pak animaci loga (`store` klíč `intro`; znovu tlačítkem v lobby). Zvuk `hra/intro.mp3` skládá `python3 tools/intro.py <nahrávka>`; časy `IN` musí být v obou souborech stejné. Obraz závisí jen na čase `t`, takže se dá vykreslit i do videa přes `Intro.draw(t)`.

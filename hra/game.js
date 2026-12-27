@@ -532,7 +532,7 @@ function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }
 
 let lastT = 0;
-function tick(ts) { requestAnimationFrame(tick); const dt = Math.min(.05, (ts - lastT) / 1000 || .016); Plyn.tick(ts - lastT); lastT = ts; step(dt); draw(dt); }
+function tick(ts) { requestAnimationFrame(tick); if (Intro.on) { lastT = ts; return Intro.tick(); } const dt = Math.min(.05, (ts - lastT) / 1000 || .016); Plyn.tick(ts - lastT); lastT = ts; step(dt); draw(dt); }
 function step(dt) {
   G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); if (G.me && G.ready) { G.playT = (G.playT || 0) + dt; if (G.phase === 'play' && now() - (G.act || 0) < 20000) { G.st.tm += dt; if (now() - (G.pendT || 0) > 10000) { G.pendT = now(); notePend(); } } meStep(dt); }
   for (const e of G.ents.values()) { if (e.bot && e.local) { if (e.alive) botStep(e, dt); else if (now() > e.respAt && G.phase !== 'end') spawn(e); } else if (!e.local) { interp(e, dt); if (e.rel > 0) e.rel = Math.max(.01, e.rel - dt); } e.walk += Math.hypot(e.vx, e.vz) * dt * 1.35; }
@@ -612,5 +612,5 @@ function wireUi() {
 }
 function boot() {
   try { R = new Obraz($('gl')); } catch (e) { $('load').textContent = tr('webgl'); console.error(e); return; }
-  cfg.diff = clamp(cfg.diff | 0, 0, 2); Mod.init(); wireUi(); wireLobby(); $('load').hidden = true; $('menu').hidden = false; lobby(); menu(); $('load').hidden = true; $('menu').hidden = false; netInit(); cloudInit(); richInit(); staffInit(); wireSocial(); chatUi(); arenaPics(); requestAnimationFrame(tick);
+  cfg.diff = clamp(cfg.diff | 0, 0, 2); Mod.init(); wireUi(); wireLobby(); $('load').hidden = true; $('menu').hidden = false; lobby(); menu(); $('load').hidden = true; $('menu').hidden = false; netInit(); cloudInit(); richInit(); staffInit(); wireSocial(); chatUi(); arenaPics(); Intro.first(); requestAnimationFrame(tick);
 }
