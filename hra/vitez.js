@@ -38,12 +38,12 @@ const VITEZ = {
     return { ...p, y: naZem(p), lean: -.2 - near * .13 + tear * .16 + br * .012, roll: tear * d * -.06, twist: tear * d * .1, head: [-.24 * (1 - look) - near * .1 + tear * .42 + chew, look * .16 * Math.sin(t * .9) - tear * d * .22, tear * d * .24 + look * .1], pulse: .7 + near * .7 + br * .2,
       hand: s => [s * .098, 1.33, -.33].map((v, i) => lerp(v, [s * .098, 1.535 - tear * .1, -.27 - tear * .06][i], near) + (i === 1 ? br * .006 : 0)), pole: s => [s, -.75, .2], brain: Math.min(3, KOUS.filter(b => t > b + .15).length), bite: x > -.02 && x < .5 };
   } },
-  // zabodne meč do lebky na zemi a zvedne ji na čepeli nad hlavu
-  knight: { col: 0x8a3cff, stab: 1.6, ev: [[1.42, 'heavy', .7], [1.6, 'krup', 1.1], [3, 'heavy', .4]], f(t, e) {
-    const pre = kf(t, .7, 0, 1.3, 1, 1.4, 1, 1.6, 0), hit = kf(t, 1.4, 0, 1.6, 1, 2.5, 1, 3.5, 0), up = kf(t, 2.6, 0, 3.9, 1), br = Math.sin(t * 1.5) * .012, tw = t > 1.6 && t < 2.5 ? Math.sin((t - 1.6) * 14) * .035 * (2.5 - t) : 0;
-    const p = { hip: s => .08 + hit * (s < 0 ? .75 : .1), knee: s => -.1 - hit * (s < 0 ? .85 : .62), out: s => s * (.12 + hit * .05) };
-    const h0 = [0, 1.34 + pre * .22 - hit * .1, -.37 - hit * .03 + tw], top = [.3, 1.74, -.24 + br], h = h0.map((v, i) => lerp(v, top[i], up));
-    return { ...p, y: naZem(p), lean: -.05 - hit * .32 + pre * .08 + up * .1 + br, roll: -up * .05, twist: up * .16, head: [-.22 * (1 - up) - hit * .12 + up * .34 + br, 0, -up * .06], hand: s => s > 0 ? h : h0.map((v, i) => lerp(v + (i === 1 ? -.08 : i === 0 ? -.01 : 0), [-.31, .97, -.06][i], kf(t, 2.55, 0, 3.4, 1))), pole: s => [s * .9, -.4 + up * (s > 0 ? .6 : 0), .3], gun: 33, tip: up, pulse: 1 + up * 1.2, slip: kf(t, 2.6, 0, 3.9, 1) };
+  // bodne do lebky na zemi, zapře se a protlačí ji mečem až do půlky čepele a do země, pak ji zvedne nad hlavu
+  knight: { col: 0x8a3cff, stab: 1.6, att: 2.6, ev: [[1.42, 'heavy', .7], [1.6, 'krup', 1.1], [1.9, 'krup', .8], [2.12, 'clack2', 1.1], [3.1, 'heavy', .4]], f(t, e) {
+    const pre = kf(t, .7, 0, 1.3, 1, 1.4, 1, 1.6, 0), hit = kf(t, 1.4, 0, 1.6, 1, 2.7, 1, 3.7, 0), push = kf(t, 1.68, 0, 2.15, 1, 2.75, 1, 3.6, 0), up = kf(t, 2.85, 0, 4.15, 1), br = Math.sin(t * 1.5) * .012, tw = t > 2.15 && t < 2.6 ? Math.sin((t - 2.15) * 21) * .02 : 0;
+    const p = { hip: s => .08 + hit * (s < 0 ? .35 : .1) + push * (s < 0 ? .95 : -.2), knee: s => -.1 - hit * .5 - push * (s < 0 ? .85 : .82), out: s => s * (.12 + hit * .05) };
+    const h0 = [tw, 1.34 + pre * .22 - hit * .105 + push * .005, -.37 + hit * .1 - push * .085], top = [.3, 1.74, -.24 + br], h = h0.map((v, i) => lerp(v, top[i], up));
+    return { ...p, y: naZem(p), lean: -.05 - hit * .25 - push * .25 + pre * .08 + up * .1 + br, roll: -up * .05 + tw, twist: up * .16, head: [-.22 * (1 - up) - hit * .1 + push * .12 + up * .34 + br, 0, -up * .06], hand: s => s > 0 ? h : h0.map((v, i) => lerp(v + (i === 1 ? -.08 : i === 0 ? -.01 : 0), [-.31, .97, -.06][i], kf(t, 2.8, 0, 3.6, 1))), pole: s => [s * .9, -.4 + up * (s > 0 ? .6 : 0) + push * .3, .3], gun: 33, tip: up, aim: kf(t, 1.2, 0, 1.5, 1, 2.6, 1, 3.1, 0), pulse: 1 + up * 1.2, slip: kf(t, 2.9, 0, 4.1, 1), push };
   } },
   // nitky ji zvednou ze země, odšroubuje si hlavu a roztočí ji na prstu jako basketbalový míč
   puppet: { col: 0xffa040, ev: [[2.1, 'clack2', 1], [3.05, 'clack', .8], [3.4, 'clack', .8], [3.75, 'clack2', .8], [4, 'krup', .5], [5.15, 'jump', .5], [8.65, 'jump', .4], [12.15, 'jump', .4], [15.65, 'jump', .4]], f(t, e) {
@@ -79,7 +79,7 @@ const Vitez = {
   frame(dt) {
     const q = this.on, k = q?.k; if (!q || !Skin.get(k)) return false; const t = this.t += dt, V = VITEZ[k], e = q.e, [x, y, z, A, roof] = MISTA[srvOf(G.srv).map]?.[k] || Object.values(MISTA)[0].fox, p = e.poz = V.f(t, e), u = roof ? p.trav : 1, D = roof ? roof[1] - y : 0; q.dt = dt; for (const [w, n, v] of V.ev || []) if (t - dt < w && t >= w) Snd.play(n, v);
     Object.assign(e, { x: roof ? lerp(roof[0], x, u) : x, y: y + .02 + (roof ? D + 5 * u - (D + 5) * u * u : 0), z: roof ? lerp(roof[2], z, u) : z, yaw: A + Math.PI + .22 + (p.yaw || 0), pitch: 0 });
-    const d = k === 'puppet' ? kf(t, 0, 3.1, 1.4, 3.8, 4, 3.4) : k === 'fox' ? kf(t, 1.2, 4.7, 2.4, 4, 4.2, 3.25) : k === 'knight' ? kf(t, 1.6, 3.2, 3.9, 4.8) : kf(t, 0, 2.9, 5, 3.2), a = A + Math.sin(t * .22) * .1 - kf(t, 0, .22, 4, 0), H = d * .754, cy = H / 2 - H * .135 + (k === 'puppet' ? kf(t, 0, -.1, 1.4, .1, 3, 0) : 0), C = [x + Math.sin(a) * d, y + cy, z + Math.cos(a) * d];
+    const d = k === 'puppet' ? kf(t, 0, 3.1, 1.4, 3.8, 4, 3.4) : k === 'fox' ? kf(t, 1.2, 4.7, 2.4, 4, 4.2, 3.25) : k === 'knight' ? kf(t, 1.6, 3.2, 2.8, 3.2, 4.2, 4.7) : kf(t, 0, 2.9, 5, 3.2), a = A + Math.sin(t * .22) * .1 - kf(t, 0, .22, 4, 0), H = d * .754, cy = H / 2 - H * .135 + (k === 'puppet' ? kf(t, 0, -.1, 1.4, .1, 3, 0) : 0), C = [x + Math.sin(a) * d, y + cy, z + Math.cos(a) * d];
     // u lišky kamera nejdřív hledí nahoru na střechu a skok sleduje
     let yw = a, pt = 0, fov = .72; if (roof) { const f = kf(t, 2, 1, 3, 0), T = [e.x - C[0], e.y + 1 - C[1], e.z - C[2]], l = Math.hypot(T[0], T[2]); yw = a + angDiff(Math.atan2(-T[0], -T[2]), a) * f; pt = Math.atan2(T[1], l) * f; fov = kf(t, .2, .42, 1.1, .5, 2.2, .72); }
     G.cam = { m: M4.trs(...C, 1, 1, 1, pt, yw, 0), fov, off: kf(t, 3.1, 0, 4.6, -.5) }; R.frame(G.cam, G.t, () => { drawWorldDyn(G.t); this.world(q, p, t, A); }, null); e.poz = null; return true;
@@ -90,16 +90,21 @@ const Vitez = {
     R.lights = [{ ...at(1.4, 2.5, 2), r: 5.5, c: [1, .93, .84], k: 1.5 * k }, { ...at(-1.1, 2, -1.3), r: 4.5, c, k: 1.7 * k }, ...R.lights.slice(0, 2)];
     for (let i = 0; i < 18; i++) { const u = (t * (.1 + i % 5 * .025) + i * .37) % 1, n = i * 2.4, w = Math.sin(u * Math.PI) * .8, o = at(Math.sin(n) * (.6 + i % 4 * .2), u * 2.6, Math.cos(n) * .8 - .25); R.particle(o.x, o.y, o.z, .012 + i % 3 * .006, c[0] * w, c[1] * w, c[2] * w, 0); }
     if (p.fx > .3) for (let i = 0; i < 10; i++) { const u = (t * 1.6 + i / 10) % 1, o = at(Math.sin(i * 2.4 + t) * .1 * (1 + u), 1.38 + u * .5, .18 + u * .2); R.particle(o.x, o.y, o.z, .09 * (1 - u) + .02, .9 * (1 - u), .12 * (1 - u), .04, 0); }
-    if (p.gun && !q.skull) { const P = e.poz; e.poz = VITEZ[q.k].f(VITEZ[q.k].stab, e); const s = drawBody(e, G.t), M = this.blade(e.poz, s, e), T = M4.point(M, 0, .93, 0); q.skull = M4.point(invM(M), T[0], Math.max(e.y + .13, T[1]), T[2]); q.lezi = M4.mul(M, this.na(q.skull, 0)); e.poz = P; }
-    const sk = drawBody(e, G.t); if (!sk) return; if (p.off) this.head(p.off, sk, e); holoDraw(e, sk); if (p.gun) { const M = this.blade(p, sk, e); drawWeapon(p.gun, M, false, null, 0, 0); this.skull(q, p, M, t); } if (p.strings > .02) this.strings(sk, e, p.strings); if (p.brain !== undefined) this.brain(q, p, sk, e, t);
+    if (p.gun && !q.lezi) { // kde bude lebka ležet, plyne z pózy, ve které je meč zaražený nejhloub: střed lebky v půlce čepele
+      const P = e.poz, V = VITEZ[q.k]; e.poz = V.f(V.att, e); const s = drawBody(e, G.t), M = this.blade({ tip: 0 }, s, e), T = M4.point(M, 0, .55, 0); q.P = [T[0], e.y + .1, T[2]]; const N = this.blade(e.poz, s, e, q.P); q.len = M4.point(invM(N), ...q.P); q.lezi = M4.mul(N, this.na(q.len, 0)); e.poz = P; }
+    const sk = drawBody(e, G.t); if (!sk) return; if (p.off) this.head(p.off, sk, e); holoDraw(e, sk); if (p.gun) { const M = this.blade(p, sk, e, q.P); drawWeapon(p.gun, M, false, null, 0, 0); this.skull(q, p, M, t); } if (p.strings > .02) this.strings(sk, e, p.strings); if (p.brain !== undefined) this.brain(q, p, sk, e, t);
   },
-blade(p, sk, e) { const h = sk[12]; return M4.mul(M4.trs(h[12], h[13], h[14], 1, 1, 1, 0, e.yaw, 0), M4.mul(M4.trs(0, 0, 0, 1, 1, 1, mixA(-Math.PI + .3, .04, p.tip), 0, 0), M4.trs(...RELIC[p.gun].H.g.map(v => -v)))); },
+  // při bodnutí čepel míří přesně do středu lebky (P), jinak ji vede sklon p.tip
+  blade(p, sk, e, P) {
+    const h = sk[12], k = P ? p.aim || 0 : 0; let rx = mixA(-Math.PI + .3, .04, p.tip), rz = 0; if (k > 0) { const d = v3.nrm(v3.sub(P, [h[12], h[13], h[14]])), c = Math.cos(e.yaw), s = Math.sin(e.yaw), x = d[0] * c - d[2] * s, z = d[0] * s + d[2] * c; rx += (Math.atan2(z, d[1]) - rx) * k; rz = -Math.asin(clamp(x, -1, 1)) * k; }
+    return M4.mul(M4.trs(h[12], h[13], h[14], 1, 1, 1, 0, e.yaw, 0), M4.mul(M4.trs(0, 0, 0, 1, 1, 1, rx, 0, rz), M4.trs(...RELIC[p.gun || 33].H.g.map(v => -v))));
+  },
   na: (o, k) => M4.mul(M4.trs(...o, 1.55, 1.55, 1.55, 0, (1 - k) * (Math.PI + .3), 0), M4.trs(0, 0, 0, 1, 1, 1, lerp(-.25, .12, k), 0, .14)),
   // lebka leží na zemi vzhůru nohama; po bodnutí drží na čepeli a cestou nahoru se na ní srovná obličejem ke kameře
   skull(q, p, M, t) {
-    const S = t < VITEZ.knight.stab ? q.lezi : M4.mul(M, this.na(q.skull, p.slip)); Mod.draw('lebka', S, WHITE3, 0, false);
+    let S; if (t >= VITEZ.knight.att) S = M4.mul(M, this.na(q.len, p.slip)); else { S = new Float32Array(q.lezi); S[13] += .075 * (1 - p.push); } Mod.draw('lebka', S, WHITE3, 0, false);
     if (p.slip > .2) for (const s of [-1, 1]) { const o = M4.point(S, s * .03, 0, -.082), k = p.slip * (.7 + .3 * Math.sin(t * 5)); R.particle(...o, .022, 1 * k, .12 * k, .06 * k, 0); R.particle(...o, .07, .4 * k, .02 * k, .03 * k, 0); }
-    const u = t - VITEZ.knight.stab; if (u > 0 && u < .7) for (let i = 0; i < 16; i++) { const a = i * 2.4, o = M4.point(q.lezi, 0, 0, 0), v = .5 + i % 4 * .25; R.particle(o[0] + Math.cos(a) * v * u, o[1] + (1 + i % 3 * .6) * u - 4 * u * u, o[2] + Math.sin(a) * v * u, .012 + i % 3 * .007, .78, .7, .52, .95 * (1 - u / .7)); }
+    for (const u of [t - VITEZ.knight.stab, t - 2.08]) if (u > 0 && u < .7) for (let i = 0; i < 16; i++) { const a = i * 2.4, o = M4.point(q.lezi, 0, 0, 0), v = .5 + i % 4 * .25; R.particle(o[0] + Math.cos(a) * v * u, o[1] + (1 + i % 3 * .6) * u - 4 * u * u, o[2] + Math.sin(a) * v * u, .012 + i % 3 * .007, .78, .7, .52, .95 * (1 - u / .7)); }
   },
   // mozek mezi dlaněmi, kapky krve a louže pod nohama
   brain(q, p, sk, e, t) {
