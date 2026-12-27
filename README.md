@@ -55,3 +55,11 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 
 - `top.go` drží statistiky všech hráčů (i hostů) a ukládá je do databáze pod klíč `top`. Součty posílá hra po každém zápase, server je ořízne na to, co se za uplynulý čas dá stihnout.
 - Vzhled je v `hra/social.js` (`topUi`).
+
+## Zbraně 40–45, zrcadlový kov, hudba a inventář
+
+- **Kroisos (40)** zlatý Desert Eagle, čísla shodná s Antihmotou (8). **Bruncvík (41)** stříbrná Bren 2, **Krakatit (42)**, **Golem (43)**. **Azure Vanguard (44)** má čísla Koščeje (20) a **Nova Pulse (45)** čísla Huginna (27), dokud majitel neurčí vlastní.
+- Dodané GLB (Desert Eagle, Azure Vanguard, Nova Pulse) nemají kostru, animace ani textury. Tvary jsou podle nich postavené znovu v `hra/sdf.js`, pohyb řeší `hra/relics.js`.
+- Materiál `s: 12` je zrcadlový kov (odráží oblohu, zem, slunce a světla mapy), `s: 13` je proudící energie. Oba jsou v shaderu v `hra/engine.js`.
+- Hudba: `python3 tools/hudba.py` spočítá `hra/hudba.mp3` (smyčka 64 s), přehrává ji `hra/hudba.js`. Výchozí hlasitost je 35 % v lobby (`cfg.mus`) a 5 % v zápase (`cfg.musg`).
+- Záložka Inventář ukazuje, co hráč vlastní; Výstroj a Zbraně jen to, co si může koupit.

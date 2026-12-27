@@ -50,7 +50,13 @@ Carnwennan|Carnwennan|Карнвеннан; stínová dýka|shadow dagger|кин
 Tiamat|Tiamat|Тіамат; dračí sekera|dragon axe|драконяча сокира
 Gáe Bulg|Gáe Bulg|Га Болг; kopí úsvitu|spear of dawn|спис світанку
 Seléné|Selene|Селена; stříbrná paprsková odstřelovačka|silver beam sniper|срібна променева снайперка
-Abaddon|Abaddon|Абаддон; karmínová odstřelovačka|crimson sniper|багряна снайперка`);
+Abaddon|Abaddon|Абаддон; karmínová odstřelovačka|crimson sniper|багряна снайперка
+Kroisos|Croesus|Крез; zlatý Desert Eagle|golden Desert Eagle|золотий Desert Eagle
+Bruncvík|Bruncvik|Брунцвік; stříbrná puška Bren 2|silver Bren 2 rifle|срібна гвинтівка Bren 2
+Krakatit|Krakatit|Кракатит; výbušná karabina|explosive carbine|вибуховий карабін
+Golem|Golem|Голем; automatická brokovnice|automatic shotgun|автоматичний дробовик
+Azure Vanguard|Azure Vanguard|Azure Vanguard; modrá přesná puška|blue precision rifle|синя точна гвинтівка
+Nova Pulse|Nova Pulse|Nova Pulse; modrý bullpup samopal|blue bullpup SMG|синій булпап-автомат`);
 
 // ---------- výstroj (pořadí jako GEAR) ----------
 const GTXT = {
@@ -151,6 +157,12 @@ const TX = Object.fromEntries(`
 loading = Připravuji lobby… | Preparing the lobby… | Готую лобі…
 webgl = Hra potřebuje WebGL 2. Zapni v prohlížeči hardwarovou akceleraci a načti stránku znovu. | The game needs WebGL 2. Turn on hardware acceleration in your browser and reload the page. | Грі потрібен WebGL 2. Увімкни апаратне прискорення в браузері та перезавантаж сторінку.
 tab.play = Servery | Servers | Сервери
+tab.inv = Inventář | Inventory | Інвентар
+inv.all = Všechno odtud už máš. Najdeš to v Inventáři. | You own everything here. Find it in your Inventory. | Ти вже маєш усе звідси. Шукай в Інвентарі.
+inv.got = {0}: koupeno a nasazeno. Najdeš v Inventáři. | {0}: bought and equipped. Find it in your Inventory. | {0}: куплено й вдягнено. Шукай в Інвентарі.
+mus = Hudba v lobby | Lobby music | Музика в лобі
+musg = Hudba ve hře | In-game music | Музика в грі
+mus.b = Hudba | Music | Музика
 tab.gear = Výstroj | Gear | Спорядження
 tab.arms = Zbraně | Weapons | Зброя
 tab.people = Hráči | Players | Гравці
@@ -331,7 +343,6 @@ on = Nasazeno | Equipped | Вдягнено
 have = Máš | Owned | Є
 lit = Světelná | Animated | Світиться
 flt.all = Všechny skiny | All skins | Усі скіни
-flt.mine = Jen moje | Owned only | Лише мої
 orig = Původní | Original | Звичайний
 missing = {0}: chybí ti {1} coinů | {0}: you need {1} more coins | {0}: бракує {1} монет
 buy = Koupit: {0}, {1} coinů | Buy: {0}, {1} coins | Купити: {0}, {1} монет

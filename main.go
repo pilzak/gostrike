@@ -303,6 +303,8 @@ func pack(name string, b []byte) *asset {
 		t = "text/html; charset=utf-8"
 	case ".png":
 		t = "image/png"
+	case ".mp3":
+		t = "audio/mpeg"
 	case ".bin":
 		t = "application/octet-stream"
 	}

@@ -51,8 +51,8 @@ function showPay(b) {
 const notePend = () => store.set('pend', G.st);
 
 // ---------- šatna ----------
-const isShop = () => L.tab === 'gear' || L.tab === 'arms';
-const L = { tab: 'play', slot: 'helm', prev: null, cards: [], flt: -1, mine: false, rot: 0, vr: 0, cam: null, me: null, others: [] };
+const isShop = () => L.tab === 'gear' || L.tab === 'arms' || L.tab === 'inv';
+const L = { tab: 'play', slot: 'helm', prev: null, cards: [], flt: -1,  rot: 0, vr: 0, cam: null, me: null, others: [] };
 const FOC = { all: [.96, 3.15, 0], helm: [1.66, 1.2, 0], glass: [1.66, .85, 0], armor: [1.28, 1.85, .15], pants: [.62, 2.1, .3], boots: [.2, 1.3, .5], prim: [1.32, 1.75, .95], sec: [1.36, 1.5, .95], snip: [1.32, 1.95, .95], melee: [1.3, 2.3, .5] };
 const POS = [[1.75, -1.1], [-1.75, -1.3], [3.1, -2.1], [-3.1, -2.3]], PED = .3;
 const curLook = () => { const a = pf.look.slice(), p = L.prev; if (p && GS.includes(p.s)) { a[GS.indexOf(p.s) * 2] = p.i; a[GS.indexOf(p.s) * 2 + 1] = p.v; } return a; };
@@ -121,10 +121,12 @@ function marks() {
 function setTab(t) {
   L.tab = t; L.prev = null; L.flt = -1; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo'], ['top', 'ttop']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
   if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); $('panel').classList.toggle('wide', t === 'top'); if (t === 'top') { topUi(); topAsk(); } if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
+const seq_ = n => Array.from({ length: n }, (_, i) => i);
+// Výstroj a Zbraně ukazují, co jde koupit; vlastněné věci jsou v Inventáři
 function shop() {
-  const T = $('slots'); T.textContent = ''; for (const s of L.tab === 'gear' ? GS : WS) { const b = el('button', '', tr('slot.' + s)); b.type = 'button'; b.ariaPressed = s === L.slot; b.onclick = () => { L.slot = s; L.prev = null; L.flt = -1; L.rot = L.vr = 0; shop(); }; T.append(b); }
-  const s = L.slot, F = $('flt'), M = $('mine'), D = $('grid'); F.textContent = ''; for (const [v, n] of [[-1, tr('flt.all')], ...items(s).map((_, i) => [i, nameOf(s, i)])]) { const o = el('option', '', n); o.value = v; F.append(o); } F.value = L.flt; F.ariaLabel = tr('flt.all'); F.onchange = () => { L.flt = +F.value; L.prev = null; shop(); }; M.ariaPressed = L.mine; M.onclick = () => { L.mine = !L.mine; L.prev = null; shop(); };
-  D.textContent = ''; seeing.clear(); seer.disconnect(); L.cards = []; items(s).forEach((_, i) => { if (L.flt < 0 || L.flt === i) for (let v = 0; v < vars(s, i); v++) if (!L.mine || hasV(s, i, v)) L.cards.push({ s, i, v }); });
+  const T = $('slots'); T.textContent = ''; for (const s of L.tab === 'gear' ? GS : L.tab === 'arms' ? WS : [...WS, ...GS]) { const b = el('button', '', tr('slot.' + s)); b.type = 'button'; b.ariaPressed = s === L.slot; b.onclick = () => { L.slot = s; L.prev = null; L.flt = -1; L.rot = L.vr = 0; shop(); }; T.append(b); }
+  const inv = L.tab === 'inv', s = L.slot, F = $('flt'), D = $('grid'); F.textContent = ''; for (const [v, n] of [[-1, tr('flt.all')], ...items(s).map((_, i) => [i, nameOf(s, i)]).filter(([i]) => seq_(vars(s, i)).some(v => hasV(s, i, v) === inv))]) { const o = el('option', '', n); o.value = v; F.append(o); } F.value = L.flt; F.ariaLabel = tr('flt.all'); F.onchange = () => { L.flt = +F.value; L.prev = null; shop(); };
+  D.textContent = ''; seeing.clear(); seer.disconnect(); L.cards = []; items(s).forEach((_, i) => { if (L.flt < 0 || L.flt === i) for (let v = 0; v < vars(s, i); v++) if (hasV(s, i, v) === inv) L.cards.push({ s, i, v }); }); $('none').hidden = L.cards.length > 0; $('fl').hidden = F.options.length < 3;
   for (const q of L.cards) { const b = el('button'), c = el('canvas'), n = varName(s, q.i, q.v); b.type = 'button'; c._c = q; b.append(c, el('b', '', nameOf(s, q.i)), el('span', 'vn', n || tr('orig')), el('span', 'ty', typeOf(s, q.i)), el('i')); if (itemFx(s, q.i) || ARMS[s] && SKINS[q.v][8]) b.append(el('span', 'lit', tr('lit'))); b.onclick = () => pick(q); D.append(b); seer.observe(c); } lobbyDraw(0); marks();
 }
 function menu() {
@@ -135,7 +137,7 @@ function lobby() { G.mode = 'menu'; reset(); G.me = null; loadMap('satna'); L.ca
 function wireLobby() {
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t)); $('mksrv').onclick = () => { const k = $('mkkind'); k.hidden = !k.hidden; $('mksrv').ariaExpanded = !k.hidden; }; document.querySelectorAll('#mkkind button').forEach((b, i) => b.onclick = () => { $('mkkind').hidden = true; start(newSrv(i)); });
   $('hoff').onclick = () => holoAsk('equip', '');
-  $('buy').onclick = () => { const p = L.prev; if (!p || hasV(p.s, p.i, p.v)) return; const c = priceV(p.s, p.i, p.v); if (!pays(c)) return; take(c); if (ARMS[p.s]) { pf.own[ownKey(p.s, p.i)] = 1; if (p.v) pf.own[skKey(ARMS[p.s][p.i].w, p.v)] = 1; } else pf.own[isSet(p.s, p.i) ? setKey(p.s, p.i, p.v) : ownKey(p.s, p.i)] = 1; L.prev = null; wear(p); Snd.start(); Snd.play('kill', .8); marks(); };
+  $('buy').onclick = () => { const p = L.prev; if (!p || hasV(p.s, p.i, p.v)) return; const c = priceV(p.s, p.i, p.v); if (!pays(c)) return; take(c); if (ARMS[p.s]) { pf.own[ownKey(p.s, p.i)] = 1; if (p.v) pf.own[skKey(ARMS[p.s][p.i].w, p.v)] = 1; } else pf.own[isSet(p.s, p.i) ? setKey(p.s, p.i, p.v) : ownKey(p.s, p.i)] = 1; L.prev = null; wear(p); Snd.start(); Snd.play('kill', .8); note(tr('inv.got', fullName(p))); const y = $('tshop').parentNode.scrollTop; if (!L.cards.some(q => !hasV(q.s, q.i, q.v))) L.flt = -1; shop(); $('tshop').parentNode.scrollTop = y; };
   const c = $('gl'); c.addEventListener('pointerdown', e => { if (G.mode === 'menu') { L.drag = 1; L.vr = 0; try { c.setPointerCapture(e.pointerId); } catch { } } }); c.addEventListener('pointermove', e => { if (L.drag) { const d = e.movementX * .011; L.rot += d; L.vr = d * 40; } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => L.drag = 0);
   const p = store.get('pend', null); if (p) { G.st = Object.assign(newSt(), Object.fromEntries(Object.keys(newSt()).map(k => [k, int(p[k])]))); settle(false); }
 }

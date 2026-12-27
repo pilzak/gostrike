@@ -58,6 +58,16 @@ Object.assign(RELIC, {
   28: long([0, .052, -.99], [.5, .11, .22, .03], { rp: [.03, .06, 0], v: [.2, -.2, -.5] }), 29: long([0, .05, -1.03], [.65, .16, .26, .04], { rp: [-.04, .01, -.17], eq: KDROP, rl: RL_B, v: [.2, -.2, -.5] }),
   30: long([0, .052, -1.05], [.36, .08, .17, .04], { eq: KSIDE, mv: {}, v: [.2, -.2, -.5] }), 31: long([0, .05, -.88], [.24, .05, .1, .02], { eq: KDROP, v: [.2, -.2, -.5] }),
   32: long([0, .085, -.6], [.34, .07, .1, .02], { rp: [-.02, .1, -.3], rl: RL_B, mv: { core: { glow: 1, f: s => { const k = s.r ? ramp(s.r, .45, .8) : s.k > .97 ? 0 : 1; return M4.trs(0, 0, .16 * (1 - k), Math.max(.01, k), Math.max(.01, k), Math.max(.01, k)); } } } }),
+  // Kroisos: závěr při výstřelu odskočí a kohoutek se natáhne; nenabíjí se, stejně jako základní Antihmota
+  40: hand1([0, .079, -.335], [.45, .085, .5, .05], { eq: KTWIRL, mv: { slide: { f: s => M4.trs(0, 0, .062 * s.k * s.k) }, ham: { f: s => hinge([0, .044, .135], 0, .75 * s.k) } } }),
+  41: long([0, .054, -.64], [.1, .016, .018, .012], { rp: [-.03, -.09, -.12], l: [0, .004, -.31], b: [0, .06, .04], mv: {
+    mag: { f: s => { const k = hold(s.r, .14, .28, .48, .66); return M4.trs(-.03 * k, -.24 * k, .03 * k, 1, 1, 1, .5 * k); } }, bolt: { f: s => M4.trs(0, 0, .055 * Math.max(s.k * s.k, hold(s.r, .74, .82, .84, .9))) } } }),
+  42: long([0, .052, -.51], [.28, .06, .1, .03], { rp: [-.03, -.05, .08], l: [0, .012, -.22], g: [0, -.055, .02], eq: KSIDE, mv: { core: { glow: 1.25, f: s => { const z = 1 + .06 * s.k + .015 * Math.sin(s.t * 5); return M4.mul(M4.trs(0, .055, -.115, z, z, 1), M4.trs(0, -.055, .115)); } }, mag: { f: s => { const k = hold(s.r, .16, .3, .5, .68); return M4.trs(-.04 * k, -.22 * k, 0); } } } }),
+  43: long([0, .062, -.62], [.3, .1, .16, .04], { rp: [-.05, -.06, -.1], l: [0, .008, -.3], eq: KDROP, mv: { core: { glow: 1.1 }, drum: { f: s => { const o = hold(s.r, .16, .3, .55, .72); return M4.mul(M4.trs(-.05 * o, -.2 * o, 0), hinge([0, -.052, -.1], 0, s.n * .7854)); } } } }),
+  44: long([0, .067, -.63], [.02, .1, .12, .1], { rp: [-.03, -.09, -.12], l: [0, .004, -.33], b: [0, .06, .04], mv: { core: { glow: 1 },
+    mag: { f: s => { const k = hold(s.r, .14, .28, .48, .66); return M4.trs(-.03 * k, -.24 * k, .03 * k, 1, 1, 1, .5 * k); } }, bolt: { f: s => M4.trs(0, 0, .05 * Math.max(s.k * s.k, hold(s.r, .74, .82, .84, .9))) } } }),
+  45: long([0, .058, -.4], [.02, .1, .12, .06], { rp: [-.03, -.05, .1], l: [0, -.01, -.235], g: [0, -.055, .035], eq: KSIDE, mv: { core: { glow: 1 },
+    mag: { f: s => { const k = hold(s.r, .16, .3, .5, .68); return M4.trs(-.04 * k, -.22 * k, .02 * k); } }, bolt: { f: s => M4.trs(0, 0, .045 * Math.max(s.k * s.k, hold(s.r, .74, .82, .84, .9))) } } }),
   // zásobník jde při nabíjení ven a zpátky, závěr se po výstřelu natáhne rukou
   39: long([0, .053, -1.07], [.6, .13, .2, .03], { l: [0, -.012, -.33], rp: [-.03, -.09, -.1], rl: RL_B, v: [.2, -.2, -.5], mv: {
     core: { glow: 1.15 }, mag: { f: s => { const k = hold(s.r, .16, .3, .5, .7); return M4.trs(0, -.2 * k, .02 * k, 1, 1, 1, .35 * k); } },

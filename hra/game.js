@@ -46,7 +46,13 @@ const WPN = [
   /* 36 Tiamat */ { fx: 2, dmg: 64, rate: .74, range: 3, arc: .8, sd: .29, hd: .56, hr: 1.25, hx: 1.75, amm: Infinity, knock: 8, col: 0xff7a3a, snd: 'w17' },
   /* 37 Gáe Bulg */ { dmg: 45, rate: .5, range: 4.2, arc: .32, sd: .18, hd: .42, hr: .95, hx: 1.8, amm: Infinity, knock: 5, col: 0xffc24a, snd: 'w15' },
   /* 38 Seléné */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xa64dff, mag: 4, rel: 2.1, knock: 2, beam: 1, snd: 'beam' },
-  /* 39 Abaddon: čísla stejná jako Seléné, liší se vzhled, zvuk a paprsek */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xff1c24, mag: 4, rel: 2.1, knock: 2, beam: 2, snd: 'awp' }
+  /* 39 Abaddon: čísla stejná jako Seléné, liší se vzhled, zvuk a paprsek */ { dmg: 94, rate: 1.4, n: 1, spr: 0, amm: 14, pick: 7, kick: .05, zoom: 1, col: 0xff1c24, mag: 4, rel: 2.1, knock: 2, beam: 2, snd: 'awp' },
+  /* 40 Kroisos: čísla i zvuk stejné jako Antihmota, liší se jen vzhled */ { dmg: 44, rate: .6, n: 1, spr: .004, amm: 24, pick: 12, kick: .035, col: 0xffd070, snd: 'w8' },
+  /* 41 Bruncvík */ { dmg: 15, rate: .115, n: 1, spr: .011, amm: 120, pick: 60, auto: 1, kick: .006, col: 0xe8f0ff, mag: 30, rel: 2, snd: 'bren' },
+  /* 42 Krakatit */ { dmg: 27, rate: .36, amm: 60, pick: 24, auto: 1, kick: .014, col: 0xff6a1a, mag: 12, rel: 1.9, snd: 'w12', proj: { v: 52, g: 3, r: 1.7, life: 2.5 } },
+  /* 43 Golem */ { dmg: 6, rate: .42, n: 8, spr: .058, amm: 40, pick: 16, auto: 1, kick: .026, fall: 1, knock: .4, col: 0xffa040, mag: 8, rel: 2.3, snd: 'w2' },
+  /* 44 Azure Vanguard: čísla zatím převzatá z Koščeje */ { dmg: 15, rate: .125, n: 1, spr: .021, amm: 150, pick: 75, auto: 1, kick: .008, col: 0x3fd0ff, mag: 50, rel: 2.4, snd: 's20' },
+  /* 45 Nova Pulse: čísla zatím převzatá z Huginna */ { dmg: 10, rate: .085, n: 1, spr: .024, amm: 120, pick: 60, auto: 1, kick: .008, col: 0x3fd0ff, mag: 22, rel: 1.5, snd: 's27' }
 ];
 WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type', () => WTXT[i][1][LANG]); });
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
@@ -66,7 +72,7 @@ const PLAY_MS = 600000, PAUSE_MS = 18000, PERIOD = PLAY_MS + PAUSE_MS, SLOTS = 6
 
 // klíče začínají původním názvem hry (odpal), aby hráčům zůstaly coiny a výbava
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('odpal.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('odpal.' + k, JSON.stringify(v)); } catch { } } };
-const cfg = Object.assign({ nick: tr('player') + (100 + Math.random() * 900 | 0), suit: 0, sens: 1, fov: 76, vol: .6, q: 1, diff: 1 }, store.get('cfg', {}));
+const cfg = Object.assign({ nick: tr('player') + (100 + Math.random() * 900 | 0), suit: 0, sens: 1, fov: 76, vol: .6, mus: .35, musg: .05, q: 1, diff: 1 }, store.get('cfg', {}));
 const level = () => Math.floor(Math.sqrt(pf.xp / 120)) + 1;
 const saveCfg = () => store.set('cfg', cfg);
 
@@ -184,7 +190,7 @@ function shoot(e, w) {
   sound(sndOf(w), ...o, e === G.me, e === G.me ? .8 : 1);
   put('q', 14, wire(e.id), w, +o[0].toFixed(1), +o[1].toFixed(1), +o[2].toFixed(1), +e.yaw.toFixed(3), +e.pitch.toFixed(3), +dist.toFixed(1));
 }
-const PCOL = { 4: [.4, 1, .7], 5: [1, .55, .2], 12: [.25, .6, 1], 13: [.2, 1, .6], 18: [1, .5, .14], 24: [1, .5, .16], 25: [.45, .85, 1], 32: [.75, .87, 1] };
+const PCOL = { 4: [.4, 1, .7], 5: [1, .55, .2], 12: [.25, .6, 1], 13: [.2, 1, .6], 18: [1, .5, .14], 24: [1, .5, .16], 25: [.45, .85, 1], 32: [.75, .87, 1], 42: [1, .42, .1] };
 function spawnProj(e, w, o, d) {
   const P = WPN[w].proj, sx = Math.cos(e.yaw) * .22, sz = -Math.sin(e.yaw) * .22;
   G.proj.push({ w, e, local: e.local, x: o[0] + sx + d[0] * .5, y: o[1] - .16 + d[1] * .5, z: o[2] + sz + d[2] * .5, vx: d[0] * P.v, vy: d[1] * P.v + (P.up || 0), vz: d[2] * P.v, life: P.life, rot: 0 });
@@ -412,9 +418,9 @@ function impact(o, d, t, body, w) {
   for (let i = 0; i < (WPN[w].arc ? 12 : body ? 5 : 3); i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: -d[0] * 2 + rnd(-2, 2), vy: rnd(0, 3), vz: -d[2] * 2 + rnd(-2, 2), g: 9, s: body ? .07 : .06, gs: body ? 0 : .35, life: rnd(.2, .4), t: 0, c, add: body || mt ? 1 : .15, a: .7 });
 }
 function boomFx(x, y, z, w) {
-  sound('boom', x, y, z, false, 1.5); const c = G.cam; if (c) G.shake = Math.min(1.2, G.shake + .7 / (1 + Math.hypot(x - c.m[12], y - c.m[13], z - c.m[14]) / 5)); const g = w === 4, bl = w === 12;
-  G.fx.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: 1.2, gs: 14, life: .16, t: 0, c: bl ? [.6, .85, 1] : g ? [.7, 1, .85] : [1, .9, .65], add: 1, a: 1, light: 9 });
-  for (let i = 0; i < 26; i++) { const a = rnd(6.28), u = rnd(-.3, 1), s = rnd(3, 11), r = Math.sqrt(1 - u * u * .9); G.fx.push({ x, y, z, vx: Math.cos(a) * r * s, vy: u * s, vz: Math.sin(a) * r * s, g: i < 14 ? 12 : -1, drag: i < 14 ? 1 : 5, s: i < 14 ? .11 : .5, gs: i < 14 ? -.1 : 2.2, life: i < 14 ? rnd(.35, .8) : rnd(.4, .9), t: 0, c: i < 14 ? (bl ? [.3, .7, 1] : g ? [.4, 1, .7] : [1, .6, .2]) : i < 20 ? (bl ? [.15, .4, 1] : g ? [.3, .8, .6] : [1, .45, .12]) : [.32, .28, .26], add: i < 20 ? 1 : 0, a: i < 14 ? 1 : .6 }); }
+  const sm = w === 42 ? .45 : 1; /* malý výbuch Krakatitu */ sound('boom', x, y, z, false, 1.5 * sm); const c = G.cam; if (c) G.shake = Math.min(1.2, G.shake + .7 * sm * sm / (1 + Math.hypot(x - c.m[12], y - c.m[13], z - c.m[14]) / 5)); const g = w === 4, bl = w === 12;
+  G.fx.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: 1.2 * sm, gs: 14 * sm, life: .16, t: 0, c: bl ? [.6, .85, 1] : g ? [.7, 1, .85] : [1, .9, .65], add: 1, a: 1, light: 9 });
+  for (let i = 0; i < 26; i += sm < 1 ? 2 : 1) { const a = rnd(6.28), u = rnd(-.3, 1), s = rnd(3, 11) * sm, r = Math.sqrt(1 - u * u * .9); G.fx.push({ x, y, z, vx: Math.cos(a) * r * s, vy: u * s, vz: Math.sin(a) * r * s, g: i < 14 ? 12 : -1, drag: i < 14 ? 1 : 5, s: i < 14 ? .11 : .5, gs: i < 14 ? -.1 : 2.2, life: i < 14 ? rnd(.35, .8) : rnd(.4, .9), t: 0, c: i < 14 ? (bl ? [.3, .7, 1] : g ? [.4, 1, .7] : [1, .6, .2]) : i < 20 ? (bl ? [.15, .4, 1] : g ? [.3, .8, .6] : [1, .45, .12]) : [.32, .28, .26], add: i < 20 ? 1 : 0, a: i < 14 ? 1 : .6 }); }
 }
 function deathFx(e) { const l = e.look, ho = holoOf(e), cs = ho ? ho.bits.map(c => hex(c)) : [teamCol(e) || lookCol(l, 0), teamCol(e) || lookCol(l, 2), lookCol(l, 4)]; for (let i = 0; i < 22; i++) G.fx.push({ box: 1, x: e.x + rnd(-.3, .3), y: e.y + rnd(.3, 1.7), z: e.z + rnd(-.3, .3), vx: rnd(-5, 5) + (e.vx || 0) * .4, vy: rnd(2, 8), vz: rnd(-5, 5) + (e.vz || 0) * .4, g: 18, s: rnd(.1, .26), gs: 0, life: rnd(.9, 1.6), t: 0, c: cs[i % 3], r: rnd(6), a: 1, floor: 1 }); }
 function stepFx(dt) {
@@ -446,7 +452,7 @@ function drawWorldDyn(t) {
     else if (it.type === 'ar') { R.part('box', M, 0, .08, 0, .5, .36, .14, c); R.part('box', M, 0, -.12, 0, .35, .35, .13, c, 0, 0, 0, .785); R.part('box', M, 0, .04, 0, .12, .34, .2, C.light); }
     else { R.part('box', M, 0, -.08, 0, .52, .3, .34, C.dark); R.part('box', M, 0, -.08, 0, .54, .1, .36, c, .3); for (const s of [-1, 0, 1]) R.part('cyl', M, s * .15, .14, 0, .1, .26, .1, c); }
   }
-  for (const p of G.proj) { const y = Math.atan2(-p.vx, -p.vz), x = Math.atan2(p.vy, Math.hypot(p.vx, p.vz)), c = PCOL[p.w]; if (WPN[p.w].flame) continue; if (p.w === 12) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .6, 0); R.part('box', M, 0, 0, 0, .2, .2, .2, c, 1, .785, 0, .785); R.part('box', M, 0, 0, 0, .16, .3, .16, [.7, .9, 1], .9); R.particle(p.x, p.y, p.z, .55, c[0], c[1], c[2], 0); } else if (!WPN[p.w].proj.r) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('box', M, 0, 0, 0, .035, .035, .5, c, 1); R.part('box', M, 0, 0, -.27, .07, .07, .1, c, 1, 0, 0, .785); } else if (p.w === 5) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('cyl', M, 0, 0, 0, .15, .42, .15, C.light, 0, Math.PI / 2); R.part('ball', M, 0, 0, -.2, .17, .17, .22, C.red); R.particle(p.x, p.y, p.z, .6, 1, .55, .2, 0); } else { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .7, 0); R.part('ball', M, 0, 0, 0, .26, .26, .26, C.grn, .4); R.part('box', M, 0, 0, 0, .28, .06, .28, C.dark); R.particle(p.x, p.y, p.z, .4, .3, .9, .6, 0); } }
+  for (const p of G.proj) { const y = Math.atan2(-p.vx, -p.vz), x = Math.atan2(p.vy, Math.hypot(p.vx, p.vz)), c = PCOL[p.w]; if (WPN[p.w].flame) continue; if (p.w === 42) { R.particle(p.x, p.y, p.z, .42, c[0] * .8, c[1] * .8, c[2] * .8, 0); R.particle(p.x, p.y, p.z, .2, 1, .8, .45, 0); continue; } if (p.w === 12) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .6, 0); R.part('box', M, 0, 0, 0, .2, .2, .2, c, 1, .785, 0, .785); R.part('box', M, 0, 0, 0, .16, .3, .16, [.7, .9, 1], .9); R.particle(p.x, p.y, p.z, .55, c[0], c[1], c[2], 0); } else if (!WPN[p.w].proj.r) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('box', M, 0, 0, 0, .035, .035, .5, c, 1); R.part('box', M, 0, 0, -.27, .07, .07, .1, c, 1, 0, 0, .785); } else if (p.w === 5) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('cyl', M, 0, 0, 0, .15, .42, .15, C.light, 0, Math.PI / 2); R.part('ball', M, 0, 0, -.2, .17, .17, .22, C.red); R.particle(p.x, p.y, p.z, .6, 1, .55, .2, 0); } else { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .7, 0); R.part('ball', M, 0, 0, 0, .26, .26, .26, C.grn, .4); R.part('box', M, 0, 0, 0, .28, .06, .28, C.dark); R.particle(p.x, p.y, p.z, .4, .3, .9, .6, 0); } }
   for (const e of G.ents.values()) if (e.alive && e !== G.me) { drawChar(e, t); }
   for (const l of G.tracers) { if (l.beam) { drawBeam(l); continue; } const d = [l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]], L = Math.hypot(...d); if (L < .5) continue; const k = 1 - l.t / l.life, s = l.w3 ? 0 : clamp(l.t / l.life, 0, .7), len = L * (l.w3 ? 1 : .3), c = s * L + len / 2, y = Math.atan2(-d[0], -d[2]), x = Math.atan2(d[1], Math.hypot(d[0], d[2])); R.part('box', M4.trs(l.a[0] + d[0] / L * c, l.a[1] + d[1] / L * c, l.a[2] + d[2] / L * c, 1, 1, 1, x, y, 0), 0, 0, 0, l.w * (l.w3 ? k : 1), l.w * (l.w3 ? k : 1), len, l.c, 1); }
   for (const f of G.fx) { const k = 1 - f.t / f.life; if (f.box) { const s = f.s * Math.min(1, k * 3); R.part('box', M4.trs(f.x, f.y, f.z, 1, 1, 1, f.r + f.t * 5, f.t * 7), 0, 0, 0, s, s, s, f.c); } else { const a = f.a * k; R.particle(f.x, f.y, f.z, f.s, f.c[0] * a, f.c[1] * a, f.c[2] * a, a * (1 - f.add)); } }
@@ -594,7 +600,7 @@ function wireUi() {
   $('nick').oninput = ev => { cfg.nick = ev.target.value.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16) || tr('player'); saveCfg(); lobbyHello(); };
   $('go').onclick = () => start(srvBest()); $('nick').onkeydown = ev => { if (ev.key === 'Enter') start(srvBest()); }; $('res').onclick = resume; $('quit').onclick = leave; $('fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()?.catch?.(() => { }); } catch { } };
   document.querySelectorAll('#lang button').forEach((b, i) => b.onclick = () => setLang(i)); $('o_lang').onchange = e => setLang(+e.target.value);
-  const setQ = () => { R.scale = [.6, 1, 1][cfg.q]; R.shadows = cfg.q > 0; }; for (const k of ['sens', 'fov', 'vol', 'q', 'diff']) { const i = $('o_' + k); i.value = cfg[k]; const show = () => { const o = $('v_' + k); if (o) o.textContent = k === 'vol' ? Math.round(cfg.vol * 100) + ' %' : k === 'fov' ? cfg.fov + '°' : cfg[k].toFixed(2); }; show(); i.oninput = () => { cfg[k] = +i.value; saveCfg(); show(); if (k === 'vol') Snd.setVol(cfg.vol); if (k === 'q') setQ(); }; } setQ();
+  const setQ = () => { R.scale = [.6, 1, 1][cfg.q]; R.shadows = cfg.q > 0; }; for (const k of ['sens', 'fov', 'vol', 'mus', 'musg', 'q', 'diff']) { const i = $('o_' + k); i.value = cfg[k]; const show = () => { const o = $('v_' + k); if (o) o.textContent = k === 'vol' || k === 'mus' || k === 'musg' ? Math.round(cfg[k] * 100) + ' %' : k === 'fov' ? cfg.fov + '°' : cfg[k].toFixed(2); }; show(); i.oninput = () => { cfg[k] = +i.value; saveCfg(); show(); if (k === 'vol') Snd.setVol(cfg.vol); if (k === 'mus' || k === 'musg') Music.tick(); if (k === 'q') setQ(); }; } setQ();
 }
 function boot() {
   try { R = new Renderer($('gl')); } catch (e) { $('load').textContent = tr('webgl'); console.error(e); return; }

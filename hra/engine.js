@@ -129,6 +129,14 @@ void main(){
     float k=n3(q*vec3(26.,26.,26.)),z=n3(q*120.);vec3 u=q*vec3(46.,46.,46.);u+=1.4*vec3(n3(u*.45),n3(u.yzx*.45),n3(u.zxy*.45));
     float l=abs(sin(u.x*1.1+u.y*1.6)*.5+sin(u.z*1.7-u.y*1.1)*.5),e=(1.-smoothstep(.02,.16,l))*nr;
     a*=.74+.34*k;a*=1.-.16*e;a=mix(a,a*1.45+.05,smoothstep(.7,.85,z*.55+k*.5)*.5);vec3 r=reflect(-v,n);a*=.74+.62*smoothstep(-.35,.8,r.y);h=z*.0003*nr;g=.8;}
+  else if(s==13){float f=pow(.5+.5*sin(lp.z*26.+lp.y*14.+uT*3.2),6.);a=mix(a*.8,mix(a,vec3(1.),.62),f);em=max(em,.95);} // energie proudící kanálky
+  else if(s==12){ // zrcadlový kov (zlato, stříbro): odráží oblohu a zem mapy, světla, slunce a pruhy studiových světel
+    n=normalize(n+(vec3(n3(q*70.),n3(q*70.+31.),n3(q*70.+57.))-.5)*.016*nr);vec3 r=reflect(-v,n);r=normalize(r+vec3(lp.z*.5,lp.z*.55+lp.y*1.6-.1,0.));float y=r.y,z=atan(r.z,r.x),f=pow(1.-max(dot(n,v),0.),4.);
+    vec3 sky=mix(vec3(.42)+uFog*1.1,vec3(.10)+uSkyA*.42,smoothstep(.05,.85,y)),gr=mix(vec3(.19)+uGroundA*.18,vec3(.05)+uGroundA*.25,smoothstep(0.,-.75,y)),e=mix(gr,sky,smoothstep(-.03,.05,y));
+    e*=.82+.36*n3(r*2.6+4.);e+=1.05*smoothstep(.30,.36,y)*(1.-smoothstep(.50,.57,y))*smoothstep(-.25,.35,sin(z*3.+.8));e+=.5*smoothstep(-.42,-.36,y)*(1.-smoothstep(-.26,-.2,y))*smoothstep(.1,.5,sin(z*2.+2.));
+    e+=uSunCol*(pow(max(dot(r,uSun),0.),240.)*3.5+pow(max(dot(r,uSun),0.),22.)*.35);for(int i=0;i<4;i++){vec3 L=uPL[i].xyz-w;float D=length(L);e+=uPC[i]*pow(max(dot(r,L/max(D,.01)),0.),48.)*2.2/(1.+D*D*.06);}
+    float sw=pow(.5+.5*sin((lp.z*1.0+lp.y*.8)*7.-uT*.9),34.);e+=sw*.55*smoothstep(-.5,.6,y);
+    a=mix(a*e*1.12,e*mix(a,vec3(1.),.6),f*.65)+a*vec3(1.1)*smoothstep(1.05,1.9,e.g)*.5;a+=(.6+a)*smoothstep(.90,.985,n3(q*95.+r*7.))*.55*nr;a=min(a,vec3(1.7));em=.86;ao=mix(1.,ao,.8);g=.5;}
   else if(s>=10){ // materiál z GLB: barva, kovovost, drsnost a záře ze souboru
     float me=clamp((inf.y-10.)/.9,0.,1.),ro=inf.z;ao=1.;em=0.;vec3 r=reflect(-v,n);float sky=smoothstep(-.35,.8,r.y);a*=mix(1.,.78+.6*sky*(1.25-ro),me);g=mix(.9,.06,ro)*mix(.6,1.3,me);gEmi=pow(emi,vec3(2.2))*(.55+1.3*base.a);}
   if((s==4||s==9)&&min(base.r,min(base.g,base.b))>.76){ // leštěné stříbro: tmavá zem, jasný obzor a pruhy světel
@@ -408,7 +416,7 @@ const Snd = {
   // nahraný zvuk: rate drobně mění výšku, aby dávka nezněla strojově; muf tlumí zvuk za zdí
   sample(b, vol, pan, dl = 0, rate = 1, muf = 0) { const c = this.ctx, s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); let n = s; if (muf) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; n.connect(f); n = f; } n.connect(g); g.connect(p); p.connect(this.out); s.start(c.currentTime + dl); },
   play(name, vol = 1, pan = 0, muf = 0) {
-    const c = this.ctx; if (!c || vol < .015) return; const smp = this.shot[{ w1: 's1', w6: 's6', w3: 's3' }[name] || name]; if (smp) return this.sample(smp, vol, pan, 0, /^(s\d|w\d)/.test(name) ? .96 + Math.random() * .08 : 1, muf); const t = c.currentTime, g = c.createGain(), p = c.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.out);
+    const c = this.ctx; if (!c || vol < .015) return; const smp = this.shot[{ w1: 's1', w6: 's6', w3: 's3' }[name] || name]; if (smp) return this.sample(smp, vol, pan, 0, /^(s\d|w\d|bren)/.test(name) ? .96 + Math.random() * .08 : 1, muf); const t = c.currentTime, g = c.createGain(), p = c.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.out);
     const tone = (f0, f1, len, v, type = 'square', dl = 0) => { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + dl); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dl + len); e.gain.setValueAtTime(v, t + dl); e.gain.exponentialRampToValueAtTime(.001, t + dl + len); o.connect(e); e.connect(g); o.start(t + dl); o.stop(t + dl + len); };
     const nz = (f0, f1, len, v, type = 'lowpass') => { const s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(e); e.connect(g); s.start(t, Math.random() * .5, len); };
     switch (name) {
@@ -416,6 +424,7 @@ const Snd = {
       case 'w1': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;
       case 'w2': nz(3200, 180, .28, .95); tone(150, 45, .18, .5, 'triangle'); break;
       case 'beam': tone(1900, 140, .55, .3, 'sawtooth'); tone(420, 55, .75, .5, 'sine'); tone(2600, 700, .9, .1, 'sine', .04); nz(9000, 500, .5, .45, 'bandpass'); break;
+      case 'bren': nz(5200, 700, .1, .5); tone(260, 70, .08, .26); break;
       case 'awp': nz(3200, 180, .5, .9); tone(160, 40, .4, .6, 'sine'); break;
       case 's20': nz(3600, 400, .13, .7); tone(210, 60, .1, .35); break;
       case 's27': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;

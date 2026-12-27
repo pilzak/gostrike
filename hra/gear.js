@@ -26,11 +26,11 @@ const SKINS = [[/* Původní */ 0, 0], [/* Poušť */ 0, 150, 0xb09468, 0x5d5a52
   // animované vzhledy: poslední číslo je druh světla
   [/* Plameny */ 0, 1500, 0x241512, 0x3c2018, 0xe0561c, 0x2a120c, 0xffa23a, 0, 2], [/* Blesky */ 0, 1700, 0x151d2a, 0x2a3a52, 0x4aa8e8, 0x182234, 0x8fd8ff, 0, 3], [/* Galaxie */ 0, 2000, 0x16122a, 0x2a2148, 0x6a3cc0, 0x1a1432, 0xd08aff, 0, 6], [/* Duha */ 0, 2500, 0xd8d8e2, 0xb8bccc, 0xf4f4fa, 0xc8c8d6, 0xffffff, 0, 4],
   [/* Fialový dým */ 0, 2200, 0x1c1426, 0x2c2040, 0x6a35b8, 0x1e142c, 0xb566ff, 0, 7]];
-const skinV = i => i > 0 && SKINS[i] ? { id: 's' + i, f: (r, g, b, s) => { const K = SKINS[i], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx > .02 ? (mx - mn) / mx : 0; if (s === 5) return null; if (s === 6 || s === 8) return hex(K[6]); const wood = s === 3 && r > g && g > b && sat > .4 && mx < .75, c = hex(wood ? K[5] : sat > .38 ? K[4] : s === 4 || s === 9 ? K[3] : K[2]), k = wood || sat > .38 ? 1 : clamp(mx / (s === 4 || s === 9 ? .3 : .14), .75, 1.5); return [c[0] * k, c[1] * k, c[2] * k, !wood && K[7] && s === 3 && sat <= .38 ? K[7] : s]; } } : null;
+const skinV = i => i > 0 && SKINS[i] ? { id: 's' + i, f: (r, g, b, s) => { const K = SKINS[i], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx > .02 ? (mx - mn) / mx : 0; if (s === 5) return null; if (s === 6 || s === 8) return hex(K[6]); const wood = s === 3 && r > g && g > b && sat > .4 && mx < .75, c = hex(wood ? K[5] : sat > .38 ? K[4] : s === 4 || s === 9 || s === 12 ? K[3] : K[2]), k = wood || sat > .38 ? 1 : clamp(mx / (s === 12 ? .8 : s === 4 || s === 9 ? .3 : .14), .75, 1.5); return [c[0] * k, c[1] * k, c[2] * k, !wood && K[7] && s === 3 && sat <= .38 ? K[7] : s]; } } : null;
 const GS = ['helm', 'armor', 'pants', 'boots', 'glass'], WS = ['prim', 'sec', 'snip', 'melee'];
 const ARMS = { // w = číslo zbraně ve WPN, p = cena
-  prim: [[1, 0], [2, 350], [6, 550], [20, 650], [16, 700], [13, 750], [10, 800], [22, 1300], [5, 900], [21, 1500], [12, 1000], [19, 1800], [18, 2000]],
-  sec: [[7, 0], [8, 400], [27, 450], [11, 500], [23, 550], [25, 600], [4, 650], [26, 700], [14, 750], [24, 1500]],
+  prim: [[1, 0], [2, 350], [6, 550], [20, 650], [16, 700], [13, 750], [10, 800], [22, 1300], [5, 900], [21, 1500], [12, 1000], [19, 1800], [18, 2000], [43, 1200], [42, 1600], [41, 1900], [44, 1500], [45, 1300]],
+  sec: [[7, 0], [8, 400], [27, 450], [11, 500], [23, 550], [25, 600], [4, 650], [26, 700], [14, 750], [24, 1500], [40, 3000]],
   snip: [[3, 0], [9, 600], [31, 1400], [30, 800], [28, 900], [32, 1700], [29, 2200], [38, 2600], [39, 2600]],
   melee: [[0, 0], [35, 350], [33, 500], [15, 600], [37, 700], [36, 1400], [17, 1500], [34, 1800]]
 };
