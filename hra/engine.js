@@ -474,6 +474,8 @@ const Snd = {
       case 'pad': tone(180, 900, .32, .35, 'triangle'); nz(500, 3000, .28, .25, 'bandpass'); break;
       case 'pick': tone(620, 930, .09, .25, 'triangle'); tone(930, 1240, .12, .22, 'triangle', .08); break;
       case 'clack': nz(1500, 500, .05, .3, 'bandpass'); tone(260, 150, .06, .16, 'triangle'); tone(1900, 1500, .05, .03, 'sine', .01); break; // dřevěná chůda, kovový hrot
+      case 'krup': nz(2600, 700, .06, .55, 'bandpass'); nz(900, 260, .16, .5); tone(140, 60, .14, .4, 'triangle'); break; // meč projede lebkou
+      case 'mlask': nz(700, 1900, .09, .22, 'bandpass'); nz(1500, 380, .13, .26, 'bandpass'); tone(190, 95, .12, .12, 'sine', .04); break; // kousnutí
       case 'clack2': nz(1100, 320, .07, .42, 'bandpass'); tone(190, 95, .09, .24, 'triangle'); tone(1500, 1150, .07, .035, 'sine', .012); break;
       case 'step': nz(700, 250, .06, .16); break;
       case 'sw': nz(2600, 1200, .05, .18, 'bandpass'); break;
