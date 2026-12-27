@@ -33,7 +33,7 @@ const MAPS = {
   strechy() {
     const m = mapBuilder(), CON = 0xc4b8a6, RED = 0xd9573a, TEAL = 0x2f8f8a, WHITE = 0xe0d8c8, YEL = 0xf6b81f, DARK = 0x4a4f57, WOOD = 0xb98352;
     m.name = 'Střechy'; m.kill = -16; m.bound = 46; m.half = 34;
-    m.env = { sun: [.55, .8, .38], sunCol: [2.15, 1.88, 1.48], skyA: [.42, .58, .74], groundA: [.36, .3, .25], fog: [.50, .74, .84], fogD: .0055, zen: [.07, .42, .72], hor: [.72, .89, .93], sunGlow: [1, .9, .65] };
+    m.env = { sun: [.55, .8, .38], sunCol: [2.15, 1.88, 1.48], skyA: [.42, .58, .74], groundA: [.36, .3, .25], fog: [.50, .74, .84], fogD: .0055, zen: [.07, .42, .72], hor: [.72, .89, .93], sunGlow: [1, .9, .65], refl: [0, .75, 0], grade: [.8, .86, .30, .30], tint: [.94, .98, 1.06] };
     m.b(0, -4, 0, 26, 4, 26, 1, CON);                                   // střed
     m.b(0, 0, 0, 7, 4.5, 7, 1, RED); m.b(0, 4.5, 0, 7.6, .001, 7.6, 1, WHITE, 1);
     m.b(0, 3.6, 0, 7.5, .35, 7.5, 0, WHITE);
@@ -82,7 +82,7 @@ const MAPS = {
   portal() { // uzavřená hala s pěti portály
     const m = mapBuilder(), FL = 0x211a2e, WALL = 0x2c1c47, BLK = 0x16121f, PUR = 0x46286f, MET = 0x34304a, NEO = 0xa24bff, PINK = 0xe04bd0;
     m.name = 'Portály'; m.kill = -12; m.bound = 32; m.half = 23;
-    m.env = { sun: [.28, 1, .2], sunCol: [.95, .82, 1.25], skyA: [.62, .5, .92], groundA: [.4, .28, .58], fog: [.075, .04, .13], fogD: .012, zen: [.02, .01, .04], hor: [.05, .03, .09], sunGlow: [0, 0, 0] };
+    m.env = { sun: [.28, 1, .2], sunCol: [.95, .82, 1.25], skyA: [.62, .5, .92], groundA: [.4, .28, .58], fog: [.075, .04, .13], fogD: .012, zen: [.02, .01, .04], hor: [.05, .03, .09], sunGlow: [0, 0, 0], refl: [.7, 0, 0], grade: [1.25, 1.02, .10, .34], tint: [.98, .96, 1.08], lift: 1.32 };
     m.b(0, -1, 0, 46, 1, 46, 1, FL);
     for (const s of [1, -1]) {
       const b = (x, y, z, w, h, d, ...q) => m.b(x * s, y, z * s, w, h, d, ...q);
@@ -118,7 +118,7 @@ const MAPS = {
   zona() { // opuštěná osada v lese: domy, sklad, bunkr, tunel, kontejnery, křoví; každý úkryt má aspoň dva přístupy
     const m = mapBuilder(), CONC = 0x6f747a, DCON = 0x4b5057, BRICK = 0x7a4a3c, PLAS = 0x8d8672, WOOD = 0x6b4f37, WOOD2 = 0x8a6845, STEEL = 0x3a4048, RUST = 0x86492c, BLUE = 0x2c4f78, GREEN = 0x3e5b46, GRASS = 0x38482f, WARM = 0xffc27a, COLD = 0x9fd0ff;
     m.name = 'Zóna'; m.kill = -14; m.bound = 40; m.half = 31;
-    m.env = { sun: [-.5, .62, .46], sunCol: [1.2, 1.25, 1.42], skyA: [.44, .54, .68], groundA: [.27, .29, .28], fog: [.13, .19, .25], fogD: .0085, zen: [.02, .045, .10], hor: [.20, .29, .36], sunGlow: [.55, .65, .8] };
+    m.env = { sun: [-.5, .62, .46], sunCol: [1.2, 1.25, 1.42], skyA: [.44, .54, .68], groundA: [.27, .29, .28], fog: [.13, .19, .25], fogD: .0085, zen: [.02, .045, .10], hor: [.20, .29, .36], sunGlow: [.55, .65, .8], refl: [0, 1, 0], grade: [1.1, .95, .10, .32], tint: [.95, 1.0, 1.06], lift: 1.42 };
     // stěna s otvory [střed, šířka, odkud, kam]; ax 0 = vede podél x, 1 = podél z
     const wall = (b, ax, p, a0, a1, y, h, t, mat, col, ops = []) => {
       const put = (u0, u1, y0, y1) => { if (u1 - u0 > .01 && y1 - y0 > .01) ax ? b(p, y + y0, (u0 + u1) / 2, t, y1 - y0, u1 - u0, mat, col) : b((u0 + u1) / 2, y + y0, p, u1 - u0, y1 - y0, t, mat, col); };
@@ -233,8 +233,8 @@ const MAPS = {
   satna() { // lobby: šatna na střeše
     const m = mapBuilder(), CON = 0x444a54, TEAL = 0x1c3f78, RED = 0x2b313b, YEL = 0x2f6fd6, DARK = 0x23272e, WOOD = 0x3b424d, WHITE = 0x59636f;
     m.name = 'Lobby'; m.kill = -16; m.bound = 14; m.half = 1;
-    m.env = { sun: [-.5, .8, .85], sunCol: [1.75, 1.85, 2.1], skyA: [.34, .4, .52], groundA: [.2, .22, .27], fog: [.05, .075, .13], fogD: .009, zen: [.008, .014, .035], hor: [.07, .12, .22], sunGlow: [.25, .32, .5] };
-    m.b(0, -1, 0, 18, 1, 15, 1, CON); m.b(0, 0, 0, 2.5, .15, 2.5, 8, YEL); m.b(0, .15, 0, 2.1, .15, 2.1, 3, DARK);
+    m.env = { sun: [-.5, .8, .85], sunCol: [1.75, 1.85, 2.1], skyA: [.34, .4, .52], groundA: [.2, .22, .27], fog: [.05, .075, .13], fogD: .009, zen: [.008, .014, .035], hor: [.07, .12, .22], sunGlow: [.25, .32, .5], refl: [.34, .7, 0], lift: 1.12, grade: [1., .95, .2, .36], tint: [.95, .99, 1.07] };
+    m.b(0, -1, 0, 18, 1, 15, 1, CON); m.b(0, 0, 0, 2.5, .15, 2.5, 8, YEL); m.b(0, .15, 0, 2.1, .15, 2.1, 0, DARK);
     m.b(0, 0, -5.6, 18, 1, .5, 1, RED); m.b(0, 1, -5.6, 18, .14, .7, 0, WHITE); m.b(0, 4.3, -5.4, 18, .5, 1.4, 1, RED);
     for (const x of [-8.6, -4.3, 4.3, 8.6]) m.b(x, 1, -5.6, .5, 3.4, .5, 1, WHITE);
     for (const s of [-1, 1]) { m.b(s * 8.8, 0, -2, .5, 4.6, 7.6, 1, s > 0 ? TEAL : RED); m.b(s * 6.2, 4.15, -4.8, 2.4, .1, .2, 6, 0xa8ccff); }
@@ -247,7 +247,7 @@ const MAPS = {
   chram() {
     const m = mapBuilder(), SAND = 0xe3b678, STONE = 0xcf9a63, DARK = 0x9b6544, BLUE = 0x2a93a6, ROSE = 0xb9523f, FL = 0xd9a970;
     m.name = 'Chrám'; m.kill = -20; m.bound = 44; m.half = 27;
-    m.env = { sun: [-.62, .62, .34], sunCol: [2.45, 1.7, 1.05], skyA: [.42, .42, .62], groundA: [.46, .3, .2], fog: [.86, .58, .40], fogD: .0045, zen: [.24, .38, .66], hor: [.98, .74, .52], sunGlow: [1, .75, .4] };
+    m.env = { sun: [-.62, .62, .34], sunCol: [2.45, 1.7, 1.05], skyA: [.42, .42, .62], groundA: [.46, .3, .2], fog: [.86, .58, .40], fogD: .0045, zen: [.24, .38, .66], hor: [.98, .74, .52], sunGlow: [1, .75, .4], grade: [.8, .84, .32, .34], tint: [1.0, .97, .98] };
     m.b(0, -2, 0, 54, 2, 54, 2, FL);
     for (const s of [1, -1]) {
       m.b(0, 0, s * 26.2, 54, 9, 1.6, 2, SAND); m.b(s * 26.2, 0, 0, 1.6, 9, 54, 2, SAND);

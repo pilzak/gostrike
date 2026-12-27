@@ -72,7 +72,7 @@ const PLAY_MS = 600000, PAUSE_MS = 18000, PERIOD = PLAY_MS + PAUSE_MS, SLOTS = 6
 
 // klíče začínají původním názvem hry (odpal), aby hráčům zůstaly coiny a výbava
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('odpal.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('odpal.' + k, JSON.stringify(v)); } catch { } } };
-const cfg = Object.assign({ nick: tr('player') + (100 + Math.random() * 900 | 0), suit: 0, sens: 1, fov: 76, vol: .6, mus: .35, musg: .05, q: 1, diff: 1 }, store.get('cfg', {}));
+const cfg = Object.assign({ nick: tr('player') + (100 + Math.random() * 900 | 0), suit: 0, sens: 1, fov: 76, vol: .6, mus: .35, musg: .05, q: 2, diff: 1 }, store.get('cfg', {})); if (cfg.qa === undefined) { cfg.qa = true; if (cfg.q === 1) cfg.q = 2; } // qa: kvalitu smí měnit hra sama
 const level = () => Math.floor(Math.sqrt(pf.xp / 120)) + 1;
 const saveCfg = () => store.set('cfg', cfg);
 
@@ -524,7 +524,7 @@ function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }
 
 let lastT = 0;
-function tick(ts) { requestAnimationFrame(tick); const dt = Math.min(.05, (ts - lastT) / 1000 || .016); lastT = ts; step(dt); draw(dt); }
+function tick(ts) { requestAnimationFrame(tick); const dt = Math.min(.05, (ts - lastT) / 1000 || .016); Plyn.tick(ts - lastT); lastT = ts; step(dt); draw(dt); }
 function step(dt) {
   G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); if (G.me && G.ready) { G.playT = (G.playT || 0) + dt; if (G.phase === 'play' && now() - (G.act || 0) < 20000) { G.st.tm += dt; if (now() - (G.pendT || 0) > 10000) { G.pendT = now(); notePend(); } } meStep(dt); }
   for (const e of G.ents.values()) { if (e.bot && e.local) { if (e.alive) botStep(e, dt); else if (now() > e.respAt && G.phase !== 'end') spawn(e); } else if (!e.local) { interp(e, dt); if (e.rel > 0) e.rel = Math.max(.01, e.rel - dt); } e.walk += Math.hypot(e.vx, e.vz) * dt * 1.35; }
@@ -600,9 +600,9 @@ function wireUi() {
   $('nick').oninput = ev => { cfg.nick = ev.target.value.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16) || tr('player'); saveCfg(); lobbyHello(); };
   $('go').onclick = () => start(srvBest()); $('nick').onkeydown = ev => { if (ev.key === 'Enter') start(srvBest()); }; $('res').onclick = resume; $('quit').onclick = leave; $('fs').onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()?.catch?.(() => { }); } catch { } };
   document.querySelectorAll('#lang button').forEach((b, i) => b.onclick = () => setLang(i)); $('o_lang').onchange = e => setLang(+e.target.value);
-  const setQ = () => { R.scale = [.6, 1, 1][cfg.q]; R.shadows = cfg.q > 0; }; for (const k of ['sens', 'fov', 'vol', 'mus', 'musg', 'q', 'diff']) { const i = $('o_' + k); i.value = cfg[k]; const show = () => { const o = $('v_' + k); if (o) o.textContent = k === 'vol' || k === 'mus' || k === 'musg' ? Math.round(cfg[k] * 100) + ' %' : k === 'fov' ? cfg.fov + '°' : cfg[k].toFixed(2); }; show(); i.oninput = () => { cfg[k] = +i.value; saveCfg(); show(); if (k === 'vol') Snd.setVol(cfg.vol); if (k === 'mus' || k === 'musg') Music.tick(); if (k === 'q') setQ(); }; } setQ();
+  for (const k of ['sens', 'fov', 'vol', 'mus', 'musg', 'q', 'diff']) { const i = $('o_' + k); i.value = cfg[k]; const show = () => { const o = $('v_' + k); if (o) o.textContent = k === 'vol' || k === 'mus' || k === 'musg' ? Math.round(cfg[k] * 100) + ' %' : k === 'fov' ? cfg.fov + '°' : cfg[k].toFixed(2); }; show(); i.oninput = () => { cfg[k] = +i.value; saveCfg(); show(); if (k === 'vol') Snd.setVol(cfg.vol); if (k === 'mus' || k === 'musg') Music.tick(); if (k === 'q') { cfg.qa = false; saveCfg(); setQ(); } }; } setQ();
 }
 function boot() {
-  try { R = new Renderer($('gl')); } catch (e) { $('load').textContent = tr('webgl'); console.error(e); return; }
+  try { R = new Obraz($('gl')); } catch (e) { $('load').textContent = tr('webgl'); console.error(e); return; }
   cfg.diff = clamp(cfg.diff | 0, 0, 2); Mod.init(); wireUi(); wireLobby(); $('load').hidden = true; $('menu').hidden = false; lobby(); menu(); $('load').hidden = true; $('menu').hidden = false; netInit(); cloudInit(); richInit(); staffInit(); wireSocial(); chatUi(); arenaPics(); requestAnimationFrame(tick);
 }

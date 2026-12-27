@@ -251,9 +251,9 @@ class Renderer {
     if (this.world) { gl.deleteVertexArray(this.world.vao); gl.deleteBuffer(this.world.b); }
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-    [[3, 0], [3, 12], [4, 24], [1, 40]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, o); });
+    [[3, 0], [3, 12], [4, 24], [1, 40], [4, 44]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 60, o); });
     gl.bindVertexArray(null);
-    this.world = { vao, b, n: mesh.length / 11, cast: mesh.cast ?? mesh.length / 11 }; this.env = env;
+    this.world = { vao, b, n: mesh.length / 15, cast: mesh.cast ?? mesh.length / 15 }; this.env = env;
     const s = env.sun, l = Math.hypot(...s); env.sunN = s.map(v => v / l);
     const V = M4.look(env.sunN[0] * 80, env.sunN[1] * 80, env.sunN[2] * 80, 0, 0, 0);
     this.shadowVP = M4.mul(M4.ortho(-bound, bound, -bound, bound, 5, 170), V);
@@ -375,7 +375,7 @@ function buildWorldMesh(boxes, tris) { // tris = hotové trojúhelníky (listí,
         for (const d0 of dirs) { const d = [0, 0, 0]; d[a] = d0[1] * n[a]; d[u] = d0[0]; d[v] = d0[2]; let t = 3.5; for (const c of near) { const h = rayBox(o, d, c, t); if (h >= 0 && h < t) t = h; } k += t / 3.5; }
         ao = .22 + .78 * k / dirs.length;
       }
-      g.push([...p, ...n, b.c[0], b.c[1], b.c[2], ao, b.mat]);
+      g.push([...p, ...n, b.c[0], b.c[1], b.c[2], ao, b.mat, lu * i / nu, lu, lv * j / nv, lv]);
     }
     const G = (i, j) => g[i * (nv + 1) + j];
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
@@ -383,7 +383,8 @@ function buildWorldMesh(boxes, tris) { // tris = hotové trojúhelníky (listí,
       if (A[9] + C[9] > B[9] + D[9]) out.push(A, B, C, A, C, D); else out.push(A, B, D, B, C, D);
     }
   } }
-  const f = new Float32Array(out.length * 11); out.forEach((v, i) => f.set(v, i * 11)); f.cast = cast < 0 ? out.length : cast; return f;
+  // poslední 4 čísla vrcholu: vzdálenost od hran kvádru
+  const f = new Float32Array(out.length * 15); out.forEach((v, i) => { f.set(v, i * 15); if (v.length < 15) f.set([9, 18, 9, 18], i * 15 + 11); }); f.cast = cast < 0 ? out.length : cast; return f;
 }
 // paprsek proti kvádru; vrací vzdálenost nebo -1
 function rayBox(o, d, b, max) {

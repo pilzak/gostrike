@@ -71,3 +71,7 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 ## Mise
 
 `hra/mise.js`: 3 denní (500, 1000, 1500 coinů) a 4 týdenní (3000, 5000, 7000, 10 000). Tabulka `MIS` drží odměny, druhy a cíle. Výběr se počítá z data, denní se mění o půlnoci a týdenní v pondělí podle hodin hráče. Postup je v profilu (`pf.mis`).
+
+## Obraz
+
+`hra/obraz.js` rozšiřuje engine: povrchy map (`SH.staticF`), odrazy v podlaze, zastínění koutů, záře a barevné ladění. Mapa si vzhled ladí v `env` (`refl` [lesk, louže, výška podlahy], `grade` [záře, sytost, kontrast, ztmavení krajů], `tint`, `lift`). Kvalita `cfg.q`: 0 rychlá, 1 střední, 2 plná. Pod 42 snímků za vteřinu se sama sníží (`Plyn`), dokud si ji hráč nevybere ručně.
