@@ -1,15 +1,17 @@
 // Vítěz v Holo skinu: vlevo od výsledkové tabulky předvede vlastní animaci a zazní jeho hláška. Stejná hláška zazní i v lobby po nasazení skinu.
 // Póza je funkce času t (s) a vrací: y výška boků, yaw otočení, root salto, lean/roll/twist trup, head [x, y, z], hip/knee/out nohy, hand/pole ruce v soustavě trupu.
 'use strict';
-const HLAS = { fox: 3, knight: 2, zombie: 1, puppet: 0 }; // kolik má skin nahrávek: hlas-<skin>-<číslo>.mp3
+const HLAS = { fox: 3, knight: 2, zombie: 1, puppet: 5 }; // kolik má skin nahrávek: hlas-<skin>-<číslo>.mp3
 const Hlaska = {
   b: {}, cur: null, on: false, last: {}, ask: null,
   load(k, i) { const id = k + '-' + i; return this.b[id] ||= fetch('hlas-' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => Snd.ctx.decodeAudioData(b)).catch(() => { delete this.b[id]; return null; }); },
   async play(k, i, wait = 0) {
     const n = HLAS[k]; this.stop(); if (!n) return; Snd.start(); if (!Snd.ctx) return; i = (i % n + n) % n; const id = this.id = {}, t0 = Snd.ctx.currentTime, b = await this.load(k, i); if (!b || this.id !== id) return;
-    const c = Snd.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g); g.connect(Snd.out); s.start(Math.max(c.currentTime, t0 + wait)); this.cur = s; this.on = true; Music.tick(); s.onended = () => { if (this.cur === s) { this.cur = null; this.on = false; Music.tick(); } };
+    const c = Snd.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g); g.connect(Snd.out); const an = this.an = c.createAnalyser(); an.fftSize = 512; s.connect(an); s.start(Math.max(c.currentTime, t0 + wait)); this.cur = s; this.on = true; Music.tick(); s.onended = () => { if (this.cur === s) { this.cur = null; this.on = false; Music.tick(); } };
   },
   stop() { this.id = null; const s = this.cur; this.cur = null; this.on = false; try { s?.stop(); } catch { } Music.tick(); },
+  // jak hlasitě se zrovna mluví, 0–1: podle toho loutka otevírá čelist
+  lvl() { if (!this.on || !this.an) return 0; const d = this.buf ||= new Float32Array(512); this.an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; return Math.min(1, Math.sqrt(s / 512) * 5); },
   // v lobby se nahrávky střídají, ať nezní pořád stejná
   lobby(k) { this.play(k, this.last[k] = (this.last[k] ?? (Math.random() * 9 | 0)) + 1); }
 };
@@ -47,7 +49,7 @@ const VITEZ = {
     const sit = kf(t, 0, 1, 2.1, 1, 2.9, 0), hoist = kf(t, 2.1, 0, 2.9, 1, 3.35, 1, 3.55, 0), hr = kf(t, .9, 0, 1.2, 1), hl = kf(t, 1.45, 0, 1.75, 1), D = kf(t, 3.7, 0, 4.1, 1, 7.6, 1, 8, 0), b = (t - 3.7) / .52, n = Math.floor(b), u = b - n, sn = n & 1 ? 1 : -1, j = Math.sin(clamp(u * 1.5, 0, 1) * Math.PI) * D, bow = kf(t, 8.1, 0, 8.9, 1, 9.7, 1, 9.95, 0), end = kf(t, 10.1, 0, 10.35, 1), tick = Math.sin(t * 2.1) > .965 ? 1 : 0, sw = Math.sin(t * .9) * end;
     const p = { hip: s => sit * (s < 0 ? 1.85 : 1.5) + hoist * (s * .22 + .1) + (s === sn ? j * .95 : 0) + bow * .06, knee: s => -sit * (s > 0 ? .12 : .5) - hoist * .4 - (s === sn ? j * .8 : 0), out: s => s * (.075 + sit * .3 + (s === sn ? j * .3 : 0)) };
     const y0 = naZem(p); return { ...p, y: lerp(y0 + hoist * .3 + j * .03, -.775, sit), yaw: D * Math.sin(b * .8) * .55, lean: -sit * .55 * (1 - hr * .3) + hoist * .12 - bow * 1.05 + (s0 => s0 * .05)(j), roll: sit * .16 * (1 - hl) - sn * j * .2 + sw * .05, twist: sn * j * .3, head: [-sit * (.75 - hl * .25) + hoist * .3 - bow * .35 + j * .12, end * .1, sit * .3 - sn * D * .22 - hoist * .2 + end * .42 * (1 - tick * .6) + tick * end * .1],
-      hand: s => { const lim = [s * .33, .86, -.3], up = [s * .3, 1.78, -.1], hang = [s * .27, .92, -.03], d1 = [s * .5, 1.62, -.12], d2 = [s * .42, .98, .1], k = s > 0 ? hr : hl, dn = kf(t, 3.2, 1, 3.7, 0), a = clamp(k * dn, 0, 1); let q = lim.map((v, i) => lerp(lerp(v, hang[i], kf(t, 2.6, 0, 3.4, 1)), up[i], a)); const da = s === sn ? 1 - Math.cos(clamp(u * 1.6, 0, 1) * Math.PI) * 1 : 1 + Math.cos(clamp(u * 1.6, 0, 1) * Math.PI); q = q.map((v, i) => lerp(v, lerp(d2[i], d1[i], da / 2), D)); const bw = s > 0 ? [.08, 1.12, -.22] : [-.5, 1.3, .1]; q = q.map((v, i) => lerp(v, bw[i], bow)); if (s < 0 && tick) q = [q[0] - .04, q[1] + .1 * end, q[2] - .04]; return q; }, pole: s => [s, -.15, .35], strings: 1, talk: end };
+      hand: s => { const lim = [s * .33, .86, -.3], up = [s * .3, 1.78, -.1], hang = [s * .27, .92, -.03], d1 = [s * .5, 1.62, -.12], d2 = [s * .42, .98, .1], k = s > 0 ? hr : hl, dn = kf(t, 3.2, 1, 3.7, 0), a = clamp(k * dn, 0, 1); let q = lim.map((v, i) => lerp(lerp(v, hang[i], kf(t, 2.6, 0, 3.4, 1)), up[i], a)); const da = s === sn ? 1 - Math.cos(clamp(u * 1.6, 0, 1) * Math.PI) * 1 : 1 + Math.cos(clamp(u * 1.6, 0, 1) * Math.PI); q = q.map((v, i) => lerp(v, lerp(d2[i], d1[i], da / 2), D)); const bw = s > 0 ? [.08, 1.12, -.22] : [-.5, 1.3, .1]; q = q.map((v, i) => lerp(v, bw[i], bow)); if (s < 0 && tick) q = [q[0] - .04, q[1] + .1 * end, q[2] - .04]; return q; }, pole: s => [s, -.15, .35], strings: 1 };
   } }
 };
 const mixA = (a, b, t) => a + (b - a) * t;

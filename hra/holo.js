@@ -47,7 +47,7 @@ function puppetGait(e, t, ph, run, still) {
 function puppetPose(s, q, sk, H0, U, t, e) {
   const dt = q.dt || 0, a = t + q.ph * 3, R0 = n => { const x = Math.sin(n * 127.1 + q.ph * 31.7) * 43758.5; return (x - Math.floor(x)) * 2 - 1; }, i = Math.floor(a / 1.7), f = clamp((a / 1.7 - i) * 9, 0, 1), k = f * f * (3 - 2 * f), over = Math.sin(clamp((a / 1.7 - i) * 3.4, 0, 1) * Math.PI * 3) * .035 * (1 - clamp((a / 1.7 - i) * 3.4, 0, 1));
   const m = n => lerp(R0(i * 3 + n), R0(i * 3 + 3 + n), k) * (e.poz ? .35 : 1), aim = e.w >= 0 ? .55 : 1; q.hr = lerp(q.hr ?? 0, -q.a * .35, 1 - Math.exp(-dt * 5)); const H = sk[2] = rotX(H0, 0, [m(0) * .07 * aim + over, m(1) * .16 * aim, m(2) * .17 * aim + over * 2 + q.hr]);
-  const talk = Math.max(0, Math.sin(a * .9)) ** 14 + (e.poz?.talk ? Math.max(0, Math.sin(t * 1.7)) : 0), rat = (.35 * q.sp + talk + (e.flash > 0 ? e.flash : 0)) * Math.abs(Math.sin(t * 27 + q.ph)), J = clamp(.1 + rat * .26 + Math.abs(q.b) * .35, .05, .5); sk[17] = rotX(M4.mul(H, restB(s, 17, 2)), 0, [-J, 0, .06 + Math.sin(t * 2.3) * .015]);
+  const mluv = e.poz || e.own && G.mode === 'menu' ? Hlaska.lvl() : 0; q.jaw = lerp(q.jaw || 0, mluv, 1 - Math.exp(-dt * 26)); const talk = Hlaska.on && (e.poz || e.own) ? 0 : Math.max(0, Math.sin(a * .9)) ** 14, rat = (.35 * q.sp + talk + (e.flash > 0 ? e.flash : 0)) * Math.abs(Math.sin(t * 27 + q.ph)), J = clamp(.1 + rat * .26 + q.jaw * .42 + Math.abs(q.b) * .35, .05, .5); sk[17] = rotX(M4.mul(H, restB(s, 17, 2)), 0, [-J, 0, .06 + Math.sin(t * 2.3) * .015]);
   const tr = Math.sin(t * 38 + q.ph) * (.018 + .03 * q.sp) + q.b * .5; sk[18] = rotX(M4.mul(H, restB(s, 18, 2)), 0, [tr + q.sp * .12, 0, -q.a * .4]); sk[19] = rotX(M4.mul(sk[18], restB(s, 19, 18)), 0, [tr * 1.7 + q.sp * .2, 0, -q.a * .7 + Math.sin(t * 31) * .03]);
   for (const d of [-1, 1]) { const n = d < 0 ? 20 : 21, B0 = M4.mul(U, restB(s, n, 1)), g = Math.sin(t * (1.9 + q.sp * 6) + q.ph + d) * (.06 + q.sp * .26); sk[n] = rotX(B0, 0, [-q.sp * .3 + g + q.b, 0, d * (.05 + .1 * q.sp) + q.a * .5]); }
   // cizí loutka jde slyšet, jen když je blízko
@@ -128,7 +128,7 @@ function holoGrantBtn(p, btn, k) {
 }
 // model se stáhne hned, jak ho má někdo na sobě
 function holoWarm() { for (const k of Object.values(HoloNet.on)) if (HOLO[k]) Skin.get(HOLO[k].k); }
-Skin.fresh = () => { $('tholo')._s = 0; holoUi(); if (G.mode === 'menu') lobbyDraw(0); };
+Skin.fresh = k => { if (G.mode !== 'menu') return; for (const c of document.querySelectorAll('#tholo canvas')) if (c.dataset.k === k) holoPic(c, k); lobbyDraw(0); }; // překreslí se jen obrázek právě staženého modelu
 // coiny se strhnou, až když server nákup potvrdí, a jen jednou (holo.1 nebo holo.2 v profilu = zaplaceno)
 function holoPaid() { for (const k of HoloNet.sold || []) if (HOLO_SALE[k]) holoPaid1(k, HOLO_SALE[k]); }
 function holoPaid1(k, o) { if (pf.own[o]) return; if (!rich) pf.coins = Math.max(0, pf.coins - HOLO_PRICE); pf.own[o] = 1; savePf(); wallet(); note(tr('h.paid', tr('h.' + k))); Snd.play('kill', .8); }

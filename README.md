@@ -98,4 +98,4 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 
 - Když skončí první hráč v Holo skinu, vlevo od tabulky běží jeho animace a všem na serveru zazní hláška. Vše je v `hra/vitez.js`: `VITEZ.<skin>.f(t)` vrací pózu v čase `t` sekund, `kf(t, čas, hodnota, čas, hodnota…)` je plynulý přechod.
 - Hlášky jsou `hra/hlas-<skin>-<číslo>.mp3`, jejich počet je v `HLAS`. Po výhře se střídají podle kola, takže všichni slyší stejnou. V lobby zazní jen tomu, kdo si skin nasadí.
-- Loutka zatím nahrávku nemá: přidat `hlas-puppet-0.mp3` a v `HLAS` změnit 0 na 1.
+- Loutka u hlášky otevírá čelist podle hlasitosti nahrávky (`Hlaska.lvl`).
