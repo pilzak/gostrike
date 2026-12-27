@@ -49,6 +49,7 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 - Modely jsou v `tools/fox.js` a `tools/zombie.js`. Po úpravě spusť `node tools/fox.js` nebo `node tools/zombie.js`, vznikne `hra/holo-*.bin`. Hra je stáhne, až když skin někdo má na sobě.
 - **Kitsune** (`fox`) je jediný kus. Dostane ho automaticky ten, kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`. Žádné ID není v kódu.
 - **Revenant** (`zombie`) se kupuje za 140 000 coinů (`HOLO_PRICE` v `hra/gear.js`). Koupený nejde odebrat. Majitel nebo admin ho může dát zdarma adminovi; takový zmizí, když přestane být admin. Coiny jsou v profilu hráče, server je neověřuje.
+- **Rozbitá loutka** (`puppet`) se kupuje stejně jako Revenant. Model je v `tools/puppet.js`, chůze na chůdách v `puppetGait` a cukání hlavy, čelist, drát a řetízky v `puppetPose` (`hra/holo.js`). Co je na prodej, určuje `holoSale` v `holo.go` a `HOLO_SALE` v `hra/gear.js`.
 - Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).
 
 ## Žebříček
@@ -92,3 +93,9 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 - Číslo serveru určuje mapu a režim: druh = mapa × 3 + režim (0 každý sám, 1 týmy, 2 Arms Race), viz `srvOf` a `PERM_KIND` v `hra/game.js`.
 - Arms Race je v `hra/zavod.js`, pořadí zbraní v `LADDER`. Úroveň je přímo počet vyřazení `e.k`. Vyřazení nablízko srazí soupeře o úroveň, poslední stupeň se počítá jen nablízko.
 - Výhra ukončí kolo dřív: hostitel posune začátek kola `G.ro` tak, aby hodiny ukázaly konec. Do statistik ani žebříčku se tenhle režim nepočítá (`G.st.ar`), coiny, úrovně a mise ano.
+
+## Vítěz v Holo skinu
+
+- Když skončí první hráč v Holo skinu, vlevo od tabulky běží jeho animace a všem na serveru zazní hláška. Vše je v `hra/vitez.js`: `VITEZ.<skin>.f(t)` vrací pózu v čase `t` sekund, `kf(t, čas, hodnota, čas, hodnota…)` je plynulý přechod.
+- Hlášky jsou `hra/hlas-<skin>-<číslo>.mp3`, jejich počet je v `HLAS`. Po výhře se střídají podle kola, takže všichni slyší stejnou. V lobby zazní jen tomu, kdo si skin nasadí.
+- Loutka zatím nahrávku nemá: přidat `hlas-puppet-0.mp3` a v `HLAS` změnit 0 na 1.

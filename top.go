@@ -212,13 +212,18 @@ func (h *hub) topMove(c *conn) {
 		return
 	}
 	delete(h.topWait, c.guest)
-	if r := h.holo[c.guest]; r != nil && r.Buy[holoZombie] { // koupený skin jde s ním
-		h.holoGive(c.by, holoZombie)
-		h.holo[c.by].setBuy(holoZombie)
-		delete(r.Own, holoZombie)
-		delete(r.Buy, holoZombie)
-		if r.On == holoZombie {
-			r.On, h.holo[c.by].On = "", holoZombie
+	if r := h.holo[c.guest]; r != nil { // koupené skiny jdou s ním
+		for k := range holoSale {
+			if !r.Buy[k] {
+				continue
+			}
+			h.holoGive(c.by, k)
+			h.holo[c.by].setBuy(k)
+			delete(r.Own, k)
+			delete(r.Buy, k)
+			if r.On == k {
+				r.On, h.holo[c.by].On = "", k
+			}
 		}
 	}
 	if g := h.top[c.guest]; g != nil {

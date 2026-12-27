@@ -248,7 +248,7 @@ func TestHoloBuy(t *testing.T) {
 		}
 	}
 	h.handleHolo(c, "buy", holoZombie, "")
-	if m := last(c, "holo"); m == nil || m["buy"] != true || m["own"] != nil {
+	if m := last(c, "holo"); m == nil || fmt.Sprint(m["sold"]) != "[zombie]" || m["own"] != nil {
 		t.Error("po nákupu", m)
 	}
 	h.handleHolo(c, "equip", holoZombie, "")
@@ -273,5 +273,37 @@ func TestHoloBuy(t *testing.T) {
 	h.holoTidy()
 	if on(h, 3) != holoZombie || h.holoOwns(c.by, holoZombie) {
 		t.Error("účet si koupený skin nevzal")
+	}
+}
+
+// loutka i zombie se dají koupit, založení účtu je přenese a koupené admin nevezme
+func TestBuyHolo(t *testing.T) {
+	h := thub()
+	h.staff[tid(9)] = staffRec{R: "owner"}
+	o, c := h.tconn(9), h.tconn(1)
+	for _, k := range []string{holoPuppet, holoZombie} {
+		say(h, c, `{"t":"holo","a":"buy","k":"`+k+`"}`)
+	}
+	say(h, c, `{"t":"holo","a":"buy","k":"fox"}`)
+	say(h, c, `{"t":"holo","a":"equip","k":"puppet"}`)
+	if on(h, 1) != holoPuppet || h.holoOwns(tid(1), holoFox) || !strings.Contains(string(h.holoMsg(c)), `"sold":["puppet","zombie"]`) {
+		t.Fatalf("nákup: %s", h.holoMsg(c))
+	}
+	h.staff[tid(1)] = staffRec{R: "admin"}
+	say(h, o, `{"t":"holo","a":"revoke","k":"puppet","id":"`+tid(1)+`"}`)
+	delete(h.staff, tid(1))
+	h.holoTidy()
+	if !h.holoOwns(tid(1), holoPuppet) {
+		t.Error("koupená loutka zmizela")
+	}
+	c.guest, c.by = c.by, tid(2)
+	h.topMove(c)
+	if on(h, 2) != holoPuppet || !h.holoOwns(tid(2), holoZombie) || h.holoOwns(tid(1), holoPuppet) {
+		t.Error("po založení účtu skiny nepřešly")
+	}
+	h.staff[tid(3)] = staffRec{R: "admin"}
+	say(h, o, `{"t":"holo","a":"grant","k":"puppet","id":"`+tid(3)+`"}`)
+	if !h.holoOwns(tid(3), holoPuppet) {
+		t.Error("majitel nedal loutku adminovi")
 	}
 }

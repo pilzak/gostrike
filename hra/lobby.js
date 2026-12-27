@@ -61,7 +61,7 @@ const curLook = () => { const a = pf.look.slice(), p = L.prev; if (p && GS.inclu
 const curW = () => { const p = L.prev; if (p && WS.includes(p.s)) return ARMS[p.s][p.i].w; const i = WS.indexOf(L.slot); if (L.tab === 'gear') return -1; return pf.lo[L.tab === 'arms' && i >= 0 ? i : 0]; };
 function lobbyHello() { Net.lobby?.presence({ srv: G.mode === 'play' ? G.srv : -1, n: cfg.nick, l: pf.look, w: pf.lo[0], k: pf.sk[pf.lo[0]] || 0, ...socPresence() }).catch(() => { }); }
 function lobbyDraw(dt) {
-  Mod.tick(); const f = !isShop() && myHolo() === 'knight' ? [1.04, 3.75, 0] : FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
+  Mod.tick(); const f = !isShop() && HOLO[myHolo()]?.tall ? [1.04, 3.75, 0] : FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
   if (!L.drag) { L.rot += L.vr * dt; L.vr *= Math.exp(-dt * 3); } const m = L.me ||= mkEnt('lob', { ground: true, alive: true, own: true }); Object.assign(m, { look: curLook(), w: curW(), x: 0, y: PED, z: 0, yaw: Math.PI - .22 + L.rot - c[2], pitch: Math.sin(G.t * 1.3) * .025, walk: 0 });
   const W = $('gl').clientWidth, pw = $('panel').offsetWidth + $('nav').offsetWidth; L.off = lerp(L.off, W > 640 ? Math.min(.64, (pw + 16) / W) : 0, 1 - Math.exp(-dt * 5)); const off = L.off;
   G.cam = { m: M4.trs(0, PED + c[0] + .08, c[1], 1, 1, 1, -.045, 0, 0), fov: .72, off };

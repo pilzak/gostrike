@@ -5,7 +5,8 @@
 const HOLO = {
   fox: { k: 'fox', sh: .172, leg: .085, bits: [0xd9c3a0, 0xc85a16, 0x5b3622] },
   zombie: { k: 'zombie', sh: .205, leg: .1, bits: [0x5c6852, 0x3d4741, 0xff3a22] },
-  knight: { k: 'knight', sh: .21, leg: .102, bits: [0x1b1d27, 0x5a1cc0, 0xff2414] }
+  knight: { k: 'knight', sh: .21, leg: .102, bits: [0x1b1d27, 0x5a1cc0, 0xff2414], tall: 1 },
+  puppet: { k: 'puppet', sh: .178, leg: .1, bits: [0xd8c8a8, 0x8a5f42, 0x7a2230], tall: 1, gait: (...a) => puppetGait(...a) }
 };
 const HoloNet = window.HoloNet ||= { on: {}, own: null, cb: null, send: null };
 const holoOwn = (pid, k) => !!HoloNet.own?.[pid]?.includes(k), myHolo = () => HOLO[HoloNet.on[myPid()]] ? HoloNet.on[myPid()] : null;
@@ -28,8 +29,29 @@ function holoExtra(ho, sk, M, U, H, e, t) {
     for (const d of [-1, 1]) { const f = Math.max(0, Math.sin(t * .83 + d * 1.7 + q.ph)) ** 40 * Math.sin(t * 34) * .2, back = q.sp * .2 + Math.abs(q.b) * .25 + Math.sin(t * 1.7 + d) * .025; sk[d < 0 ? 20 : 21] = rotX(M4.mul(H, restB(s, d < 0 ? 20 : 21, 2)), 0, [back, 0, -d * f - q.a * .1]); }
     for (let i = 0; i < 3; i++) { const a = t * .9 + i * 2.094 + q.ph, r = .47 + .04 * Math.sin(t * 1.3 + i), x = Math.cos(a) * r, z = Math.sin(a) * r, y = 1.12 + .13 * Math.sin(t * 1.1 + i * 2.1), P = M4.point(M, x, y, z); foxfire(P, t + i * 3.7); } // liščí ohně
   } else if (ho.k === 'knight') { cloakPose(s, q, sk, M, U, t, e); if (!e.th) redSmoke(e, H, q, t); }
-  else for (let i = 0; i < 4; i++) { const L = i & 1, d = i & 1 ? 1 : -1, j = i >> 1, p = j ? 13 + (i - 2) : 1; // šosy kabátu
-    const X = M4.mul(sk[p], restB(s, 13 + i, p)), sw = Math.sin(t * (1.5 + q.sp * 7) + q.ph + d + j) * (.03 + q.sp * .05); sk[13 + i] = rotX(X, 0, [-(q.sp * (j ? .22 : .42) - q.b * (j ? .3 : .55)) + sw, 0, q.a * .25 + d * sw * .4]); }
+  else { if (ho.k === 'puppet') puppetPose(s, q, sk, H, U, t, e); for (let i = 0; i < 4; i++) { const L = i & 1, d = i & 1 ? 1 : -1, j = i >> 1, p = j ? 13 + (i - 2) : 1; // šosy kabátu
+    const X = M4.mul(sk[p], restB(s, 13 + i, p)), sw = Math.sin(t * (1.5 + q.sp * 7) + q.ph + d + j) * (.03 + q.sp * .05); sk[13 + i] = rotX(X, 0, [-(q.sp * (j ? .22 : .42) - q.b * (j ? .3 : .55)) + sw, 0, q.a * .25 + d * sw * .4]); } }
+}
+// ---- loutka na chůdách ----
+// Kulhavý krok: jeden krok je delší a váhavý, druhý kratší a dopadne tvrdě. Trup visí nad nohou, která stojí, a výška se
+// počítá z obou chůd, takže níž z nich stojí hrotem přesně na zemi a nikdy se do ní nezaboří.
+function puppetGait(e, t, ph, run, still) {
+  const p0 = (e.id === 'me' || e.own ? 0 : String(e.id).length * 1.7), w = ph + .34 * Math.sin(ph) * run, sn = Math.sin(w), cs = Math.cos(w), up = s => Math.max(0, cs * s) ** .8, idle = Math.sin(t * .8 + p0) * .5 + Math.sin(t * .37 + p0 * 2) * .5;
+  if (!e.ground) return { y: 0, hip: s => s * .3 + .16, knee: s => s > 0 ? -.55 : -.22, out: s => s * .09, lean: .05, roll: 0 };
+  const hip = s => still ? s * .035 : sn * s * (s > 0 ? .4 : .5) * run + up(s) * .2 * run, knee = s => still ? (s > 0 ? -.05 : 0) : -(.03 + up(s) * .72 * run), out = s => s * (still ? .075 : .03 + up(s) * .15 * run);
+  let y = 0; for (const s of [-1, 1]) y = Math.max(y, (.43 * Math.cos(hip(s)) + .49 * Math.cos(hip(s) + knee(s))) * Math.cos(out(s)));
+  const u = ((w - HP) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), hit = Math.exp(-u * 3.2) * run; // tvrdý dopad pravé chůdy
+  return { y: y - .92, hip, knee, out, lean: -.05 * run - hit * .14 + (still ? .02 * Math.sin(t * .9 + p0) : 0), roll: still ? idle * .035 : cs * .085 * run, hit };
+}
+// Hlava se zasekne, chvíli zůstane nakřivo a pak se s cuknutím srovná; čelist klape, drát se chvěje, řetízky se houpou.
+function puppetPose(s, q, sk, H0, U, t, e) {
+  const dt = q.dt || 0, a = t + q.ph * 3, R0 = n => { const x = Math.sin(n * 127.1 + q.ph * 31.7) * 43758.5; return (x - Math.floor(x)) * 2 - 1; }, i = Math.floor(a / 1.7), f = clamp((a / 1.7 - i) * 9, 0, 1), k = f * f * (3 - 2 * f), over = Math.sin(clamp((a / 1.7 - i) * 3.4, 0, 1) * Math.PI * 3) * .035 * (1 - clamp((a / 1.7 - i) * 3.4, 0, 1));
+  const m = n => lerp(R0(i * 3 + n), R0(i * 3 + 3 + n), k) * (e.poz ? .35 : 1), aim = e.w >= 0 ? .55 : 1; q.hr = lerp(q.hr ?? 0, -q.a * .35, 1 - Math.exp(-dt * 5)); const H = sk[2] = rotX(H0, 0, [m(0) * .07 * aim + over, m(1) * .16 * aim, m(2) * .17 * aim + over * 2 + q.hr]);
+  const talk = Math.max(0, Math.sin(a * .9)) ** 14 + (e.poz?.talk ? Math.max(0, Math.sin(t * 1.7)) : 0), rat = (.35 * q.sp + talk + (e.flash > 0 ? e.flash : 0)) * Math.abs(Math.sin(t * 27 + q.ph)), J = clamp(.1 + rat * .26 + Math.abs(q.b) * .35, .05, .5); sk[17] = rotX(M4.mul(H, restB(s, 17, 2)), 0, [-J, 0, .06 + Math.sin(t * 2.3) * .015]);
+  const tr = Math.sin(t * 38 + q.ph) * (.018 + .03 * q.sp) + q.b * .5; sk[18] = rotX(M4.mul(H, restB(s, 18, 2)), 0, [tr + q.sp * .12, 0, -q.a * .4]); sk[19] = rotX(M4.mul(sk[18], restB(s, 19, 18)), 0, [tr * 1.7 + q.sp * .2, 0, -q.a * .7 + Math.sin(t * 31) * .03]);
+  for (const d of [-1, 1]) { const n = d < 0 ? 20 : 21, B0 = M4.mul(U, restB(s, n, 1)), g = Math.sin(t * (1.9 + q.sp * 6) + q.ph + d) * (.06 + q.sp * .26); sk[n] = rotX(B0, 0, [-q.sp * .3 + g + q.b, 0, d * (.05 + .1 * q.sp) + q.a * .5]); }
+  // cizí loutka jde slyšet, jen když je blízko
+  if (G.mode === 'play' && e !== G.me && e.ground && e.alive && q.sp > .3 && dt > 0) { const st = Math.floor(e.walk / Math.PI + .5); if (q.stp !== undefined && st !== q.stp && G.cam?.m && Math.hypot(e.x - G.cam.m[12], e.z - G.cam.m[14]) < 14) sound(st & 1 ? 'clack' : 'clack2', e.x, e.y, e.z, false, .4); q.stp = st; }
 }
 // plášť rytíře: tři řetězy po čtyřech kostech; spodní řady dobíhají za horními a nohy ho vzadu odhrnou
 function cloakPose(s, q, sk, M, U, t, e) {
@@ -70,7 +92,7 @@ function holoArm(sk, U, S, T, pole, zh, s) {
   sk[7 + i] = swingTo(B0, axY(B0), v3.nrm(v3.sub(E, S)), S); holoFore(sk, sk[7 + i], E, W, zh, s);
 }
 function holoDraw(e, sk) {
-  const ho = holoReady(e), cm = G.cam?.m, d = G.mode === 'play' && cm ? Math.hypot(e.x - cm[12], e.y + 1 - cm[13], e.z - cm[14]) : 0, t = G.t; Skin.draw(ho.k, sk, { team: teamCol(e), lod: d > 9 || !(cfg.q > 0) ? 1 : 0, em: now() < e.prot ? .22 + .15 * Math.sin(t * 14) : 0, pulse: .75 + .4 * Math.sin(t * 2.6) * Math.sin(t * 1.1 + 1) + (e.flash > 0 ? .3 : 0) });
+  const ho = holoReady(e), cm = G.cam?.m, d = G.mode === 'play' && cm ? Math.hypot(e.x - cm[12], e.y + 1 - cm[13], e.z - cm[14]) : 0, t = G.t; Skin.draw(ho.k, sk, { team: teamCol(e), lod: d > 9 || !(cfg.q > 0) ? 1 : 0, em: now() < e.prot ? .22 + .15 * Math.sin(t * 14) : 0, pulse: e.poz?.pulse ?? (.75 + .4 * Math.sin(t * 2.6) * Math.sin(t * 1.1 + 1) + (e.flash > 0 ? .3 : 0)) });
 }
 // ruce v pohledu z očí: paže se natáhne za loket mimo obraz
 function holoView(e) { const ho = holoReady(e), K = Skin.get(ho.k); return { arm(E, W, zh, s) { const sk = [], i = s < 0 ? 0 : 1, d = v3.nrm(v3.sub(W, E)), z = boneM(E, W, zh, 1), S = E.map((v, j) => v - d[j] * UPL); sk[0] = M4.trs(0, -50, 0); holoFore(sk, z, E, W, zh, s); sk[7 + i] = new Float32Array(sk[9 + i]); sk[7 + i].set(S, 12); Skin.draw(ho.k, sk, { team: teamCol(e), arm: s, pulse: .75 + .35 * Math.sin(G.t * 2.6) }); } }; }
@@ -80,33 +102,34 @@ const holoAsk = (a, k, id) => HoloNet.send?.({ a, k, id });
 
 function holoPic(cv, k) {
   const px = 240; cv.width = cv.height = px; const e = mkEnt('hp', { ground: true, own: true, w: -1, yaw: Math.PI - .5, prot: 0, holo: HOLO[k] }); if (!Skin.get(HOLO[k].k)) return;
-  R.thumb(px, { m: M4.trs(0, k === 'knight' ? 1.12 : 1, k === 'knight' ? 3.2 : 2.75, 1, 1, 1, -.02, 0, 0), fov: .72 }, hex(0x222a36), () => drawChar(e, 1.2)); cv.getContext('2d').drawImage(R.cv, 0, 0);
+  R.thumb(px, { m: M4.trs(0, HOLO[k].tall ? 1.12 : 1, HOLO[k].tall ? 3.2 : 2.75, 1, 1, 1, -.02, 0, 0), fov: .72 }, hex(0x222a36), () => drawChar(e, 1.2)); cv.getContext('2d').drawImage(R.cv, 0, 0);
 }
 function holoUi() {
   const role = Soc.staff.size ? myRole() : null, staff = role && HoloNet.own, T = document.querySelector('#tabs [data-t=holo]'); T.hidden = !window.TopNet; if (T.hidden && L.tab === 'holo') return setTab('play'); if (G.mode !== 'menu' || L.tab !== 'holo') return;
-  const B = $('tholo'), me = myPid(), on = HoloNet.on[me], n = HoloNet.rank | 0, sig = JSON.stringify([LANG, role, on, staff ? HoloNet.own[me] : 0, n, HoloNet.buy, rich || pf.coins]); if (B._s === sig) return; B._s = sig; B.textContent = ''; const h = el('div', 'shead'); h.append(el('h2', '', 'Holo')); if (staff) h.append(badge(role)); B.append(h);
+  const B = $('tholo'), me = myPid(), on = HoloNet.on[me], n = HoloNet.rank | 0, sig = JSON.stringify([LANG, role, on, staff ? HoloNet.own[me] : 0, n, HoloNet.sold, rich || pf.coins]); if (B._s === sig) return; B._s = sig; B.textContent = ''; const h = el('div', 'shead'); h.append(el('h2', '', 'Holo')); if (staff) h.append(badge(role)); B.append(h);
   const card = (k, fill) => {
     const C = el('div', 'hcard' + (on === k ? ' on' : '')), c = el('canvas'), t = el('div'); c.dataset.k = k; t.append(el('h3', '', tr('h.' + k)), el('p', 'mute', tr('h.' + k + '.d')));
-    const btn = (key, f, cl) => { const b = el('button', 'act ' + (cl || ''), tr(key)); b.type = 'button'; b.onclick = () => { Snd.start(); Snd.play('sw', .6); f(); }; t.append(b); }, wear = () => on === k ? btn('h.off', () => holoAsk('equip', '')) : btn('h.on', () => holoAsk('equip', k), 'gold');
+    const btn = (key, f, cl) => { const b = el('button', 'act ' + (cl || ''), tr(key)); b.type = 'button'; b.onclick = () => { Snd.start(); Snd.play('sw', .6); f(); }; t.append(b); }, wear = () => on === k ? btn('h.off', () => holoAsk('equip', '')) : btn('h.on', () => { Hlaska.ask = k; holoAsk('equip', k); }, 'gold');
     fill(t, btn, wear); C.append(c, t); B.append(C); holoPic(c, k);
   };
   card('knight', (t, btn, wear) => { t.append(el('p', 'hno', n ? tr('h.rank', n) : tr('h.norank'))); if (n) wear(); else btn('tab.top', () => setTab('top')); });
   B.append(el('p', 'mute', tr('h.info')));
   if (staff) card('fox', (t, btn, wear) => { if (holoOwn(me, 'fox')) wear(); else t.append(el('p', 'hno', tr('h.only'))); });
-  card('zombie', (t, btn, wear) => {
-    if (HoloNet.buy || holoOwn(me, 'zombie')) return wear(); if (role === 'owner') return btn('h.take', () => holoAsk('grant', 'zombie', me), 'gold');
-    const miss = rich ? 0 : HOLO_PRICE - pf.coins, b = el('button', 'act gold', miss > 0 ? tr('missing', tr('h.zombie'), miss.toLocaleString(loc())) : tr('buy', tr('h.zombie'), HOLO_PRICE.toLocaleString(loc()))); b.type = 'button'; b.id = 'hbuy'; b.disabled = miss > 0 || !HoloNet.send;
-    b.onclick = () => { b.disabled = true; Snd.start(); holoAsk('buy', 'zombie'); }; t.append(b);
+  for (const k of ['puppet', 'zombie']) card(k, (t, btn, wear) => {
+    if (HoloNet.sold?.includes(k) || holoOwn(me, k)) return wear(); if (role === 'owner') return btn('h.take', () => holoAsk('grant', k, me), 'gold');
+    const miss = rich ? 0 : HOLO_PRICE - pf.coins, b = el('button', 'act gold', miss > 0 ? tr('missing', tr('h.' + k), miss.toLocaleString(loc())) : tr('buy', tr('h.' + k), HOLO_PRICE.toLocaleString(loc()))); b.type = 'button'; b.dataset.buy = k; b.disabled = miss > 0 || !HoloNet.send;
+    b.onclick = () => { b.disabled = true; Snd.start(); holoAsk('buy', k); }; t.append(b);
   });
   lobbyDraw(0);
 }
 // tlačítko v detailu hráče
-function holoGrantBtn(p, btn) {
-  const r = myRole(), t = roleOf(p.pid); if (!r || !t || t === 'owner' || !HoloNet.own || p.pid === myPid()) return null; const has = holoOwn(p.pid, 'zombie'); return btn(has ? 'h.rem' : 'h.give', () => holoAsk(has ? 'revoke' : 'grant', 'zombie', p.pid), has ? 'red' : '');
+function holoGrantBtn(p, btn, k) {
+  const r = myRole(), t = roleOf(p.pid); if (!r || !t || t === 'owner' || !HoloNet.own || p.pid === myPid()) return null; const has = holoOwn(p.pid, k); return btn(has ? 'h.rem.' + k : 'h.give.' + k, () => holoAsk(has ? 'revoke' : 'grant', k, p.pid), has ? 'red' : '');
 }
 // model se stáhne hned, jak ho má někdo na sobě
 function holoWarm() { for (const k of Object.values(HoloNet.on)) if (HOLO[k]) Skin.get(HOLO[k].k); }
 Skin.fresh = () => { $('tholo')._s = 0; holoUi(); if (G.mode === 'menu') lobbyDraw(0); };
-// coiny se strhnou, až když server nákup potvrdí, a jen jednou (holo.1 v profilu = zaplaceno)
-function holoPaid() { if (!HoloNet.buy || pf.own['holo.1']) return; if (!rich) pf.coins = Math.max(0, pf.coins - HOLO_PRICE); pf.own['holo.1'] = 1; savePf(); wallet(); note(tr('h.paid')); Snd.play('kill', .8); }
-const holoMsg = no => { if (no) { note(tr('h.no.' + no)); $('tholo')._s = 0; holoUi(); return; } holoPaid(); const r = HoloNet.rank, was = holoMsg.r; if (r !== undefined) { holoMsg.r = r; if (was !== undefined && !was !== !r) note(tr(r ? 'h.gain' : 'h.lost', r)); } holoWarm(); holoUi(); peopleUi(); if (G.mode === 'menu' && isShop()) $('hwarn').hidden = !myHolo(); };
+// coiny se strhnou, až když server nákup potvrdí, a jen jednou (holo.1 nebo holo.2 v profilu = zaplaceno)
+function holoPaid() { for (const k of HoloNet.sold || []) if (HOLO_SALE[k]) holoPaid1(k, HOLO_SALE[k]); }
+function holoPaid1(k, o) { if (pf.own[o]) return; if (!rich) pf.coins = Math.max(0, pf.coins - HOLO_PRICE); pf.own[o] = 1; savePf(); wallet(); note(tr('h.paid', tr('h.' + k))); Snd.play('kill', .8); }
+const holoMsg = no => { if (no) { note(tr('h.no.' + no)); $('tholo')._s = 0; holoUi(); return; } holoPaid(); if (Hlaska.ask && myHolo() === Hlaska.ask) { if (G.mode === 'menu') Hlaska.lobby(Hlaska.ask); Hlaska.ask = null; } const r = HoloNet.rank, was = holoMsg.r; if (r !== undefined) { holoMsg.r = r; if (was !== undefined && !was !== !r) note(tr(r ? 'h.gain' : 'h.lost', r)); } holoWarm(); holoUi(); peopleUi(); if (G.mode === 'menu' && isShop()) $('hwarn').hidden = !myHolo(); };

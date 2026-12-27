@@ -501,7 +501,7 @@ function meStep(dt) {
   const act = inGame() && !G.chatting && G.phase !== 'end', k = c => act && keys[c] ? 1 : 0, f = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'), s = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), l = Math.hypot(f, s) || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), wx = (-sn * f + cs * s) / l * (e.zoom ? .6 : 1), wz = (-cs * f - sn * s) / l * (e.zoom ? .6 : 1);
   e.sprint = !!(k('ShiftLeft') && f > 0 && !keys.fire && !e.zoom && !(e.rel > 0) && !e.pend); V.run = lerp(V.run || 0, e.sprint && Math.hypot(e.vx, e.vz) > 5 ? 1 : 0, 1 - Math.exp(-dt * 7));
   const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) { const g = e.ground; moveBody(e, dt / n, wx, wz, !!k('Space')); if (g && e.jumped && e.vy > 7 && e.vy < 8.5) Snd.play('jump', .8); if (!g && e.ground && e.land > 7) { G.landDip = Math.min(1, e.land / 18); Snd.play('step', 1.4); } if (e.ground) e.land = 0; }
-  const sp = Math.hypot(e.vx, e.vz); if (e.ground) { V.bob += sp * dt * .98; e.st = (e.st || 0) + sp * dt; if (e.st > 2.7) { e.st = 0; Snd.play('step', .6); } }
+  const sp = Math.hypot(e.vx, e.vz); if (e.ground) { V.bob += sp * dt * .98; e.st = (e.st || 0) + sp * dt; if (e.st > 2.7) { e.st = 0; if (myHolo() === 'puppet') Snd.play((V.clk = !V.clk) ? 'clack' : 'clack2', .5); else Snd.play('step', .6); } }
   e.stepY = (e.stepY || 0) * Math.exp(-dt * 16); G.landDip = (G.landDip || 0) * Math.exp(-dt * 9); if (now() - (V.ht || -1e9) > (RELIC[V.hw] ? HOLSTER : 0)) V.sw = Math.min(1, V.sw + dt * (RELIC[e.w] ? 2 : 3.8)); stepWeapon(e, dt); V.sx *= Math.exp(-dt * 7.5); V.sy *= Math.exp(-dt * 7.5); e.cool -= dt; touchItems(e);
   const W = WPN[e.w]; if (act && e.cool <= 0 && keys.heavy && W.arc) { V.insp = 0; fire(e, e.w, true); } keys.heavy = false;
   if (act && e.cool <= 0 && (keys.fire || keys.click) && !(e.rel > 0)) { V.insp = 0; if (e.ammo[e.w] > 0) { fire(e, e.w); e.pitch = Math.min(1.54, e.pitch + (W.kick || 0) * (W.auto ? rnd(.4, 1) : 1)); if (W.auto) e.yaw += rnd(-.004, .004); } else { Snd.play(W.snd === 'awp' && Snd.shot.awpdry ? 'awpdry' : 'dry'); e.cool = .3; toast(tr('noammo')); } } keys.click = false;
@@ -516,10 +516,10 @@ function botName(i) {
 function roundTick() {
   const T = Date.now() - G.ro, id = Math.floor(T / PERIOD), arms = armsOn(); let in_ = T - id * PERIOD, key = G.ro + ':' + id;
   if (arms && G.rk && key !== G.rk) { const [o, n] = G.rk.split(':').map(Number); if (n === id && G.ro < o) G.rk = key; } // hostitel po výhře posunul hodiny na konec kola; pořád je to stejné kolo
-  if (key !== G.rk) { const first = !G.rk; G.won = false; for (const e of G.ents.values()) e.low = false; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
+  if (key !== G.rk) { const first = !G.rk; G.won = false; Vitez.end(); for (const e of G.ents.values()) e.low = false; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
   if (arms && in_ < PLAY_MS + 700 && Zavod.won()) G.won = true; if (G.won && in_ < PLAY_MS) { if (G.host) { G.ro -= Math.ceil(PLAY_MS - in_); G.rk = G.ro + ':' + id; } in_ = PLAY_MS; }
   const ph = !G.won && in_ < PLAY_MS + (arms ? 700 : 0) ? 'play' : 'end'; G.left = Math.max(0, PLAY_MS - in_); // v Arms Race chvilka navíc, ať dorazí i poslední vyřazení vítěze
-  if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
+  if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); Vitez.begin(); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
 const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (a.id < b.id ? -1 : 1));
 const teamScore = () => { const s = [0, 0]; for (const e of G.ents.values()) s[e.team] += e.k; return s; };
@@ -531,7 +531,7 @@ function start(srv) {
   const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr(armsOn() ? 'ar' : 'ffa'), armsOn() ? tr('ar.goal', STUP) : tr('goal')); };
   netJoin(srv).then(() => setTimeout(go, Net.chan ? Math.max(1300, 1600 - (now() - t0)) : 150));
 }
-function reset() { G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = null; G.phase = null; G.killer = null; G.streak = 0; }
+function reset() { Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = null; G.phase = null; G.killer = null; G.streak = 0; }
 function pause(v) { G.paused = v; keys.fire = false; $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
 function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }
@@ -552,7 +552,7 @@ function draw(dt) {
   if (!e || !G.ready) { m = orbit(srvOf(G.srv).map, G.t * .045 + .6); fov = 1.05; }
   else if (!e.alive) { const k = G.killer; if (k?.alive) { const y = Math.atan2(-(k.x - e.x), -(k.z - e.z)); e.yaw += angDiff(y, e.yaw) * Math.min(1, dt * 5); e.pitch += (Math.atan2(k.y - e.y - 1.5, Math.hypot(k.x - e.x, k.z - e.z)) - e.pitch) * Math.min(1, dt * 5); } const y = Math.max(e.y, World.map.kill), d = [Math.sin(e.yaw), 0, Math.cos(e.yaw)], r = Math.max(0, Math.min(2.7, World.ray([e.x, y + 1.9, e.z], d, 3.1) - .35)); G.dcam = lerp(G.dcam || 0, r, 1 - Math.exp(-dt * 4)); m = M4.trs(e.x + d[0] * Math.min(G.dcam, r), y + 2.3, e.z + d[2] * Math.min(G.dcam, r), 1, 1, 1, Math.min(e.pitch, .3) - .32, e.yaw, 0); }
   else { G.dcam = 0; V.zoom = lerp(V.zoom || 0, e.zoom ? 1 : 0, 1 - Math.exp(-dt * 13)); fov = lerp(fov, .34, V.zoom); m = M4.trs(e.x, e.y + EYE + (e.stepY || 0) - (G.landDip || 0) * .16, e.z, 1, 1, 1, e.pitch + sh(), e.yaw + sh(), sh() - (V.sx || 0) * .15); view = !e.zoom; }
-  G.cam = { m, fov }; R.frame(G.cam, G.t, () => drawWorldDyn(G.t), view ? () => drawView(G.t) : null); hud(dt);
+  Vitez.draw(dt); G.cam = { m, fov }; R.frame(G.cam, G.t, () => drawWorldDyn(G.t), view ? () => drawView(G.t) : null); hud(dt);
 }
 
 // ---------- HUD ----------

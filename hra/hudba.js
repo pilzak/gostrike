@@ -5,7 +5,7 @@ const Music = {
   // prohlížeč pustí zvuk až po prvním kliknutí nebo klávese
   start() { Snd.start(); const c = Snd.ctx; if (!c || this.busy || this.g) return; this.busy = true;
     fetch('hudba.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => c.decodeAudioData(b)).then(b => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = this.L0; s.loopEnd = this.L0 + this.LEN; g.gain.value = 0; s.connect(g); g.connect(c.destination); s.start(0, this.L0); this.g = g; this.tick(); }).catch(() => { this.busy = false; }); },
-  want() { return document.hidden || !$('intro').hidden ? 0 : G.mode === 'play' ? cfg.musg : cfg.mus; },
+  want() { return document.hidden || !$('intro').hidden ? 0 : (G.mode === 'play' ? cfg.musg : cfg.mus) * (Hlaska.on ? .3 : 1); },
   tick() { const b = $('mus'); if (b) { b.ariaPressed = cfg.mus > 0; b.textContent = (cfg.mus > 0 ? '♪ ' : '✕ ') + tr('mus.b'); } if (this.g) { const v = this.want(); if (v !== this.v) { this.v = v; this.g.gain.setTargetAtTime(v, Snd.ctx.currentTime, .6); } } }
 };
 {

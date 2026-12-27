@@ -320,6 +320,12 @@ class Renderer {
     gl.viewport(0, 0, px, px); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(...bg, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
     const eye = [cam.m[12], cam.m[13], cam.m[14]]; this.common(this.P.dy, VP, eye, 0); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, 0); this.flushMesh(this.P.ch); Skin.flush(false, VP, eye, 1); gl.bindVertexArray(null); this.shadows = sh; this.lights = li;
   }
+  // jako thumb, ale do levého dolního rohu plátna, bez změny jeho velikosti a s částicemi
+  scena(w, h, cam, bg, draw) {
+    const gl = this.gl, VP = M4.mul(M4.persp(cam.fov, w / h, .05, 50), M4.rigidInv(cam.m)), sh = this.shadows, li = this.lights, ev = this.env; this.env = { ...ev, sunN: [.37, .66, .65], sunCol: [2.3, 2.2, 2.25], skyA: [.46, .5, .64], groundA: [.27, .27, .33], fogD: 0 }; this.shadows = false; this.lights = []; this.clearInst(); this.pN = 0; draw();
+    gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(...bg, 1); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+    const eye = [cam.m[12], cam.m[13], cam.m[14]]; this.common(this.P.dy, VP, eye, 0); this.flushInst(this.P.dy); this.common(this.P.ch, VP, eye, 0); this.flushMesh(this.P.ch); Skin.flush(false, VP, eye, 1); this.drawParts(VP, cam.m); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null); this.env = ev; this.shadows = sh; this.lights = li;
+  }
   drawParts(VP, m) {
     const gl = this.gl, p = this.P.pa; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform3f(p.u.uR, m[0], m[1], m[2]); gl.uniform3f(p.u.uU, m[4], m[5], m[6]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -473,6 +479,8 @@ const Snd = {
       case 'lvl': [392, 523, 659, 1047].forEach((f, i) => tone(f, f, i === 3 ? .5 : .12, .16, 'triangle', i * .09)); break;
       case 'pad': tone(180, 900, .32, .35, 'triangle'); nz(500, 3000, .28, .25, 'bandpass'); break;
       case 'pick': tone(620, 930, .09, .25, 'triangle'); tone(930, 1240, .12, .22, 'triangle', .08); break;
+      case 'clack': nz(1500, 500, .05, .3, 'bandpass'); tone(260, 150, .06, .16, 'triangle'); tone(1900, 1500, .05, .03, 'sine', .01); break; // dřevěná chůda, kovový hrot
+      case 'clack2': nz(1100, 320, .07, .42, 'bandpass'); tone(190, 95, .09, .24, 'triangle'); tone(1500, 1150, .07, .035, 'sine', .012); break;
       case 'step': nz(700, 250, .06, .16); break;
       case 'sw': nz(2600, 1200, .05, .18, 'bandpass'); break;
       case 'dry': tone(420, 300, .04, .15); break;
