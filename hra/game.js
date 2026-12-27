@@ -241,13 +241,13 @@ function kill(e, src, w, head) {
 }
 function onDeath(v, k, w, head, as = []) {
   deathFx(v); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && k.local) { k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
-  for (const id of as) { const q = G.ents.get(id); if (!q?.local || q === k || q === v) continue; q.ds.a++; if (q === G.me) { G.st.as++; notePend(); gainXp(8); toast(tr('assist', v.name)); Snd.play('hit', .6); } }
+  for (const id of as) { const q = G.ents.get(id); if (!q?.local || q === k || q === v) continue; q.ds.a++; if (q === G.me) { G.st.as++; notePend(); misAdd({ as: 1 }); gainXp(8); toast(tr('assist', v.name)); Snd.play('hit', .6); } }
   addFeed(k, v, w, head, self);
   if (v === G.me) { G.st.d++; notePend(); G.streak = 0; G.multi = 0; G.killer = self ? null : k; }
   if (k === G.me && !self) {
     G.streak++; G.st.k++; if (head) G.st.hs++; G.multi = now() - (G.lastKill || -1e9) < 3500 ? (G.multi || 1) + 1 : 1; G.lastKill = now(); Snd.play('kill', .9); gainXp(25 + (head ? 10 : 0)); if (G.multi === 2) G.st.d2++; if (G.multi === 3) { G.st.d2--; G.st.d3++; } if (G.multi === 4) { G.st.d3--; G.st.d4++; } if (G.multi === 5) { G.st.d4--; G.st.d5++; } notePend(); toast(tr('coins', 10 + (head ? 5 : 0)));
     const go = G.multi === 5 || G.streak % 5 === 0; if (go && G.multi !== 5) { G.st.d5++; notePend(); } // GOKILL!: pět rychle po sobě, nebo každých pět bez smrti
-    statKill(w); if (go) killFx(5); else if (G.multi >= 2 && G.multi <= 4) killFx(G.multi); else if (head) Snd.say('hs', 1.3); banner(go || G.multi > 1 ? '' : head ? tr('headshot') : w === 0 ? tr('wrench') : '', go || G.multi > 1 ? '' : tr('killed', v.name));
+    statKill(w); misKill(w, head, go); if (go) killFx(5); else if (G.multi >= 2 && G.multi <= 4) killFx(G.multi); else if (head) Snd.say('hs', 1.3); banner(go || G.multi > 1 ? '' : head ? tr('headshot') : w === 0 ? tr('wrench') : '', go || G.multi > 1 ? '' : tr('killed', v.name));
   }
 }
 // odměna za úroveň: 2 → 200, 3 → 400, 4 → 700, 5 → 1000, 6 → 1700, 7 → 2500 …
