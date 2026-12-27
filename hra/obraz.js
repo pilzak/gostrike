@@ -158,7 +158,6 @@ class Obraz extends Renderer {
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); for (let i = 3; i < 7; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, null); } gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null);
   }
   thumb(...a) { const l = this.level, r = this.refl_; this.level = 0; this.refl_ = null; this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null); super.thumb(...a); this.level = l; this.refl_ = r; }
-  scena(...a) { const l = this.level, r = this.refl_; this.level = 0; this.refl_ = null; this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null); super.scena(...a); this.level = l; this.refl_ = r; }
 }
 
 // Když počítač nestíhá, kvalita se sama sníží o stupeň. Jakmile si ji hráč vybere ručně, už se nemění.

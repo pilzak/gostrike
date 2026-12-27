@@ -1,4 +1,4 @@
-// Vítěz v Holo skinu: vlevo od výsledkové tabulky předvede vlastní animaci a zazní jeho hláška. Stejná hláška zazní i v lobby po nasazení skinu.
+// Vítěz v Holo skinu: přes celou obrazovku předvede na mapě vlastní animaci, vedle něj se pak ukáže tabulka, a zazní jeho hláška. Stejná hláška zazní i v lobby po nasazení skinu.
 // Póza je funkce času t (s) a vrací: y výška boků, yaw otočení, root salto, lean/roll/twist trup, head [x, y, z], hip/knee/out nohy, hand/pole ruce v soustavě trupu.
 'use strict';
 const HLAS = { fox: 3, knight: 2, zombie: 1, puppet: 5 }; // kolik má skin nahrávek: hlas-<skin>-<číslo>.mp3
@@ -52,6 +52,13 @@ const VITEZ = {
       hand: s => { const lim = [s * .33, .86, -.3], up = [s * .3, 1.78, -.1], hang = [s * .27, .92, -.03], d1 = [s * .5, 1.62, -.12], d2 = [s * .42, .98, .1], k = s > 0 ? hr : hl, dn = kf(t, 3.2, 1, 3.7, 0), a = clamp(k * dn, 0, 1); let q = lim.map((v, i) => lerp(lerp(v, hang[i], kf(t, 2.6, 0, 3.4, 1)), up[i], a)); const da = s === sn ? 1 - Math.cos(clamp(u * 1.6, 0, 1) * Math.PI) * 1 : 1 + Math.cos(clamp(u * 1.6, 0, 1) * Math.PI); q = q.map((v, i) => lerp(v, lerp(d2[i], d1[i], da / 2), D)); const bw = s > 0 ? [.08, 1.12, -.22] : [-.5, 1.3, .1]; q = q.map((v, i) => lerp(v, bw[i], bow)); if (s < 0 && tick) q = [q[0] - .04, q[1] + .1 * end, q[2] - .04]; return q; }, pole: s => [s, -.15, .35], strings: 1 };
   } }
 };
+// kde na mapě se vítěz předvede: [x, y, z, odkud se kamera dívá]; vybráno tak, aby seděl k animaci a nic nestálo v záběru
+const MISTA = {
+  strechy: { fox: [8.5, 2, 18.5, 5.89], zombie: [-3.5, 0, 7.5, .79], knight: [6.5, 2, 23.5, .39], puppet: [3.5, 0, -5.5, .39] },
+  chram: { fox: [-19.5, 4, -17.5, 4.71], zombie: [-10.5, 0, 16.5, 5.11], knight: [-21.5, 4, 6.5, 5.89], puppet: [4.5, 0, 16.5, 5.5] },
+  portal: { fox: [11.5, 0, 17.5, 1.18], zombie: [.5, 0, 13.5, .39], knight: [3.5, 2, -3.5, 1.96], puppet: [2.5, 0, -10.5, 1.18] },
+  zona: { fox: [-21.5, 2.5, 13.5, 5.11], zombie: [-24.5, 0, -10.5, 4.71], knight: [25.5, 3.2, -1.5, .79], puppet: [-4.5, 0, 16.5, 5.11] }
+};
 const mixA = (a, b, t) => a + (b - a) * t;
 
 const Vitez = {
@@ -62,22 +69,22 @@ const Vitez = {
     const n = Math.floor((Date.now() - G.ro) / PERIOD) + [...String(w.name)].reduce((a, c) => a + c.charCodeAt(0), 0); Hlaska.play(ho.k, n, 1.1); $('hud').classList.add('vit'); $('vitez').hidden = false;
   },
   end() { if (!this.on) return; this.on = null; Hlaska.stop(); $('hud').classList.remove('vit'); $('vitez').hidden = true; },
-  // figurka se nakreslí do rohu hlavního plátna a přefotí do okénka; hlavní obraz ji hned potom přemaluje
-  draw(dt) {
-    const q = this.on; if (!q || !Skin.get(q.k)) return; this.t += dt; const cv = $('vcv'), dpr = Math.min(devicePixelRatio || 1, 2), H = Math.min(R.cv.height, Math.round(cv.clientHeight * dpr)), W = Math.min(R.cv.width, Math.round(H * cv.clientWidth / Math.max(1, cv.clientHeight))); if (W < 8 || H < 8) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    this.scene(q, W, H, this.t); const x = cv.getContext('2d'); x.drawImage(R.cv, 0, R.cv.height - H, W, H, 0, 0, W, H);
+  // celá obrazovka: nejdřív je vítěz uprostřed, pak se posune vlevo a vpravo se objeví tabulka
+  frame(dt) {
+    const q = this.on, k = q?.k; if (!q || !Skin.get(k)) return false; const t = this.t += dt, V = VITEZ[k], e = q.e, [x, y, z, A] = MISTA[srvOf(G.srv).map]?.[k] || Object.values(MISTA)[0].fox, p = e.poz = V.f(t, e); Object.assign(e, { x, y: y + .02, z, yaw: A + Math.PI + .22 + (p.yaw || 0), pitch: 0 });
+    const d = k === 'puppet' ? kf(t, 0, 3.1, 2, 3.9, 5, 3.45) : k === 'fox' ? kf(t, .3, 4, 1.8, 4, 3.6, 3.25) : k === 'knight' ? kf(t, 1.5, 3.1, 3.7, 4.55, 6.6, 4.55, 8.4, 3.45) : kf(t, 0, 3.3, 2, 3.5, 5.5, 3.3), a = A + Math.sin(t * .22) * .1 - kf(t, 0, .22, 4, 0), H = d * .754, cy = H / 2 - H * .135 + (k === 'puppet' ? kf(t, 0, -.12, 2, .1, 4, 0) : 0);
+    G.cam = { m: M4.trs(x + Math.sin(a) * d, y + cy, z + Math.cos(a) * d, 1, 1, 1, 0, a, 0), fov: .72, off: kf(t, 3.1, 0, 4.6, -.5) }; R.frame(G.cam, G.t, () => { drawWorldDyn(G.t); this.world(q, p, t, A); }, null); e.poz = null; return true;
   },
-  scene(q, W, H, t) {
-    const V = VITEZ[q.k], e = q.e, p = e.poz = V.f(t, e), g = G.t; e.yaw = Math.PI + .22 + (p.yaw || 0); e.pitch = 0; G.t = 100 + t; const c = hex(V.col), a = Math.sin(t * .25) * .12, d = q.k === 'puppet' ? kf(t, 0, 3.6, 2, 4.1, 5, 3.75) : q.k === 'fox' ? kf(t, .4, 4.1, 1.8, 4.1, 3.4, 3.45) : q.k === 'knight' ? kf(t, 1.5, 3.7, 3.6, 4.7, 6.6, 4.7, 8.4, 3.8) : kf(t, 0, 3.8, 5, 3.6), cam = { m: M4.trs(Math.sin(a) * d, 1.16 + (q.k === 'knight' ? kf(t, 2.4, 0, 3.8, .2, 6.6, .2, 8.4, 0) : 0), Math.cos(a) * d, 1, 1, 1, -.045, a, 0), fov: .72 };
-    R.scena(W, H, cam, hex(0x0b0e14), () => {
-      const I = M4.id(); for (const o of [0, .131, .262, .393]) { const B = M4.trs(0, 0, 0, 1, 1, 1, 0, o, 0); R.part('cyl', B, 0, -.06, 0, 1.52, .12, 1.52, hex(0x1a202a)); R.part('cyl', B, 0, -.04, 0, 1.58, .022, 1.58, c, .3); R.part('cyl', B, 0, -.012, 0, 1.4, .026, 1.4, hex(0x1d2430)); }
-      for (let i = 0; i < 16; i++) { const u = (t * (.1 + i % 5 * .025) + i * .37) % 1, n = i * 2.4; R.particle(Math.sin(n) * (.5 + i % 4 * .18), u * 2.4, Math.cos(n) * .8 - .25, .012 + i % 3 * .006, c[0] * .8 * Math.sin(u * Math.PI), c[1] * .8 * Math.sin(u * Math.PI), c[2] * .8 * Math.sin(u * Math.PI), 0); }
-      if (p.fx > .3) for (let i = 0; i < 10; i++) { const u = (t * 1.6 + i / 10) % 1; R.particle(Math.sin(i * 2.4 + t) * .1 * (1 + u), 1.38 + u * .5, .18 + u * .2, .09 * (1 - u) + .02, .9 * (1 - u), .12 * (1 - u), .04, 0); }
-      const sk = drawBody(e, G.t); if (sk) { holoDraw(e, sk); if (p.gun) this.sword(p, sk, e); if (p.strings) this.strings(sk); }
-    }); G.t = g; e.poz = null;
+  world(q, p, t, A) {
+    const e = q.e, c = hex(VITEZ[q.k].col), at = (s, y, f) => ({ x: e.x + Math.sin(A) * f + Math.cos(A) * s, y: e.y + y, z: e.z + Math.cos(A) * f - Math.sin(A) * s }), g = World.map.env.sunCol[0], k = g > 2 ? .5 : g > 1.5 ? .7 : .9;
+    // bodové světlo zepředu a barevné zezadu, ať vítěz vynikne i na tmavé mapě
+    R.lights = [{ ...at(1.4, 2.5, 2), r: 5.5, c: [1, .93, .84], k: 1.5 * k }, { ...at(-1.1, 2, -1.3), r: 4.5, c, k: 1.7 * k }, ...R.lights.slice(0, 2)];
+    for (let i = 0; i < 18; i++) { const u = (t * (.1 + i % 5 * .025) + i * .37) % 1, n = i * 2.4, w = Math.sin(u * Math.PI) * .8, o = at(Math.sin(n) * (.6 + i % 4 * .2), u * 2.6, Math.cos(n) * .8 - .25); R.particle(o.x, o.y, o.z, .012 + i % 3 * .006, c[0] * w, c[1] * w, c[2] * w, 0); }
+    if (p.fx > .3) for (let i = 0; i < 10; i++) { const u = (t * 1.6 + i / 10) % 1, o = at(Math.sin(i * 2.4 + t) * .1 * (1 + u), 1.38 + u * .5, .18 + u * .2); R.particle(o.x, o.y, o.z, .09 * (1 - u) + .02, .9 * (1 - u), .12 * (1 - u), .04, 0); }
+    const sk = drawBody(e, G.t); if (sk) { holoDraw(e, sk); if (p.gun) this.sword(p, sk, e); if (p.strings) this.strings(sk, e); }
   },
   sword(p, sk, e) { const h = sk[12], P = [h[12], h[13], h[14]], y = kf(p.tip, 0, 0, 1, 1), M = M4.mul(M4.trs(...P, 1, 1, 1, 0, e.yaw, 0), M4.mul(M4.trs(0, 0, 0, 1, 1, 1, mixA(-2.72, .3, y), 0, 0), M4.trs(...RELIC[p.gun].H.g.map(v => -v)))); drawWeapon(p.gun, M, false, null, 0, 0); },
-  strings(sk) { // nitky od zápěstí, hlavy a kolen nahoru mimo obraz
-    const c = hex(0xcfc6b0); for (const [i, y] of [[11, 0], [12, 0], [5, 0], [6, 0]]) { const m = sk[i], a = [m[12], m[13], m[14]], b = [a[0] * .55, 3.6, a[2] * .4 + .05], d = v3.sub(b, a), l = Math.hypot(...d), M = boneM(b, a, [0, 0, 1], 1); R.part('box', M, 0, -l / 2, 0, .0045, l, .0045, c, .25); }
+  strings(sk, e) { // nitky od zápěstí, hlavy a kolen nahoru mimo obraz
+    const c = hex(0xcfc6b0); for (const [i, y] of [[11, 0], [12, 0], [5, 0], [6, 0]]) { const m = sk[i], a = [m[12], m[13], m[14]], b = [e.x + (a[0] - e.x) * .6, e.y + 6, e.z + (a[2] - e.z) * .5], d = v3.sub(b, a), l = Math.hypot(...d), M = boneM(b, a, [0, 0, 1], 1); R.part('box', M, 0, -l / 2, 0, .0045, l, .0045, c, .25); }
   }
 };
