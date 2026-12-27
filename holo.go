@@ -1,4 +1,4 @@
-// Holo skiny: liška a zombie jsou jen pro adminy, temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
+// Holo skiny: liška patří majiteli, zombie se kupuje za coiny (nebo ji dá admin adminovi), temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
 // O vlastnictví i nasazení rozhoduje server: hráč pošle žádost,
 // server ověří jeho roli a vlastnictví a výsledek rozešle všem pod totožností, kterou sám přidělil.
 // Pole ve stavu hráče nic neznamenají, takže podvržený skin nikdo jiný neuvidí.
@@ -14,7 +14,7 @@ import (
 
 const (
 	holoFox    = "fox"    // jediný kus, patří majiteli hry (tomu, kdo zná OWNER_KEY)
-	holoZombie = "zombie" // majitel nebo admin ho může dát jinému adminovi
+	holoZombie = "zombie" // kdokoli si ho koupí, nebo ho dá admin adminovi
 	holoKnight = "knight" // odměna za Top 5, nedá se udělit ani koupit
 	holoLogMax = 500
 )
@@ -23,6 +23,7 @@ var holoAll = map[string]bool{holoFox: true, holoZombie: true, holoKnight: true}
 
 type holoRec struct {
 	Own map[string]bool `json:"own"`
+	Buy map[string]bool `json:"buy,omitempty"` // koupené za coiny: nezávisí na roli a nejde odebrat
 	On  string          `json:"on,omitempty"`
 	Was string          `json:"was,omitempty"` // co měl na sobě před rytířem, vrátí se mu po ztrátě nároku
 }
@@ -59,7 +60,7 @@ func (h *hub) holoTidy() {
 	for id, r := range h.holo {
 		role := h.role(id)
 		for k := range r.Own {
-			if !holoAll[k] || k == holoKnight || role == "" || (k == holoFox && role != "owner") {
+			if !holoAll[k] || k == holoKnight || (role == "" && !r.Buy[k]) || (k == holoFox && role != "owner") {
 				delete(r.Own, k)
 				h.holoLog("odebráno (role)", "server", id, k)
 			}
@@ -96,6 +97,13 @@ func (h *hub) holoGive(id, k string) {
 	r.Own[k] = true
 }
 
+func (r *holoRec) setBuy(k string) {
+	if r.Buy == nil {
+		r.Buy = map[string]bool{}
+	}
+	r.Buy[k] = true
+}
+
 // majitel se přihlásil pod jinou totožností (třeba nově přes účet): skiny jdou s ním
 func (h *hub) holoMove(from, to string) {
 	r := h.holo[from]
@@ -104,6 +112,9 @@ func (h *hub) holoMove(from, to string) {
 	}
 	for k := range r.Own {
 		h.holoGive(to, k)
+		if r.Buy[k] {
+			h.holo[to].setBuy(k)
+		}
 	}
 	if h.holo[to] == nil {
 		h.holo[to] = &holoRec{Own: map[string]bool{}}
@@ -134,6 +145,9 @@ func (h *hub) holoMsg(c *conn) []byte {
 		}
 	}
 	m := map[string]any{"t": "holo", "on": on, "rank": h.best[c.by]}
+	if r := h.holo[c.by]; r != nil && r.Buy[holoZombie] {
+		m["buy"] = true
+	}
 	if staff {
 		m["own"] = own
 	}
@@ -165,7 +179,7 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 		no("load")
 		return
 	}
-	if role == "" && !(act == "equip" && (k == "" || k == holoKnight)) {
+	if role == "" && act != "buy" && !(act == "equip" && (k == "" || k == holoKnight || h.holoOwns(c.by, k))) {
 		no("role")
 		return
 	}
@@ -209,6 +223,17 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 			r.On, r.Was = k, ""
 			h.holoLog("nasazeno", c.by, c.by, k)
 		}
+	case "buy": // coiny má hráč ve svém profilu, server si je ověřit neumí; hlídá jen, co je na prodej
+		if k != holoZombie {
+			no("unique")
+			return
+		}
+		if h.holoOwns(c.by, k) {
+			return
+		}
+		h.holoGive(c.by, k)
+		h.holo[c.by].setBuy(k)
+		h.holoLog("koupeno", c.by, c.by, k)
 	case "grant", "revoke":
 		if k != holoZombie || !idRe.MatchString(id) { // liška se nerozdává ani nebere
 			no("unique")
@@ -220,6 +245,10 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 		}
 		if role != "owner" && (id == c.by || h.role(id) == "owner") { // admin nedává sám sobě a nesahá na majitele
 			no("rank")
+			return
+		}
+		if r := h.holo[id]; act == "revoke" && r != nil && r.Buy[k] {
+			no("paid")
 			return
 		}
 		has := h.holoOwns(id, k)

@@ -232,3 +232,46 @@ func TestMoveToAccount(t *testing.T) {
 		t.Errorf("přesun na účet: %v %q %q", h.best, on(h, 1), on(h, 2))
 	}
 }
+
+func TestHoloBuy(t *testing.T) {
+	h := thub()
+	c, a := h.tconn(1), h.tconn(2)
+	h.staff[a.by] = staffRec{R: "admin"}
+	h.handleHolo(c, "equip", holoZombie, "")
+	if m := last(c, "holono"); m == nil {
+		t.Error("nekoupený skin šel nasadit")
+	}
+	for _, k := range []string{holoFox, holoKnight, "x"} {
+		h.handleHolo(c, "buy", k, "")
+		if h.holoOwns(c.by, k) {
+			t.Error("šlo koupit", k)
+		}
+	}
+	h.handleHolo(c, "buy", holoZombie, "")
+	if m := last(c, "holo"); m == nil || m["buy"] != true || m["own"] != nil {
+		t.Error("po nákupu", m)
+	}
+	h.handleHolo(c, "equip", holoZombie, "")
+	h.holoTidy()
+	if on(h, 1) != holoZombie {
+		t.Error("koupený skin se nedrží bez role")
+	}
+	h.staff[c.by] = staffRec{R: "admin"}
+	h.staff[a.by] = staffRec{R: "owner"}
+	h.handleHolo(a, "revoke", holoZombie, c.by)
+	if !h.holoOwns(c.by, holoZombie) {
+		t.Error("koupený skin šel vzít")
+	}
+	delete(h.staff, c.by)
+	b, _ := json.Marshal(h.holo)
+	h.holo = map[string]*holoRec{}
+	json.Unmarshal(b, &h.holo)
+	h.holoTidy()
+	n := h.tconn(3)
+	n.guest = c.by
+	h.topMove(n)
+	h.holoTidy()
+	if on(h, 3) != holoZombie || h.holoOwns(c.by, holoZombie) {
+		t.Error("účet si koupený skin nevzal")
+	}
+}

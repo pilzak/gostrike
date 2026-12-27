@@ -43,12 +43,12 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 
 `python3 tools/zvuky.py <složka s nahrávkami>` spočítá zvuky odstřelovačky Abaddon, vystřihne střely z nahrávek a vše srovná na podobnou hlasitost. Výsledek je v `hra/voice.js`.
 
-## Holo skiny (jen pro adminy)
+## Holo skiny
 
 - `hra/holo.js` hýbe kostmi a kreslí záložku Holo, `hra/skin.js` kreslí materiály a srst, práva hlídá `holo.go`.
 - Modely jsou v `tools/fox.js` a `tools/zombie.js`. Po úpravě spusť `node tools/fox.js` nebo `node tools/zombie.js`, vznikne `hra/holo-*.bin`. Hra je stáhne, až když skin někdo má na sobě.
 - **Kitsune** (`fox`) je jediný kus. Dostane ho automaticky ten, kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`. Žádné ID není v kódu.
-- **Revenant** (`zombie`) může dát majitel nebo jiný admin jen adminovi. Kdo přestane být admin, o skin přijde.
+- **Revenant** (`zombie`) se kupuje za 140 000 coinů (`HOLO_PRICE` v `hra/gear.js`). Koupený nejde odebrat. Majitel nebo admin ho může dát zdarma adminovi; takový zmizí, když přestane být admin. Coiny jsou v profilu hráče, server je neověřuje.
 - Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).
 
 ## Žebříček
@@ -63,3 +63,7 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 - Materiál `s: 12` je zrcadlový kov (odráží oblohu, zem, slunce a světla mapy), `s: 13` je proudící energie. Oba jsou v shaderu v `hra/engine.js`.
 - Hudba: `python3 tools/hudba.py` spočítá `hra/hudba.mp3` (smyčka 64 s), přehrává ji `hra/hudba.js`. Výchozí hlasitost je 35 % v lobby (`cfg.mus`) a 5 % v zápase (`cfg.musg`).
 - Záložka Inventář ukazuje, co hráč vlastní; Výstroj a Zbraně jen to, co si může koupit.
+
+## Ceny
+
+Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 60 000), `SKINS` barevné a světelné skiny (5 000 až 36 000, přičítá se k ceně zbraně), výstroj je základ × 30.

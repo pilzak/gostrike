@@ -1,4 +1,4 @@
-// Holo skiny na celé tělo: liška a zombie pro adminy, temný rytíř pro Top 5 žebříčku. Kdo má co na sobě říká výhradně server (viz holo.go),
+// Holo skiny na celé tělo: liška majitele, zombie za coiny, temný rytíř pro Top 5 žebříčku. Kdo má co na sobě říká výhradně server (viz holo.go),
 // hra tady jen kreslí. Uložená výstroj hráče se nemění, po sundání skinu se zase ukáže.
 'use strict';
 // bits: barvy jisker po smrti; sh, leg stejné jako v tools/<skin>.js
@@ -75,7 +75,7 @@ function holoDraw(e, sk) {
 // ruce v pohledu z očí: paže se natáhne za loket mimo obraz
 function holoView(e) { const ho = holoReady(e), K = Skin.get(ho.k); return { arm(E, W, zh, s) { const sk = [], i = s < 0 ? 0 : 1, d = v3.nrm(v3.sub(W, E)), z = boneM(E, W, zh, 1), S = E.map((v, j) => v - d[j] * UPL); sk[0] = M4.trs(0, -50, 0); holoFore(sk, z, E, W, zh, s); sk[7 + i] = new Float32Array(sk[9 + i]); sk[7 + i].set(S, 12); Skin.draw(ho.k, sk, { team: teamCol(e), arm: s, pulse: .75 + .35 * Math.sin(G.t * 2.6) }); } }; }
 
-// ---------- záložka Holo: vidí ji jen majitel a admini, o každém kliknutí rozhodne server ----------
+// ---------- záložka Holo: o každém kliknutí rozhodne server ----------
 const holoAsk = (a, k, id) => HoloNet.send?.({ a, k, id });
 
 function holoPic(cv, k) {
@@ -84,14 +84,20 @@ function holoPic(cv, k) {
 }
 function holoUi() {
   const role = Soc.staff.size ? myRole() : null, staff = role && HoloNet.own, T = document.querySelector('#tabs [data-t=holo]'); T.hidden = !window.TopNet; if (T.hidden && L.tab === 'holo') return setTab('play'); if (G.mode !== 'menu' || L.tab !== 'holo') return;
-  const B = $('tholo'), me = myPid(), on = HoloNet.on[me], n = HoloNet.rank | 0, sig = JSON.stringify([LANG, role, on, staff ? HoloNet.own[me] : 0, n]); if (B._s === sig) return; B._s = sig; B.textContent = ''; const h = el('div', 'shead'); h.append(el('h2', '', 'Holo')); if (staff) h.append(badge(role)); B.append(h);
+  const B = $('tholo'), me = myPid(), on = HoloNet.on[me], n = HoloNet.rank | 0, sig = JSON.stringify([LANG, role, on, staff ? HoloNet.own[me] : 0, n, HoloNet.buy, rich || pf.coins]); if (B._s === sig) return; B._s = sig; B.textContent = ''; const h = el('div', 'shead'); h.append(el('h2', '', 'Holo')); if (staff) h.append(badge(role)); B.append(h);
   const card = (k, fill) => {
     const C = el('div', 'hcard' + (on === k ? ' on' : '')), c = el('canvas'), t = el('div'); c.dataset.k = k; t.append(el('h3', '', tr('h.' + k)), el('p', 'mute', tr('h.' + k + '.d')));
     const btn = (key, f, cl) => { const b = el('button', 'act ' + (cl || ''), tr(key)); b.type = 'button'; b.onclick = () => { Snd.start(); Snd.play('sw', .6); f(); }; t.append(b); }, wear = () => on === k ? btn('h.off', () => holoAsk('equip', '')) : btn('h.on', () => holoAsk('equip', k), 'gold');
     fill(t, btn, wear); C.append(c, t); B.append(C); holoPic(c, k);
   };
   card('knight', (t, btn, wear) => { t.append(el('p', 'hno', n ? tr('h.rank', n) : tr('h.norank'))); if (n) wear(); else btn('tab.top', () => setTab('top')); });
-  if (staff) { B.append(el('p', 'mute', tr('h.info'))); for (const k of ['fox', 'zombie']) card(k, (t, btn, wear) => { if (holoOwn(me, k)) wear(); else if (role === 'owner' && k !== 'fox') btn('h.take', () => holoAsk('grant', k, me), 'gold'); else t.append(el('p', 'hno', tr(k === 'fox' ? 'h.only' : 'h.none'))); }); }
+  B.append(el('p', 'mute', tr('h.info')));
+  if (staff) card('fox', (t, btn, wear) => { if (holoOwn(me, 'fox')) wear(); else t.append(el('p', 'hno', tr('h.only'))); });
+  card('zombie', (t, btn, wear) => {
+    if (HoloNet.buy || holoOwn(me, 'zombie')) return wear(); if (role === 'owner') return btn('h.take', () => holoAsk('grant', 'zombie', me), 'gold');
+    const miss = rich ? 0 : HOLO_PRICE - pf.coins, b = el('button', 'act gold', miss > 0 ? tr('missing', tr('h.zombie'), miss.toLocaleString(loc())) : tr('buy', tr('h.zombie'), HOLO_PRICE.toLocaleString(loc()))); b.type = 'button'; b.id = 'hbuy'; b.disabled = miss > 0 || !HoloNet.send;
+    b.onclick = () => { b.disabled = true; Snd.start(); holoAsk('buy', 'zombie'); }; t.append(b);
+  });
   lobbyDraw(0);
 }
 // tlačítko v detailu hráče
@@ -101,4 +107,6 @@ function holoGrantBtn(p, btn) {
 // model se stáhne hned, jak ho má někdo na sobě
 function holoWarm() { for (const k of Object.values(HoloNet.on)) if (HOLO[k]) Skin.get(HOLO[k].k); }
 Skin.fresh = () => { $('tholo')._s = 0; holoUi(); if (G.mode === 'menu') lobbyDraw(0); };
-const holoMsg = no => { if (no) { note(tr('h.no.' + no)); return; } const r = HoloNet.rank, was = holoMsg.r; if (r !== undefined) { holoMsg.r = r; if (was !== undefined && !was !== !r) note(tr(r ? 'h.gain' : 'h.lost', r)); } holoWarm(); holoUi(); peopleUi(); if (G.mode === 'menu' && isShop()) $('hwarn').hidden = !myHolo(); };
+// coiny se strhnou, až když server nákup potvrdí, a jen jednou (holo.1 v profilu = zaplaceno)
+function holoPaid() { if (!HoloNet.buy || pf.own['holo.1']) return; if (!rich) pf.coins = Math.max(0, pf.coins - HOLO_PRICE); pf.own['holo.1'] = 1; savePf(); wallet(); note(tr('h.paid')); Snd.play('kill', .8); }
+const holoMsg = no => { if (no) { note(tr('h.no.' + no)); $('tholo')._s = 0; holoUi(); return; } holoPaid(); const r = HoloNet.rank, was = holoMsg.r; if (r !== undefined) { holoMsg.r = r; if (was !== undefined && !was !== !r) note(tr(r ? 'h.gain' : 'h.lost', r)); } holoWarm(); holoUi(); peopleUi(); if (G.mode === 'menu' && isShop()) $('hwarn').hidden = !myHolo(); };

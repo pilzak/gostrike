@@ -18,21 +18,24 @@ for (const s in GEAR) GEAR[s].forEach((o, i) => { const k = i - (S0[s] ?? 1e9), 
 // světelné kusy výstroje: sady (pořadí v SETTXT) a dva původní kusy, druh světla jako u zbraní
 const SETFX = { 2: 1, 10: 2, 11: 5, 12: 1, 13: 7, 19: 3 }, gearFx = (s, i) => S0[s] !== undefined && i >= S0[s] ? SETFX[i - S0[s]] || 0 : s === 'helm' && i === 14 ? 1 : s === 'armor' && i === 10 ? 4 : 0;
 for (const s in S0) for (const n in SETFX) GEAR[s][S0[s] + +n].p = Math.round(GEAR[s][S0[s] + +n].p * 2.4 / 50) * 50;
+for (const s in GEAR) for (const o of GEAR[s]) o.p *= 30; // výstroj zdražená stejně jako zbraně
+const HOLO_PRICE = 140000; // Revenant v záložce Holo
 const itemFx = (s, i) => ARMS[s] ? WPN[ARMS[s][i].w].fx || 0 : gearFx(s, i);
 const isSet = (s, i) => S0[s] !== undefined && i >= S0[s];
 const palV = (i, team) => ({ id: 'p' + i % 5 + (team ? 't' + team : ''), f: (r, g, b, s) => { if (r > -10) return null; const k = -Math.round(r) - 9; return k === 1 && team ? hex(team) : hex(PALS[i % 5][k]); } });
 // barevné varianty zbraní: [název, cena, tělo, kov, doplněk, dřevo, záře, povrch těla]
-const SKINS = [[/* Původní */ 0, 0], [/* Poušť */ 0, 150, 0xb09468, 0x5d5a52, 0x8a6a3c, 0x6e4f2e, 0xffb347, 2], [/* Džungle */ 0, 150, 0x55693a, 0x3c423a, 0x8d8a4a, 0x4a3a20, 0x9be04a, 2], [/* Arktida */ 0, 200, 0xdfe6ea, 0x8fa3b2, 0x3c8fd0, 0xaab6bf, 0x6fd4ff], [/* Krvavá */ 0, 250, 0x7a1a20, 0x2c2426, 0xd23a34, 0x3a1414, 0xff3b30], [/* Smaragd */ 0, 300, 0x1f5a45, 0x6d5a3a, 0xc79a4a, 0x33241a, 0x2cffa8], [/* Bonbon */ 0, 300, 0xf08ab8, 0xf6e6ee, 0x6fd8e0, 0xd86a9c, 0xff7ad0], [/* Neon */ 0, 400, 0x17181d, 0x2b2d36, 0x18e6d8, 0x20222a, 0xff3fd0], [/* Královská */ 0, 450, 0x4b2a78, 0x5c4a7c, 0xe2b84a, 0x2c1a48, 0xc88bff], [/* Stín */ 0, 500, 0x141518, 0x24262b, 0x55585f, 0x17181b, 0x9a4bff], [/* Zlatá */ 0, 900, 0x2a2218, 0xd8a332, 0xf3d27a, 0x5a2f16, 0xfff0b0],
+const SKINS = [[/* Původní */ 0, 0], [/* Poušť */ 0, 5000, 0xb09468, 0x5d5a52, 0x8a6a3c, 0x6e4f2e, 0xffb347, 2], [/* Džungle */ 0, 5000, 0x55693a, 0x3c423a, 0x8d8a4a, 0x4a3a20, 0x9be04a, 2], [/* Arktida */ 0, 6000, 0xdfe6ea, 0x8fa3b2, 0x3c8fd0, 0xaab6bf, 0x6fd4ff], [/* Krvavá */ 0, 7000, 0x7a1a20, 0x2c2426, 0xd23a34, 0x3a1414, 0xff3b30], [/* Smaragd */ 0, 8000, 0x1f5a45, 0x6d5a3a, 0xc79a4a, 0x33241a, 0x2cffa8], [/* Bonbon */ 0, 8000, 0xf08ab8, 0xf6e6ee, 0x6fd8e0, 0xd86a9c, 0xff7ad0], [/* Neon */ 0, 10000, 0x17181d, 0x2b2d36, 0x18e6d8, 0x20222a, 0xff3fd0], [/* Královská */ 0, 11000, 0x4b2a78, 0x5c4a7c, 0xe2b84a, 0x2c1a48, 0xc88bff], [/* Stín */ 0, 12000, 0x141518, 0x24262b, 0x55585f, 0x17181b, 0x9a4bff], [/* Zlatá */ 0, 18000, 0x2a2218, 0xd8a332, 0xf3d27a, 0x5a2f16, 0xfff0b0],
   // animované vzhledy: poslední číslo je druh světla
-  [/* Plameny */ 0, 1500, 0x241512, 0x3c2018, 0xe0561c, 0x2a120c, 0xffa23a, 0, 2], [/* Blesky */ 0, 1700, 0x151d2a, 0x2a3a52, 0x4aa8e8, 0x182234, 0x8fd8ff, 0, 3], [/* Galaxie */ 0, 2000, 0x16122a, 0x2a2148, 0x6a3cc0, 0x1a1432, 0xd08aff, 0, 6], [/* Duha */ 0, 2500, 0xd8d8e2, 0xb8bccc, 0xf4f4fa, 0xc8c8d6, 0xffffff, 0, 4],
-  [/* Fialový dým */ 0, 2200, 0x1c1426, 0x2c2040, 0x6a35b8, 0x1e142c, 0xb566ff, 0, 7]];
+  [/* Plameny */ 0, 30000, 0x241512, 0x3c2018, 0xe0561c, 0x2a120c, 0xffa23a, 0, 2], [/* Blesky */ 0, 32000, 0x151d2a, 0x2a3a52, 0x4aa8e8, 0x182234, 0x8fd8ff, 0, 3], [/* Galaxie */ 0, 34000, 0x16122a, 0x2a2148, 0x6a3cc0, 0x1a1432, 0xd08aff, 0, 6], [/* Duha */ 0, 36000, 0xd8d8e2, 0xb8bccc, 0xf4f4fa, 0xc8c8d6, 0xffffff, 0, 4],
+  [/* Fialový dým */ 0, 35000, 0x1c1426, 0x2c2040, 0x6a35b8, 0x1e142c, 0xb566ff, 0, 7]];
 const skinV = i => i > 0 && SKINS[i] ? { id: 's' + i, f: (r, g, b, s) => { const K = SKINS[i], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx > .02 ? (mx - mn) / mx : 0; if (s === 5) return null; if (s === 6 || s === 8) return hex(K[6]); const wood = s === 3 && r > g && g > b && sat > .4 && mx < .75, c = hex(wood ? K[5] : sat > .38 ? K[4] : s === 4 || s === 9 || s === 12 ? K[3] : K[2]), k = wood || sat > .38 ? 1 : clamp(mx / (s === 12 ? .8 : s === 4 || s === 9 ? .3 : .14), .75, 1.5); return [c[0] * k, c[1] * k, c[2] * k, !wood && K[7] && s === 3 && sat <= .38 ? K[7] : s]; } } : null;
 const GS = ['helm', 'armor', 'pants', 'boots', 'glass'], WS = ['prim', 'sec', 'snip', 'melee'];
 const ARMS = { // w = číslo zbraně ve WPN, p = cena
-  prim: [[1, 0], [2, 350], [6, 550], [20, 650], [16, 700], [13, 750], [10, 800], [22, 1300], [5, 900], [21, 1500], [12, 1000], [19, 1800], [18, 2000], [43, 1200], [42, 1600], [41, 1900], [44, 1500], [45, 1300]],
-  sec: [[7, 0], [8, 400], [27, 450], [11, 500], [23, 550], [25, 600], [4, 650], [26, 700], [14, 750], [24, 1500], [40, 3000]],
-  snip: [[3, 0], [9, 600], [31, 1400], [30, 800], [28, 900], [32, 1700], [29, 2200], [38, 2600], [39, 2600]],
-  melee: [[0, 0], [35, 350], [33, 500], [15, 600], [37, 700], [36, 1400], [17, 1500], [34, 1800]]
+  // ceny ve třech pásmech: základní kolem 12 000, lepší kolem 28 000, prémiové 60 000
+  prim: [[1, 0], [2, 11000], [6, 12000], [20, 12500], [16, 13000], [13, 13500], [10, 14000], [5, 26000], [12, 27000], [43, 27000], [45, 28000], [22, 28000], [44, 29000], [21, 30000], [42, 30000], [19, 60000], [18, 60000], [41, 60000]],
+  sec: [[7, 0], [8, 11000], [27, 11500], [11, 12000], [23, 12500], [25, 13000], [4, 13000], [26, 13500], [14, 14000], [24, 28000], [40, 60000]],
+  snip: [[3, 0], [9, 12000], [30, 13000], [28, 14000], [31, 28000], [32, 30000], [29, 60000], [38, 60000], [39, 60000]],
+  melee: [[0, 0], [35, 11000], [33, 12000], [15, 13000], [37, 13500], [36, 28000], [17, 30000], [34, 60000]]
 };
 for (const s in ARMS) ARMS[s] = ARMS[s].map(([w, p]) => ({ w, p }));
 // dřív se koupené zbraně ukládaly pořadím v nabídce; takhle se najde, co to bylo

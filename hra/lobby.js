@@ -115,7 +115,7 @@ const paintCards = all => { let n = 0; for (const c of seeing) if ((all || !c._o
 const seer = new IntersectionObserver(L => { for (const e of L) e.isIntersecting ? seeing.add(e.target) : seeing.delete(e.target); clearTimeout(seeT); seeT = setTimeout(() => { if (G.mode === 'menu' && isShop()) paintCards(); }, 30); }, { rootMargin: '160px' });
 function marks() {
   const s = L.slot, sel = selOf(s), wn = worn(s), p = L.prev, B = $('buy'); document.querySelectorAll('#grid button').forEach((b, n) => { const c = L.cards[n], o = b.querySelector('i'), h = hasV(c.s, c.i, c.v); b.ariaPressed = same(c, sel); o.className = h ? '' : 'coin'; o.textContent = h ? tr(same(c, wn) ? 'on' : 'have') : priceV(c.s, c.i, c.v).toLocaleString(loc()); });
-  B.hidden = !p; if (p) { const c = priceV(p.s, p.i, p.v), miss = rich ? 0 : c - pf.coins; B.disabled = miss > 0; B.textContent = miss > 0 ? tr('missing', fullName(p), miss) : tr('buy', fullName(p), c); }
+  B.hidden = !p; if (p) { const c = priceV(p.s, p.i, p.v), miss = rich ? 0 : c - pf.coins; B.disabled = miss > 0; B.textContent = miss > 0 ? tr('missing', fullName(p), miss.toLocaleString(loc())) : tr('buy', fullName(p), c.toLocaleString(loc())); }
   const S = $('stats'); S.textContent = ''; S.hidden = !ARMS[s]; if (ARMS[s]) for (const [n, v] of wStat(ARMS[s][sel.i].w)) { const r = el('div'), q = el('span', 'bar'), f = el('i'); f.style.width = clamp(v, .04, 1) * 100 + '%'; q.append(f); r.append(el('span', '', n), q); S.append(r); }
 }
 function setTab(t) {
