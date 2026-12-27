@@ -91,4 +91,4 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 - Po startu je vidět jen postava a vlevo `#nav` (Hrát, Obchod, Inventář, Žebříček, dole Nastavení). Které záložky pod co patří, říká `SEC` v `hra/lobby.js`; `setTab('home')` panel zavře.
 - Číslo serveru určuje mapu a režim: druh = mapa × 3 + režim (0 každý sám, 1 týmy, 2 Arms Race), viz `srvOf` a `PERM_KIND` v `hra/game.js`.
 - Arms Race je v `hra/zavod.js`, pořadí zbraní v `LADDER`. Úroveň je přímo počet vyřazení `e.k`. Vyřazení nablízko srazí soupeře o úroveň, poslední stupeň se počítá jen nablízko.
-- Výhra ukončí kolo dřív: hostitel posune začátek kola `G.ro` tak, aby hodiny ukázaly konec. Server do žebříčku dál uzná nejvýš jednu výhru za 9 minut, rychlá kola tedy nejdou zneužít.
+- Výhra ukončí kolo dřív: hostitel posune začátek kola `G.ro` tak, aby hodiny ukázaly konec. Do statistik ani žebříčku se tenhle režim nepočítá (`G.st.ar`), coiny, úrovně a mise ano.

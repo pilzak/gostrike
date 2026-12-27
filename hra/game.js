@@ -248,7 +248,7 @@ function onDeath(v, k, w, head, as = []) {
   if (k === G.me && !self) {
     G.streak++; G.st.k++; if (head) G.st.hs++; G.multi = now() - (G.lastKill || -1e9) < 3500 ? (G.multi || 1) + 1 : 1; G.lastKill = now(); Snd.play('kill', .9); gainXp(25 + (head ? 10 : 0)); if (G.multi === 2) G.st.d2++; if (G.multi === 3) { G.st.d2--; G.st.d3++; } if (G.multi === 4) { G.st.d3--; G.st.d4++; } if (G.multi === 5) { G.st.d4--; G.st.d5++; } notePend(); toast(tr('coins', 10 + (head ? 5 : 0)));
     const go = G.multi === 5 || G.streak % 5 === 0; if (go && G.multi !== 5) { G.st.d5++; notePend(); } // GOKILL!: pět rychle po sobě, nebo každých pět bez smrti
-    statKill(w); misKill(w, head, go); if (go) killFx(5); else if (G.multi >= 2 && G.multi <= 4) killFx(G.multi); else if (head) Snd.say('hs', 1.3); banner(go || G.multi > 1 ? '' : head ? tr('headshot') : w === 0 ? tr('wrench') : '', go || G.multi > 1 ? '' : tr('killed', v.name));
+    if (!armsOn()) statKill(w); misKill(w, head, go); if (go) killFx(5); else if (G.multi >= 2 && G.multi <= 4) killFx(G.multi); else if (head) Snd.say('hs', 1.3); banner(go || G.multi > 1 ? '' : head ? tr('headshot') : w === 0 ? tr('wrench') : '', go || G.multi > 1 ? '' : tr('killed', v.name));
   }
 }
 // odměna za úroveň: 2 → 200, 3 → 400, 4 → 700, 5 → 1000, 6 → 1700, 7 → 2500 …
@@ -539,7 +539,7 @@ function leave() { G.tok = null; settle(false); netLeave(); pause(false); docume
 let lastT = 0;
 function tick(ts) { requestAnimationFrame(tick); if (Intro.on) { lastT = ts; return Intro.tick(); } const dt = Math.min(.05, (ts - lastT) / 1000 || .016); Plyn.tick(ts - lastT); lastT = ts; step(dt); draw(dt); }
 function step(dt) {
-  G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); Zavod.tick(); if (G.me && G.ready) { G.playT = (G.playT || 0) + dt; if (G.phase === 'play' && now() - (G.act || 0) < 20000) { G.st.tm += dt; if (now() - (G.pendT || 0) > 10000) { G.pendT = now(); notePend(); } } meStep(dt); }
+  G.t += dt; if (G.mode === 'menu') return stepFx(dt); if (G.mode === 'play') netRecv(); manageBots(); roundTick(); Zavod.tick(); if (G.me && G.ready) { if (!armsOn()) G.playT = (G.playT || 0) + dt; if (G.phase === 'play' && now() - (G.act || 0) < 20000) { G.st.tm += dt; if (now() - (G.pendT || 0) > 10000) { G.pendT = now(); notePend(); } } meStep(dt); }
   for (const e of G.ents.values()) { if (e.bot && e.local) { if (e.alive) botStep(e, dt); else if (now() > e.respAt && G.phase !== 'end') spawn(e); } else if (!e.local) { interp(e, dt); if (e.rel > 0) e.rel = Math.max(.01, e.rel - dt); } e.walk += Math.hypot(e.vx, e.vz) * dt * 1.35; }
   for (const e of G.ents.values()) e.spinV = lerp(e.spinV ?? e.spin, e.spin, 1 - Math.exp(-dt * 13));
   stepFx(dt); if (G.mode === 'play') netSend(); G.shake *= Math.exp(-dt * 6);

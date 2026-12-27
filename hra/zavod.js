@@ -13,7 +13,7 @@ const Zavod = {
   won() { let r = false; for (const e of G.ents.values()) if (e.k < STUP) e.low = true; else if (e.low) r = true; return r; },
   load(w) { if (cfg.q > 0) for (const k of Models.PARTS) if (k.match(/^w\d+/)?.[0] === 'w' + w && !Mod.fine.has(k) && !Mod.q.includes(k) && Mod.busy !== k) Mod.q.push(k); Mod.next(); },
   tick() {
-    if (!armsOn() || !G.ready) return;
+    if (!armsOn() || !G.ready) return; if (G.st) G.st.ar = 1;
     for (const e of G.ents.values()) {
       if (!e.local) { e.lv = undefined; continue; } e.mel ??= e.lo[3]; const l = this.lvl(e), w = this.gun(e, l);
       if (e.lv !== l) {

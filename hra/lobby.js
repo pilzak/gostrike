@@ -3,7 +3,7 @@
 
 // ---------- profil (prohlížeč + účet, když to stránka dovolí) ----------
 const REW = [['k', 10], ['as', 5], ['hs', 5], ['d2', 10], ['d3', 25], ['d4', 50], ['d5', 100], ['d', -3]], WIN = 50, PER_DMG = 40, PER_MIN = 4; // coin za 40 poškození, 4 coiny za minutu hraní
-const newSt = () => ({ k: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, d: 0, as: 0, dm: 0, tm: 0 });
+const newSt = () => ({ k: 0, hs: 0, d2: 0, d3: 0, d4: 0, d5: 0, d: 0, as: 0, dm: 0, tm: 0, ar: 0 }); // ar = Arms Race: coiny a mise ano, statistiky a žebříček ne
 const OLD = [0, 6, 4, 2, 15, 3, 13, 9]; // barvy původních obleků
 const int = (v, d = 0) => Number.isFinite(v) && v >= 0 ? Math.floor(v) : d;
 function cleanPf(o) {
@@ -43,7 +43,7 @@ async function cloudInit() {
 
 // ---------- výplata ----------
 function payout(st, win) { const rows = REW.map(([k, v]) => ({ k, c: st[k], v, s: st[k] * v })).filter(r => r.c); const dm = Math.floor(st.dm / PER_DMG), mi = Math.floor(st.tm / 60), tm = Math.floor(st.tm / 60 * PER_MIN); if (dm) rows.push({ k: 'dm', c: Math.round(st.dm), s: dm, u: 1 }); if (tm) rows.push({ k: 'tm', c: mi, s: tm, u: 1 }); if (win) rows.push({ k: 'win', c: 1, v: WIN, s: WIN }); return { rows, sum: Math.max(0, rows.reduce((a, r) => a + r.s, 0)) }; }
-function settle(win) { const st = G.st; if (!st || !(win || st.tm >= 20 || Object.keys(st).some(k => k !== 'tm' && st[k]))) { G.st = newSt(); return; } G.st = newSt(); store.set('pend', null); G.pay = payout(st, win); pf.coins += G.pay.sum; statAdd(st, win, G.pay.sum); misMatch(st, win); savePf(); topSend(); lobbyHello(); showPay($('pay')); showPay($('lastpay')); }
+function settle(win) { const st = G.st; if (!st || !(win || st.tm >= 20 || Object.keys(st).some(k => k !== 'tm' && k !== 'ar' && st[k]))) { G.st = newSt(); return; } G.st = newSt(); store.set('pend', null); G.pay = payout(st, win); pf.coins += G.pay.sum; if (!st.ar) statAdd(st, win, G.pay.sum); misMatch(st, win); savePf(); topSend(); lobbyHello(); showPay($('pay')); showPay($('lastpay')); }
 function showPay(b) {
   b.hidden = !G.pay; if (!G.pay) return; b.textContent = ''; const h = el('p', 'sum'); h.append(tr('match'), el('b', 'coin', '+' + G.pay.sum)); b.append(h);
   const u = el('p', 'det'); for (const r of G.pay.rows) { const s = el('span'); s.append(r.u ? tr('r.' + r.k, r.c.toLocaleString(loc())) + ' ' : tr('r.' + r.k) + (r.c > 1 ? ' ' + r.c + '×' : '') + ' ', el('b', '', (r.s > 0 ? '+' + r.s : '−' + -r.s))); u.append(s); } b.append(u);
