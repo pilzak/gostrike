@@ -52,7 +52,9 @@ const notePend = () => store.set('pend', G.st);
 
 // ---------- šatna ----------
 const isShop = () => L.tab === 'gear' || L.tab === 'arms' || L.tab === 'inv';
-const L = { tab: 'play', slot: 'helm', prev: null, cards: [], flt: -1,  rot: 0, vr: 0, cam: null, me: null, others: [] };
+// čtyři hlavní položky vlevo a záložky, které pod ně patří
+const SEC = { play: ['play', 'mis', 'people', 'chat'], shop: ['gear', 'arms', 'holo'], inv: ['inv'], top: ['top', 'stats'], set: ['set'] }, secOf = t => Object.keys(SEC).find(s => SEC[s].includes(t));
+const L = { tab: 'home', gm: 'all', off: 0, slot: 'helm', prev: null, cards: [], flt: -1,  rot: 0, vr: 0, cam: null, me: null, others: [] };
 const FOC = { all: [.96, 3.15, 0], helm: [1.66, 1.2, 0], glass: [1.66, .85, 0], armor: [1.28, 1.85, .15], pants: [.62, 2.1, .3], boots: [.2, 1.3, .5], prim: [1.32, 1.75, .95], sec: [1.36, 1.5, .95], snip: [1.32, 1.95, .95], melee: [1.3, 2.3, .5] };
 const POS = [[1.75, -1.1], [-1.75, -1.3], [3.1, -2.1], [-3.1, -2.3]], PED = .3;
 const curLook = () => { const a = pf.look.slice(), p = L.prev; if (p && GS.includes(p.s)) { a[GS.indexOf(p.s) * 2] = p.i; a[GS.indexOf(p.s) * 2 + 1] = p.v; } return a; };
@@ -61,9 +63,9 @@ function lobbyHello() { Net.lobby?.presence({ srv: G.mode === 'play' ? G.srv : -
 function lobbyDraw(dt) {
   Mod.tick(); const f = !isShop() && myHolo() === 'knight' ? [1.04, 3.75, 0] : FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
   if (!L.drag) { L.rot += L.vr * dt; L.vr *= Math.exp(-dt * 3); } const m = L.me ||= mkEnt('lob', { ground: true, alive: true, own: true }); Object.assign(m, { look: curLook(), w: curW(), x: 0, y: PED, z: 0, yaw: Math.PI - .22 + L.rot - c[2], pitch: Math.sin(G.t * 1.3) * .025, walk: 0 });
-  const W = $('gl').clientWidth, pw = $('panel').offsetWidth, off = W > 640 ? (pw + 16) / W : 0;
+  const W = $('gl').clientWidth, pw = $('panel').offsetWidth + $('nav').offsetWidth; L.off = lerp(L.off, W > 640 ? Math.min(.64, (pw + 16) / W) : 0, 1 - Math.exp(-dt * 5)); const off = L.off;
   G.cam = { m: M4.trs(0, PED + c[0] + .08, c[1], 1, 1, 1, -.045, 0, 0), fov: .72, off };
-  const seen = [], P = Net.lobby && !Net.dead ? Net.lobby.peers() : []; for (const p of P) if (!p.sameTab && p.kind === 'viewer' && p.presence.srv === -1 && Array.isArray(p.presence.l) && seen.length < POS.length) seen.push(p);
+  const seen = [], P = secOf(L.tab) === 'play' && Net.lobby && !Net.dead ? Net.lobby.peers() : []; for (const p of P) if (!p.sameTab && p.kind === 'viewer' && p.presence.srv === -1 && Array.isArray(p.presence.l) && seen.length < POS.length) seen.push(p);
   L.others = seen.map((p, i) => mkEnt(p.peer, { ground: true, pid: pidOf(p), look: cleanLook(p.presence.l), name: str(p.presence.n, 16) || tr('noname'), w: clamp(num(p.presence.w, 1) | 0, 0, WPN.length - 1), sk: num(p.presence.k, 0, 0, SKINS.length - 1) | 0, x: POS[i][0], y: 0, z: POS[i][1], yaw: Math.PI + POS[i][0] * -.14, pitch: Math.sin(G.t * 1.2 + i) * .03 }));
   R.frame(G.cam, G.t, () => { drawChar(m, G.t); for (const o of L.others) drawChar(o, G.t); }, null);
 }
@@ -86,21 +88,22 @@ const srvPic = b => { const p = PIC[srvOf(+b.dataset.id).map]; if (p) b.firstChi
 
 // ---------- seznam serverů ----------
 // nahoře ty, kde někdo hraje; servery založené hráči zmizí, když z nich odejde poslední
-function srvRows() { const P = srvPeople(), ids = [...new Set([...P.keys(), ...SRVTXT.keys()])], n = i => P.get(i)?.length || 0; return ids.sort((a, b) => n(b) - n(a) || a - b).map(id => ({ id, who: P.get(id) || [] })); }
-const srvBest = () => { const r = srvRows().find(r => r.who.length && r.who.length < MAXP); return r ? r.id : pf.srv < PERM ? pf.srv : 0; };
+function srvRows() { const P = srvPeople(), ids = [...new Set([...P.keys(), ...SRVTXT.keys()])], n = i => P.get(i)?.length || 0; const ar = i => srvOf(i).arms ? 0 : 1; return ids.filter(i => L.gm === 'all' || srvOf(i).mode === L.gm).sort((a, b) => n(b) - n(a) || ar(a) - ar(b) || a - b).map(id => ({ id, who: P.get(id) || [] })); }
+const srvBest = () => { const r = srvRows().find(r => r.who.length && r.who.length < MAXP); if (r) return r.id; const g = L.gm, ok = i => i < PERM && (g === 'all' || srvOf(i).mode === g); return ok(pf.srv) ? pf.srv : PERM_KIND.findIndex((_, i) => ok(i)); };
 function srvList() {
-  const rows = srvRows(), sig = JSON.stringify([LANG, rows]), B = $('srvs'); $('goto').textContent = tr('quick', srvOf(srvBest()).name); if (B._s === sig) return; B._s = sig; const old = new Map([...B.children].map(b => [+b.dataset.id, b]));
+  const rows = srvRows(), sig = JSON.stringify([LANG, L.gm, rows]), B = $('srvs'); $('goto').textContent = tr('quick', srvOf(srvBest()).name); if (B._s === sig) return; B._s = sig; const old = new Map([...B.children].map(b => [+b.dataset.id, b]));
   rows.forEach((r, i) => {
     const s = srvOf(r.id), n = r.who.length; let b = old.get(r.id); old.delete(r.id);
     if (!b) { b = el('button', 'srv'); b.type = 'button'; b.dataset.id = r.id; const c = el('canvas'), t = el('span', 'tx'); c.width = 208; c.height = 120; t.append(el('b'), el('span'), el('em')); b.append(c, t, el('i')); srvPic(b); b.onclick = () => start(r.id); }
-    const [nm, md, who] = b.children[1].children; nm.textContent = s.name; md.textContent = tr(s.team ? 'go.team' : 'go.ffa', s.mapName); who.textContent = r.who.slice(0, 4).join(', ') + (n > 4 ? '…' : ''); who.hidden = !n;
+    const [nm, md, who] = b.children[1].children; nm.textContent = s.name; md.textContent = tr(GOK[s.mode], s.mapName); who.textContent = r.who.slice(0, 4).join(', ') + (n > 4 ? '…' : ''); who.hidden = !n;
     b.lastChild.textContent = n >= MAXP ? tr('full') : n ? n + '/' + MAXP : tr('bots'); b.classList.toggle('live', !!n); b.disabled = n >= MAXP; if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
   }); for (const b of old.values()) b.remove();
-  document.querySelectorAll('#mkkind button').forEach((b, i) => b.textContent = tr(i & 1 ? 'go.team' : 'go.ffa', tr('map.' + ARENAS[i >> 1])));
+  document.querySelectorAll('#mkkind button').forEach((b, i) => { b.textContent = tr(GOK[i % 3], tr('map.' + ARENAS[i / 3 | 0])); b.hidden = L.gm !== 'all' && i % 3 !== L.gm; });
+  document.querySelectorAll('#modes button').forEach(b => { b.ariaPressed = b.dataset.m === String(L.gm); b.lastChild.textContent = tr('gm.' + b.dataset.m); }); $('gmi').textContent = tr('gmi.' + L.gm);
 }
 
 // ---------- panel ----------
-function wallet() { document.querySelectorAll('.wallet').forEach(e => e.textContent = rich ? '∞' : pf.coins.toLocaleString(loc())); $('lvl').textContent = tr('level', level()); }
+function wallet() { document.querySelectorAll('.wallet').forEach(e => e.textContent = rich ? '∞' : pf.coins.toLocaleString(loc())); $('lvl').textContent = tr('level', level()); $('who').textContent = cfg.nick; }
 const wStat = w => { const W = WPN[w], d = W.dmg * (W.n || 1) * (W.burst || 1); return [[tr('st.dmg'), d / 95], [tr('st.rate'), Math.min(1, .11 / W.rate + .08)], [tr('st.range'), W.range ? W.range / 40 : W.reach ? W.reach / 60 : W.proj && !W.zoom ? (W.proj.r ? .45 : .6) : W.fall ? .3 : W.zoom ? 1 : W.spr > .015 ? .55 : .7]]; };
 const typeOf = (s, i) => (GEAR[s] ? GEAR[s][i] : WPN[ARMS[s][i].w]).type;
 const nameOf = (s, i) => GEAR[s] ? GEAR[s][i].n : WPN[ARMS[s][i].w].name;
@@ -119,7 +122,9 @@ function marks() {
   const S = $('stats'); S.textContent = ''; S.hidden = !ARMS[s]; if (ARMS[s]) for (const [n, v] of wStat(ARMS[s][sel.i].w)) { const r = el('div'), q = el('span', 'bar'), f = el('i'); f.style.width = clamp(v, .04, 1) * 100 + '%'; q.append(f); r.append(el('span', '', n), q); S.append(r); }
 }
 function setTab(t) {
-  L.tab = t; L.prev = null; L.flt = -1; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo'], ['top', 'ttop'], ['mis', 'tmis']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
+  L.tab = t; L.prev = null; L.flt = -1; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo'], ['top', 'ttop'], ['mis', 'tmis'], ['set', 'tset']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
+  const sec = secOf(t); $('panel').hidden = !sec; $('menu').classList.toggle('sec', !!sec); document.querySelectorAll('#nav [data-s]').forEach(b => b.ariaPressed = b.dataset.s === sec); if (sec) $('ptit').textContent = tr('nav.' + sec); $('go').hidden = sec !== 'play';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('off', !sec || !SEC[sec].includes(b.dataset.t))); $('tabs').hidden = !sec || SEC[sec].length < 2;
   if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); misRoll(); misUi(); $('panel').classList.toggle('wide', t === 'top'); if (t === 'top') { topUi(); topAsk(); } if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
 const seq_ = n => Array.from({ length: n }, (_, i) => i);
 // Výstroj a Zbraně ukazují, co jde koupit; vlastněné věci jsou v Inventáři
@@ -134,7 +139,12 @@ function menu() {
   setTab(L.tab);
 }
 function lobby() { G.mode = 'menu'; reset(); G.me = null; loadMap('satna'); L.cam = null; }
+// číslo u Hrát: mise k vyzvednutí a nepřečtené zprávy
+function navBadge() { const n = misReady() + Soc.unread, b = $('navn'); b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
 function wireLobby() {
+  document.querySelectorAll('#nav [data-s]').forEach(b => b.onclick = () => { const s = b.dataset.s; Snd.start(); Snd.play('sw', .5); if (secOf(L.tab) === s) return setTab('home'); setTab(SEC[s].find(t => !document.querySelector(`#tabs [data-t=${t}]`)?.hidden)); });
+  $('back').onclick = () => setTab('home'); addEventListener('keydown', e => { if (e.code === 'Escape' && G.mode === 'menu' && $('intro').hidden && !document.querySelector('dialog[open]')) setTab('home'); });
+  document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { const m = b.dataset.m; L.gm = m === 'all' ? m : +m; srvList(); });
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.t)); $('mksrv').onclick = () => { const k = $('mkkind'); k.hidden = !k.hidden; $('mksrv').ariaExpanded = !k.hidden; }; document.querySelectorAll('#mkkind button').forEach((b, i) => b.onclick = () => { $('mkkind').hidden = true; start(newSrv(i)); });
   $('hoff').onclick = () => holoAsk('equip', '');
   $('buy').onclick = () => { const p = L.prev; if (!p || hasV(p.s, p.i, p.v)) return; const c = priceV(p.s, p.i, p.v); if (!pays(c)) return; take(c); if (ARMS[p.s]) { pf.own[ownKey(p.s, p.i)] = 1; if (p.v) pf.own[skKey(ARMS[p.s][p.i].w, p.v)] = 1; } else pf.own[isSet(p.s, p.i) ? setKey(p.s, p.i, p.v) : ownKey(p.s, p.i)] = 1; L.prev = null; wear(p); Snd.start(); Snd.play('kill', .8); note(tr('inv.got', fullName(p))); const y = $('tshop').parentNode.scrollTop; if (!L.cards.some(q => !hasV(q.s, q.i, q.v))) L.flt = -1; shop(); $('tshop').parentNode.scrollTop = y; };

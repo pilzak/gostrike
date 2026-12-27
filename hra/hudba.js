@@ -9,7 +9,7 @@ const Music = {
   tick() { const b = $('mus'); if (b) { b.ariaPressed = cfg.mus > 0; b.textContent = (cfg.mus > 0 ? '♪ ' : '✕ ') + tr('mus.b'); } if (this.g) { const v = this.want(); if (v !== this.v) { this.v = v; this.g.gain.setTargetAtTime(v, Snd.ctx.currentTime, .6); } } }
 };
 {
-  const b = el('button', 'act'); b.type = 'button'; b.id = 'mus'; $('menu').append(b);
+  const b = el('button', 'act'); b.type = 'button'; b.id = 'mus'; $('sbtn').append(b);
   b.onclick = () => { if (cfg.mus > 0) { cfg.musL = cfg.mus; cfg.mus = 0; } else cfg.mus = cfg.musL || .35; saveCfg(); const i = $('o_mus'); i.value = cfg.mus; $('v_mus').textContent = Math.round(cfg.mus * 100) + ' %'; Music.tick(); };
   for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => Music.start(), { passive: true });
   document.addEventListener('visibilitychange', () => Music.tick()); setInterval(() => Music.tick(), 400); Music.tick();

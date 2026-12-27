@@ -84,7 +84,7 @@ const lerp3 = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
 const KF7 = (T, t) => { let i = 1; while (i < T.length - 1 && T[i][0] < t) i++; const a = T[i - 1], b = T[i], p = T[i - 2] || a, q = T[i + 1] || b, h = b[0] - a[0], x = clamp((t - a[0]) / h, 0, 1), x2 = x * x, x3 = x2 * x; return [1, 2, 3, 4, 5, 6, 7].map(j => { const m0 = p === a ? 0 : (b[j] - p[j]) / (b[0] - p[0]), m1 = q === b ? 0 : (q[j] - a[j]) / (q[0] - a[0]); return (2 * x3 - 3 * x2 + 1) * a[j] + (x3 - 2 * x2 + x) * h * m0 + (3 * x2 - 2 * x3) * b[j] + (x3 - x2) * h * m1; }); };
 {
   const o = el('div'); o.id = 'intro'; o.hidden = true; const h = el('div', 'ih'); h.innerHTML = LOGO; const b = el('span', 'ib'), s = el('span', 'is'); b.dataset.i = 'intro.go'; s.dataset.i = 'intro.skip'; o.append(h, b, s); document.body.append(o);
-  const r = el('button', 'act'); r.type = 'button'; r.id = 'rein'; r.dataset.i = 'intro.re'; $('menu').append(r); r.onclick = () => Intro.play();
+  const r = el('button', 'act'); r.type = 'button'; r.id = 'rein'; r.dataset.i = 'intro.re'; r.textContent = tr('intro.re'); $('sbtn').append(r); r.onclick = () => Intro.play();
   const act = ev => { if (o.hidden || o.classList.contains('out')) return; ev.preventDefault(); ev.stopPropagation(); if (!Intro.on) Intro.play(); else if (Intro.t > .4) Intro.end(); };
   o.addEventListener('pointerdown', act); addEventListener('keydown', ev => { if (!o.hidden && !ev.repeat) act(ev); }, true);
 }

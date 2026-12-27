@@ -27,9 +27,9 @@ function misAdd(o) {
 const misReady = () => Object.keys(MIS).reduce((a, g) => a + misList(g, pf.mis[g].n).filter((q, i) => !pf.mis[g].c[i] && pf.mis[g].p[i] >= q.n).length, 0);
 function misClaim(g, i, n) { misRoll(); const m = pf.mis[g], q = misList(g, m.n)[i]; if (m.n !== n || m.c[i] || m.p[i] < q.n) return misUi(); m.c[i] = 1; pf.coins += q.c; savePf(); Snd.start(); Snd.play('kill', .8); note(tr('coins', nf(q.c))); misUi(); }
 const misKill = (w, head, go) => misAdd({ k: 1, hs: head ? 1 : 0, sn: ARMS.snip.some(a => a.w === w) ? 1 : 0, sec: ARMS.sec.some(a => a.w === w) ? 1 : 0, ml: ARMS.melee.some(a => a.w === w) ? 1 : 0, d3: G.multi === 3 ? 1 : 0, go: go ? 1 : 0 });
-const misMatch = (st, win) => misAdd({ dm: st.dm, tm: st.tm / 60, m: st.tm >= MIS_MATCH ? 1 : 0, win: win ? 1 : 0 });
+const misMatch = (st, win) => misAdd({ dm: st.dm, tm: st.tm / 60, m: st.tm >= (armsOn() ? 60 : MIS_MATCH) ? 1 : 0, win: win ? 1 : 0 });
 function misUi() {
-  const r = misReady(), I = $('misn'); I.hidden = !r; I.textContent = r; if (G.mode !== 'menu' || L.tab !== 'mis') return; const B = $('tmis'); B.textContent = '';
+  const r = misReady(), I = $('misn'); navBadge(); I.hidden = !r; I.textContent = r; if (G.mode !== 'menu' || L.tab !== 'mis') return; const B = $('tmis'); B.textContent = '';
   for (const g in MIS) {
     const m = pf.mis[g], e = Math.max(0, misEnd(g) / 6e4), d = Math.floor(e / 1440), h = Math.floor(e % 1440 / 60), H = el('div', 'shead'); H.append(el('h2', '', tr('mis.' + (g === 'd' ? 'day' : 'week'))), el('span', 'mute', tr(d ? 'mis.ind' : 'mis.inh', d || h, d ? h : Math.floor(e % 60)))); B.append(H);
     misList(g, m.n).forEach((q, i) => {

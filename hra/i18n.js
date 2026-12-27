@@ -149,7 +149,7 @@ const SKINTXT = 'Původní|Original|Звичайний;Poušť|Desert|Пусте
 const BOTN = 'Kubis_cz xTomino Viky07 Lumpik99 noScopeJara Matyx_ Kikuska Dejvid420 Ondrisek Fandaa Zuzkaaa Mr_Knedlik Tygrik Honzis88 Bobik_CZ Sejdik Adelka_x Rychlik Petris13 JirkaBlesk Smrtak_ Klarinka Vojtas_ Terka2k Domis_X Kapitan_Lev Radecek MaraShot Nikolka_ Pavliik Luckyy_ Sima_07 Krtecek5 Stepisek Bara_play Fidorka1 Filipesss Orel_z_Brna Mates_o7 Kocourek_ Samuraj_K Vlk_Samotar Jezevec77 Tonda_pro Anicka_GG Danecek Rohlik_z_mlhy Zmrzlinka Prcek_ Baruu Vexor nyxshade Ravenn_ zer0calm Krypt0n_x silentmoss Drakkar_ Lynx404 vantablack_ Quickfang iceborne_ Ph4ntom_K Orbit99 mistral_ Kestrel_7 sh4rpie Onyxx Frostbyte_ wraithling Tempestt Hexaaa blinkdust Rogue_Fern sn1ffle Zephyrr_ coldbrew_ Novak_01 Grimsy Echoo_9 pixelmoth Talon_X lowtide_ Marrow_ Solstice_ jitterbug_ Vortexx Nimbus_k tacoverlord Corvus_ dustrunner Skylarkk mint_condition Ashfall_ Riftwalkr toastyyy Obsidiann lazyfox_ Warden_9 Cinderr halfpastdead Bohdan_UA Taras_7 Kozak_Mamai Solomiya_ Yarko_ Marichkaa Ostap_K Lvivskyi Vedmid_ Nazar4ik Sirko_ Zirka_x Danylo_GG Kalyna_ Bober_UA Vitaliik Sokil_9 Olesiaa Hrim_ Borsch_pro Maksym_o Lisova_ Romchyk Stepan_X Vyshnya_ Lukas_dmg Hansi_77 Pierrot_ Kasia_x Janek_PL Wilczek_ Matteo_9 Giulia_gg Sven_ow Freja_ Jonas_K Emil_z Zoltan_ Bence_7 Miki_SK Janko_Hrasko Zuzu_SK Ferko_ Tibor_x Lenka_BA Nikosss Ivo_ZG Dario_x Maja_ Luka_07'.split(' '); // přezdívky botů, stejné ve všech jazycích
 
 // servery: deset stálých a jména pro ty, které založí hráči
-const SRVTXT = 'Obsidián|Obsidian|Обсидіан;Portál|Portal|Портал;Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Eclipse|Eclipse|Екліпс'.split(';').map(tri);
+const SRVTXT = 'Obsidián|Obsidian|Обсидіан;Portál|Portal|Портал;Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Eclipse|Eclipse|Екліпс;Ragnarök|Ragnarok|Рагнарок;Tartaros|Tartarus|Тартар;Hyperion|Hyperion|Гіперіон;Kronos|Kronos|Кронос'.split(';').map(tri);
 const NEWTXT = 'Nexus|Nexus|Нексус;Vortex|Vortex|Вортекс;Kryptos|Kryptos|Криптос;Zenit|Zenith|Зеніт;Titan|Titan|Титан;Ragnarök|Ragnarok|Рагнарок;Elysium|Elysium|Елізіум;Proxima|Proxima|Проксима;Sirius|Sirius|Сіріус;Helix|Helix|Гелікс;Fénix|Phoenix|Фенікс;Aurora|Aurora|Аврора;Kraken|Kraken|Кракен;Meteor|Meteor|Метеор;Styx|Styx|Стікс;Impuls|Impulse|Імпульс'.split(';').map(tri);
 
 // ---------- texty rozhraní; {0}, {1} se doplní ----------
@@ -306,6 +306,32 @@ teams = Týmy | Teams | Команди
 teamfight = Týmový boj | Team fight | Командний бій
 go.ffa = {0}, každý sám | {0}, free for all | {0}, кожен за себе
 go.team = {0}, týmy | {0}, teams | {0}, команди
+go.arms = {0}, Arms Race | {0}, Arms Race | {0}, гонка озброєнь
+ar = Arms Race | Arms Race | Гонка озброєнь
+ar.goal = Každé vyřazení ti dá další zbraň, vyhrává první přes všech {0} | Every kill gives you the next weapon, first through all {0} wins | Кожне вбивство дає наступну зброю, перемагає перший, хто пройде всі {0}
+ar.lv = Úroveň {0} / {1} | Level {0} / {1} | Рівень {0} / {1}
+ar.next = Další: {0} | Next: {0} | Далі: {0}
+ar.fin = Vyřaď soupeře nablízko a vyhraješ | Get a melee kill to win | Убий суперника в ближньому бою і переможеш
+ar.up = Úroveň {0} | Level {0} | Рівень {0}
+ar.down = Srazili tě na úroveň {0} | Knocked down to level {0} | Тебе скинули на рівень {0}
+ar.last = Poslední zbraň | Final weapon | Остання зброя
+ar.col = Úroveň | Level | Рівень
+gm.all = Vše | All | Усі
+gm.0 = Každý sám | Free for all | Кожен за себе
+gm.1 = Týmy | Teams | Команди
+gm.2 = Arms Race | Arms Race | Гонка озброєнь
+gmi.all = Vyber režim, nebo rovnou server. | Pick a mode or go straight for a server. | Вибери режим або одразу сервер.
+gmi.0 = Bojuješ proti všem. Nejvíc vyřazených za 10 minut vyhrává. | You against everyone. Most kills in 10 minutes wins. | Ти проти всіх. Перемагає той, у кого більше вбивств за 10 хвилин.
+gmi.1 = Dva týmy proti sobě. Za 10 minut vyhrává tým s víc vyřazenými. | Two teams. The one with more kills after 10 minutes wins. | Дві команди. Через 10 хвилин перемагає та, у якої більше вбивств.
+gmi.2 = Všichni začínají stejně a každé vyřazení dá další zbraň. Zásah nablízko srazí soupeře o úroveň zpět. Kdo první projde všech 16 zbraní, vyhrál. | Everyone starts equal and every kill gives the next weapon. A melee kill knocks the enemy back a level. First through all 16 weapons wins. | Усі починають однаково, кожне вбивство дає наступну зброю. Убивство в ближньому бою скидає суперника на рівень назад. Перемагає перший, хто пройде всі 16 видів зброї.
+nav.play = Hrát | Play | Грати
+nav.shop = Obchod | Shop | Магазин
+nav.inv = Inventář | Inventory | Інвентар
+nav.top = Žebříček | Leaderboard | Рейтинг
+nav.set = Nastavení | Settings | Налаштування
+back.b = Zpět | Back | Назад
+sound = Zvuk a intro | Sound and intro | Звук та інтро
+controls = Ovládání | Controls | Керування
 nick = Přezdívka | Nickname | Нікнейм
 player = Hráč | Player | Гравець
 noname = Bezejmenný | Nameless | Безіменний

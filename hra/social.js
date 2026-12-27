@@ -111,7 +111,7 @@ function socChat(P, me) {
     if (addMsg({ k: pid + ':' + a[0], p: pid, n: cleanTxt(p.presence.n, 16) || tr('noname'), t, s })) { ch = true; if (pid !== me && t > Soc.t0 - 6e4 && !isMod('mute', pid) && !(G.mode === 'menu' && L.tab === 'chat')) { Soc.unread++; Snd.play('sw', .4); } } } } return ch;
 }
 function chatUi() {
-  const U = $('unread'); U.hidden = !Soc.unread; U.textContent = Soc.unread > 9 ? '9+' : Soc.unread; if (G.mode !== 'menu' || L.tab !== 'chat') return; const on = netOn(), I = $('csay'); I.disabled = $('cgo').disabled = !on; I.placeholder = tr(on ? 'say.ph' : 'chat.off'); I.ariaLabel = tr('say');
+  navBadge(); const U = $('unread'); U.hidden = !Soc.unread; U.textContent = Soc.unread > 9 ? '9+' : Soc.unread; if (G.mode !== 'menu' || L.tab !== 'chat') return; const on = netOn(), I = $('csay'); I.disabled = $('cgo').disabled = !on; I.placeholder = tr(on ? 'say.ph' : 'chat.off'); I.ariaLabel = tr('say');
   const V = Soc.log.filter(m => !isMod('mute', m.p)), me = myPid(), sig = JSON.stringify([LANG, V.length, V[V.length - 1]?.k, [...Soc.staff.keys()], me]); const C = $('clog'); if (C._s === sig) return; C._s = sig; const low = C.scrollHeight - C.scrollTop - C.clientHeight < 60 || !C.childElementCount; C.textContent = '';
   if (!V.length) C.append(el('p', 'mute', tr('chat.none')));
   for (const m of V) { const p = el('p', m.p === me ? 'me' : ''), d = new Date(m.t); p.append(el('time', '', d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })), badge(roleOf(m.p)), el('b', '', m.n), el('span', '', m.s)); C.append(p); } if (low) C.scrollTop = 1e6;
