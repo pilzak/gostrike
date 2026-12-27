@@ -75,3 +75,9 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 ## Obraz
 
 `hra/obraz.js` rozšiřuje engine: povrchy map (`SH.staticF`), odrazy v podlaze, zastínění koutů, záře a barevné ladění. Mapa si vzhled ladí v `env` (`refl` [lesk, louže, výška podlahy], `grade` [záře, sytost, kontrast, ztmavení krajů], `tint`, `lift`). Kvalita `cfg.q`: 0 rychlá, 1 střední, 2 plná. Pod 42 snímků za vteřinu se sama sníží (`Plyn`), dokud si ji hráč nevybere ručně.
+
+## Smrt a krev, jména botů, čisté vzory
+
+- `hra/smrt.js`: tělo padá ve směru zásahu (póza v `drawBody` přes `e.fall`), zbraň vypadne, krev stříkne na zem a zdi a rozlije se kaluž. Materiál krve je `s: 14`.
+- `chF` v `hra/engine.js`: `nf()` rozplyne vzor menší než bod obrazovky, aby při pohybu nezrnil. Nové vzory pište přes `nf(poloha, frekvence)`.
+- Přezdívky botů jsou v `BOTN` v `hra/i18n.js`, vybírá je `botName()` podle serveru a kola.

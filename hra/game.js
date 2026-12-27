@@ -239,8 +239,9 @@ function kill(e, src, w, head) {
   const as = [...(e.by || [])].filter(([id, q]) => id !== src && id !== e.id && q.d >= 15 && now() - q.t < 10000).map(q => q[0]).slice(0, 4); e.by = null; // asistence: aspoň 15 poškození v posledních 10 s
   put('f', 8, wire(e.id), wire(src), w, head ? 1 : 0, as.map(wire)); onDeath(e, G.ents.get(src), w, head, as);
 }
+const self_ = (k, v) => !k || k === v;
 function onDeath(v, k, w, head, as = []) {
-  deathFx(v); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && k.local) { k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
+  deathFx(v, self_(k, v) ? null : k, head); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && k.local) { k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
   for (const id of as) { const q = G.ents.get(id); if (!q?.local || q === k || q === v) continue; q.ds.a++; if (q === G.me) { G.st.as++; notePend(); misAdd({ as: 1 }); gainXp(8); toast(tr('assist', v.name)); Snd.play('hit', .6); } }
   addFeed(k, v, w, head, self);
   if (v === G.me) { G.st.d++; notePend(); G.streak = 0; G.multi = 0; G.killer = self ? null : k; }
@@ -311,7 +312,7 @@ function manageBots() {
   for (let i = 0; i < SLOTS; i++) {
     const id = 'b' + i, e = G.ents.get(id);
     if (i >= want) { if (e) G.ents.delete(id); }
-    else if (!e) { const n = mkEnt(id, { name: BOTTXT[i][LANG], look: botLook(i), lo: botLo(i), sk: botSk(i), bot: true, local: true, ai: newAi(), w: botLo(i)[0] }); G.ents.set(id, n); balance(); spawn(n); }
+    else if (!e) { const n = mkEnt(id, { name: botName(i), look: botLook(i), lo: botLo(i), sk: botSk(i), bot: true, local: true, ai: newAi(), w: botLo(i)[0] }); G.ents.set(id, n); balance(); spawn(n); }
     else if (!e.local) { e.local = true; e.ai = newAi(); if (!e.lo.includes(e.w)) e.w = e.lo[0]; e.mag = WPN.map(w => w.mag || 0); e.buf = []; if (!e.alive) e.respAt = now() + 1000; }
   } balance();
 }
@@ -368,7 +369,7 @@ function netRecv() {
     if (!e) { e = mkEnt(p.peer, { remote: true }); G.ents.set(p.peer, e); if (G.ready) sysChat(tr('joined', str(d.n, 16) || tr('noname'))); }
     if (S && S.d === d) continue; const first = !S; if (first) Net.seen.set(p.peer, S = { q: 0, x: 0, f: 0, pk: 0, m: 0 }); S.d = d;
     e.pid = pidOf(p); e.name = str(d.n, 16) || tr('noname'); e.look = cleanLook(d.l); e.team = d.t ? 1 : 0; snap(e, d.p, 14); e.prot = d.p[11] ? T + 200 : 0; remRel(e, d.p[12]); e.sk = num(d.p[13], 0, 0, SKINS.length - 1) | 0;
-    if (host === p) { const ids = new Set(); for (const b of arr(d.b)) { if (!Array.isArray(b)) continue; const id = 'b' + (num(b[0], 0, 0, SLOTS - 1) | 0); ids.add(id); let q = G.ents.get(id); if (!q) G.ents.set(id, q = mkEnt(id, { name: BOTTXT[+id[1]][LANG], look: botLook(+id[1]), lo: botLo(+id[1]), sk: botSk(+id[1]), bot: true, ai: newAi() })); q.local = false; snap(q, b.slice(1), 13); q.team = b[12] ? 1 : 0; remRel(q, b[13]); } for (const q of [...G.ents.values()]) if (q.bot && !ids.has(q.id)) G.ents.delete(q.id); }
+    if (host === p) { const ids = new Set(); for (const b of arr(d.b)) { if (!Array.isArray(b)) continue; const id = 'b' + (num(b[0], 0, 0, SLOTS - 1) | 0); ids.add(id); let q = G.ents.get(id); if (!q) G.ents.set(id, q = mkEnt(id, { name: botName(+id[1]), look: botLook(+id[1]), lo: botLo(+id[1]), sk: botSk(+id[1]), bot: true, ai: newAi() })); q.local = false; snap(q, b.slice(1), 13); q.team = b[12] ? 1 : 0; remRel(q, b[13]); } for (const q of [...G.ents.values()]) if (q.bot && !ids.has(q.id)) G.ents.delete(q.id); }
     const news = (k, fn) => { let mx = S[k]; for (const a of arr(d[k])) if (Array.isArray(a) && num(a[0]) > S[k]) { if (!first) fn(a); mx = Math.max(mx, num(a[0], 0, 0, 1e12)); } S[k] = mx; };
     // odesílatel smí mluvit jen za sebe, hostitel i za boty
     const owns = id => id === p.peer || (host === p && /^b\d$/.test(id));
@@ -415,6 +416,7 @@ function beamHit(b, d, hit, kind) {
 }
 function impact(o, d, t, body, w) {
   const p = [o[0] + d[0] * (t - .05), o[1] + d[1] * (t - .05), o[2] + d[2] * (t - .05)], c = w > 9 ? hex(WPN[w].col) : body ? [1, .85, .5] : [.92, .82, .68], mt = w > 9;
+  if (body) for (let i = 0; i < 6; i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: d[0] * rnd(-1.5, 2) + rnd(-1, 1), vy: rnd(-.3, 2), vz: d[2] * rnd(-1.5, 2) + rnd(-1, 1), g: 11, s: rnd(.018, .04), gs: 0, life: rnd(.25, .5), t: 0, c: [.44, .012, .02], add: 0, a: 1.5, drop: 1 });
   for (let i = 0; i < (WPN[w].arc ? 12 : body ? 5 : 3); i++) G.fx.push({ x: p[0], y: p[1], z: p[2], vx: -d[0] * 2 + rnd(-2, 2), vy: rnd(0, 3), vz: -d[2] * 2 + rnd(-2, 2), g: 9, s: body ? .07 : .06, gs: body ? 0 : .35, life: rnd(.2, .4), t: 0, c, add: body || mt ? 1 : .15, a: .7 });
 }
 function boomFx(x, y, z, w) {
@@ -422,10 +424,9 @@ function boomFx(x, y, z, w) {
   G.fx.push({ x, y, z, vx: 0, vy: 0, vz: 0, s: 1.2 * sm, gs: 14 * sm, life: .16, t: 0, c: bl ? [.6, .85, 1] : g ? [.7, 1, .85] : [1, .9, .65], add: 1, a: 1, light: 9 });
   for (let i = 0; i < 26; i += sm < 1 ? 2 : 1) { const a = rnd(6.28), u = rnd(-.3, 1), s = rnd(3, 11) * sm, r = Math.sqrt(1 - u * u * .9); G.fx.push({ x, y, z, vx: Math.cos(a) * r * s, vy: u * s, vz: Math.sin(a) * r * s, g: i < 14 ? 12 : -1, drag: i < 14 ? 1 : 5, s: i < 14 ? .11 : .5, gs: i < 14 ? -.1 : 2.2, life: i < 14 ? rnd(.35, .8) : rnd(.4, .9), t: 0, c: i < 14 ? (bl ? [.3, .7, 1] : g ? [.4, 1, .7] : [1, .6, .2]) : i < 20 ? (bl ? [.15, .4, 1] : g ? [.3, .8, .6] : [1, .45, .12]) : [.32, .28, .26], add: i < 20 ? 1 : 0, a: i < 14 ? 1 : .6 }); }
 }
-function deathFx(e) { const l = e.look, ho = holoOf(e), cs = ho ? ho.bits.map(c => hex(c)) : [teamCol(e) || lookCol(l, 0), teamCol(e) || lookCol(l, 2), lookCol(l, 4)]; for (let i = 0; i < 22; i++) G.fx.push({ box: 1, x: e.x + rnd(-.3, .3), y: e.y + rnd(.3, 1.7), z: e.z + rnd(-.3, .3), vx: rnd(-5, 5) + (e.vx || 0) * .4, vy: rnd(2, 8), vz: rnd(-5, 5) + (e.vz || 0) * .4, g: 18, s: rnd(.1, .26), gs: 0, life: rnd(.9, 1.6), t: 0, c: cs[i % 3], r: rnd(6), a: 1, floor: 1 }); }
 function stepFx(dt) {
-  R.lights = []; G.fx = G.fx.filter(f => (f.t += dt) < f.life); if (G.fx.length > 900) G.fx.splice(0, G.fx.length - 900);
-  for (const f of G.fx) { f.vy -= (f.g || 0) * dt; if (f.drag) { const k = Math.exp(-f.drag * dt); f.vx *= k; f.vy *= k; f.vz *= k; } f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.s = Math.max(.01, f.s + f.gs * dt); if (f.floor && f.vy < 0 && World.hit(f.x, f.y - .06, f.z, .1, .02)) { f.vy *= -.35; f.vx *= .6; f.vz *= .6; f.y += .04; } if (f.light) R.lights.push({ x: f.x, y: f.y + .3, z: f.z, r: f.light, c: f.c, k: 3 * (1 - f.t / f.life) }); }
+  stepSmrt(dt); R.lights = []; G.fx = G.fx.filter(f => (f.t += dt) < f.life); if (G.fx.length > 900) G.fx.splice(0, G.fx.length - 900);
+  for (const f of G.fx) { f.vy -= (f.g || 0) * dt; if (f.drag) { const k = Math.exp(-f.drag * dt); f.vx *= k; f.vy *= k; f.vz *= k; } f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.s = Math.max(.01, f.s + f.gs * dt); if (f.drop && f.vy < 0 && World.hit(f.x, f.y - .02, f.z, .04, .01)) f.t = f.life; if (f.floor && f.vy < 0 && World.hit(f.x, f.y - .06, f.z, .1, .02)) { f.vy *= -.35; f.vx *= .6; f.vz *= .6; f.y += .04; } if (f.light) R.lights.push({ x: f.x, y: f.y + .3, z: f.z, r: f.light, c: f.c, k: 3 * (1 - f.t / f.life) }); }
   G.tracers = G.tracers.filter(t => (t.t += dt) < t.life); G.proj = G.proj.filter(p => { for (let i = 0; i < 2; i++) if (!stepProj(p, dt / 2)) return false; return true; });
   for (const p of G.proj) R.lights.push({ x: p.x, y: p.y, z: p.z, r: 4, c: PCOL[p.w], k: 1.4 });
   for (const e of G.ents.values()) { e.flash = Math.max(0, e.flash - dt * 14); if (e.flash > 0 && e.w && e.alive) { const m = muzzle(e); R.lights.unshift({ x: m[0], y: m[1], z: m[2], r: 6, c: [1, .75, .4], k: 1.2 * e.flash }); } }
@@ -454,6 +455,7 @@ function drawWorldDyn(t) {
   }
   for (const p of G.proj) { const y = Math.atan2(-p.vx, -p.vz), x = Math.atan2(p.vy, Math.hypot(p.vx, p.vz)), c = PCOL[p.w]; if (WPN[p.w].flame) continue; if (p.w === 42) { R.particle(p.x, p.y, p.z, .42, c[0] * .8, c[1] * .8, c[2] * .8, 0); R.particle(p.x, p.y, p.z, .2, 1, .8, .45, 0); continue; } if (p.w === 12) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .6, 0); R.part('box', M, 0, 0, 0, .2, .2, .2, c, 1, .785, 0, .785); R.part('box', M, 0, 0, 0, .16, .3, .16, [.7, .9, 1], .9); R.particle(p.x, p.y, p.z, .55, c[0], c[1], c[2], 0); } else if (!WPN[p.w].proj.r) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('box', M, 0, 0, 0, .035, .035, .5, c, 1); R.part('box', M, 0, 0, -.27, .07, .07, .1, c, 1, 0, 0, .785); } else if (p.w === 5) { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, x, y, 0); R.part('cyl', M, 0, 0, 0, .15, .42, .15, C.light, 0, Math.PI / 2); R.part('ball', M, 0, 0, -.2, .17, .17, .22, C.red); R.particle(p.x, p.y, p.z, .6, 1, .55, .2, 0); } else { const M = M4.trs(p.x, p.y, p.z, 1, 1, 1, p.rot, p.rot * .7, 0); R.part('ball', M, 0, 0, 0, .26, .26, .26, C.grn, .4); R.part('box', M, 0, 0, 0, .28, .06, .28, C.dark); R.particle(p.x, p.y, p.z, .4, .3, .9, .6, 0); } }
   for (const e of G.ents.values()) if (e.alive && e !== G.me) { drawChar(e, t); }
+  drawSmrt(t);
   for (const l of G.tracers) { if (l.beam) { drawBeam(l); continue; } const d = [l.b[0] - l.a[0], l.b[1] - l.a[1], l.b[2] - l.a[2]], L = Math.hypot(...d); if (L < .5) continue; const k = 1 - l.t / l.life, s = l.w3 ? 0 : clamp(l.t / l.life, 0, .7), len = L * (l.w3 ? 1 : .3), c = s * L + len / 2, y = Math.atan2(-d[0], -d[2]), x = Math.atan2(d[1], Math.hypot(d[0], d[2])); R.part('box', M4.trs(l.a[0] + d[0] / L * c, l.a[1] + d[1] / L * c, l.a[2] + d[2] / L * c, 1, 1, 1, x, y, 0), 0, 0, 0, l.w * (l.w3 ? k : 1), l.w * (l.w3 ? k : 1), len, l.c, 1); }
   for (const f of G.fx) { const k = 1 - f.t / f.life; if (f.box) { const s = f.s * Math.min(1, k * 3); R.part('box', M4.trs(f.x, f.y, f.z, 1, 1, 1, f.r + f.t * 5, f.t * 7), 0, 0, 0, s, s, s, f.c); } else { const a = f.a * k; R.particle(f.x, f.y, f.z, f.s, f.c[0] * a, f.c[1] * a, f.c[2] * a, a * (1 - f.add)); } }
 }
@@ -503,9 +505,15 @@ function meStep(dt) {
   if (act && e.cool <= 0 && (keys.fire || keys.click) && !(e.rel > 0)) { V.insp = 0; if (e.ammo[e.w] > 0) { fire(e, e.w); e.pitch = Math.min(1.54, e.pitch + (W.kick || 0) * (W.auto ? rnd(.4, 1) : 1)); if (W.auto) e.yaw += rnd(-.004, .004); } else { Snd.play(W.snd === 'awp' && Snd.shot.awpdry ? 'awpdry' : 'dry'); e.cool = .3; toast(tr('noammo')); } } keys.click = false;
   if (e.alive && e.y < World.map.kill) kill(e, 'me', FALL, false);
 }
+// přezdívky botů: každý server má seznam zamíchaný jinak a bere z něj každé kolo dalších šest, takže se opakují až po 25 kolech; vychází z hodin kola, proto je všichni vidí stejně
+const botOrd = {};
+function botName(i) {
+  const o = botOrd[G.srv] ||= (() => { let r = [...String(G.srv)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7919); const a = BOTN.map((_, k) => k); for (let k = a.length - 1; k > 0; k--) { r = r * 16807 % 2147483647; const j = r % (k + 1); [a[k], a[j]] = [a[j], a[k]]; } return a; })();
+  const id = Math.max(0, Math.floor((Date.now() - G.ro) / PERIOD)); return BOTN[o[(id * SLOTS + i) % o.length]];
+}
 function roundTick() {
   const T = Date.now() - G.ro, id = Math.floor(T / PERIOD), in_ = T - id * PERIOD, key = G.ro + ':' + id; G.left = Math.max(0, PLAY_MS - in_); const ph = in_ < PLAY_MS ? 'play' : 'end';
-  if (key !== G.rk) { const first = !G.rk; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
+  if (key !== G.rk) { const first = !G.rk; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
   if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
 const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (a.id < b.id ? -1 : 1));
@@ -518,7 +526,7 @@ function start(srv) {
   const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr('ffa'), tr('goal')); };
   netJoin(srv).then(() => setTimeout(go, Net.chan ? Math.max(1300, 1600 - (now() - t0)) : 150));
 }
-function reset() { G.ents.clear(); G.proj = []; G.fx = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = null; G.phase = null; G.killer = null; G.streak = 0; }
+function reset() { G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = null; G.phase = null; G.killer = null; G.streak = 0; }
 function pause(v) { G.paused = v; keys.fire = false; $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
 function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }
@@ -537,8 +545,8 @@ function draw(dt) {
   const e = G.me; let m, fov = cfg.fov * Math.PI / 180, view = false; const q = G.shake * G.shake, sh = () => rnd(-1, 1) * q * .035;
   if (G.mode === 'menu') { lobbyDraw(dt); hud(); return; }
   if (!e || !G.ready) { m = orbit(srvOf(G.srv).map, G.t * .045 + .6); fov = 1.05; }
-  else if (!e.alive) { const k = G.killer; if (k?.alive) { const y = Math.atan2(-(k.x - e.x), -(k.z - e.z)); e.yaw += angDiff(y, e.yaw) * Math.min(1, dt * 5); e.pitch += (Math.atan2(k.y - e.y - 1.5, Math.hypot(k.x - e.x, k.z - e.z)) - e.pitch) * Math.min(1, dt * 5); } m = M4.trs(e.x, Math.max(e.y, World.map.kill) + 2.4, e.z, 1, 1, 1, e.pitch, e.yaw, 0); }
-  else { V.zoom = lerp(V.zoom || 0, e.zoom ? 1 : 0, 1 - Math.exp(-dt * 13)); fov = lerp(fov, .34, V.zoom); m = M4.trs(e.x, e.y + EYE + (e.stepY || 0) - (G.landDip || 0) * .16, e.z, 1, 1, 1, e.pitch + sh(), e.yaw + sh(), sh() - (V.sx || 0) * .15); view = !e.zoom; }
+  else if (!e.alive) { const k = G.killer; if (k?.alive) { const y = Math.atan2(-(k.x - e.x), -(k.z - e.z)); e.yaw += angDiff(y, e.yaw) * Math.min(1, dt * 5); e.pitch += (Math.atan2(k.y - e.y - 1.5, Math.hypot(k.x - e.x, k.z - e.z)) - e.pitch) * Math.min(1, dt * 5); } const y = Math.max(e.y, World.map.kill), d = [Math.sin(e.yaw), 0, Math.cos(e.yaw)], r = Math.max(0, Math.min(2.7, World.ray([e.x, y + 1.9, e.z], d, 3.1) - .35)); G.dcam = lerp(G.dcam || 0, r, 1 - Math.exp(-dt * 4)); m = M4.trs(e.x + d[0] * Math.min(G.dcam, r), y + 2.3, e.z + d[2] * Math.min(G.dcam, r), 1, 1, 1, Math.min(e.pitch, .3) - .32, e.yaw, 0); }
+  else { G.dcam = 0; V.zoom = lerp(V.zoom || 0, e.zoom ? 1 : 0, 1 - Math.exp(-dt * 13)); fov = lerp(fov, .34, V.zoom); m = M4.trs(e.x, e.y + EYE + (e.stepY || 0) - (G.landDip || 0) * .16, e.z, 1, 1, 1, e.pitch + sh(), e.yaw + sh(), sh() - (V.sx || 0) * .15); view = !e.zoom; }
   G.cam = { m, fov }; R.frame(G.cam, G.t, () => drawWorldDyn(G.t), view ? () => drawView(G.t) : null); hud(dt);
 }
 
@@ -588,11 +596,11 @@ function addFeed(k, v, w, head, self) { if (G.mode !== 'play') return; const r =
 // přepnutí jazyka kdykoliv, i uprostřed zápasu
 function setLang(i) {
   if (!LANGS[i]) return; const old = TX.player[LANG]; LANG = i; cfg.lang = LANGS[i][0]; if (cfg.nick.startsWith(old) && /^\d{3}$/.test(cfg.nick.slice(old.length))) cfg.nick = tr('player') + cfg.nick.slice(old.length); saveCfg(); langDom();
-  for (const e of G.ents.values()) if (e.bot) e.name = BOTTXT[+e.id[1]][LANG]; showPay($('pay')); if (G.mode === 'menu') { menu(); lobbyHello(); } else { buildBar(); wallet(); } netLabel(); chatUi();
+  showPay($('pay')); if (G.mode === 'menu') { menu(); lobbyHello(); } else { buildBar(); wallet(); } netLabel(); chatUi();
 }
 let bT, tT; function banner(a, b) { if (G.mode !== 'play') return; $('b1').textContent = a; $('b2').textContent = b || ''; const e = $('banner'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); clearTimeout(bT); bT = setTimeout(() => e.classList.remove('go'), 2300); }
 function toast(s) { const e = $('toast'); e.textContent = s; e.style.opacity = 1; clearTimeout(tT); tT = setTimeout(() => e.style.opacity = 0, 1100); }
-const nmTd = e => { const d = el('td', 'nm', e.name + (e.bot ? ` (${tr('bot')})` : '')), r = e === G.me ? myRole() : e.pid && roleOf(e.pid); if (r) d.append(badge(r)); return d; };
+const nmTd = e => { const d = el('td', 'nm', e.name), r = e === G.me ? myRole() : e.pid && roleOf(e.pid); if (r) d.append(badge(r)); return d; };
 function chatLine(e, s) { if (!s) return; const p = el('p'), b = el('b', '', e.name + ': '); if (teamGame()) b.style.color = TEAM[e.team].css; p.append(badge(e === G.me ? myRole() : e.pid && roleOf(e.pid)), b, s); pushChat(p); } function sysChat(s) { pushChat(el('p', 'sys', s)); } function pushChat(p) { const c = $('chat'); c.append(p); while (c.children.length > 6) c.firstChild.remove(); setTimeout(() => p.remove(), 14000); }
 
 // ---------- nastavení ----------

@@ -107,52 +107,56 @@ o=vec4(shade(col.rgb,n,w,.85+.5*r,col.a,.5),1.);}`,
   // postavy a zbraně: barva a povrch ve vrcholech, látka a maskáč se dopočítají tady
   chV: `#version 300 es
 layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec4 a;layout(location=3)in vec3 b;layout(location=4)in mat4 M;layout(location=8)in vec4 c;
-uniform mat4 uVP;out vec3 w,vn_,lp;out vec4 base;out vec3 inf;flat out vec3 emi;flat out float fxv;
-void main(){fxv=floor(c.a/10.+.001);vec4 q=M*vec4(p,1.);w=q.xyz;lp=p;mat3 R=mat3(M);vn_=R*(n/vec3(dot(R[0],R[0]),dot(R[1],R[1]),dot(R[2],R[2])));base=vec4(a.rgb+c.rgb*a.w+c.rgb*.58*b.x,c.a-10.*fxv);inf=b;emi=vec3(0);if(b.y>9.5){base.rgb=a.rgb;float k=b.x;emi=vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.;inf.x=0.;}gl_Position=uVP*q;}`,
+uniform mat4 uVP;uniform vec3 uEye;out vec3 w,vn_,lp,we;out vec4 base;out vec3 inf;flat out float fs;flat out vec3 emi;flat out float fxv;
+void main(){fxv=floor(c.a/10.+.001);vec4 q=M*vec4(p,1.);w=q.xyz;we=w-uEye;lp=p;mat3 R=mat3(M);vn_=R*(n/vec3(dot(R[0],R[0]),dot(R[1],R[1]),dot(R[2],R[2])));base=vec4(a.rgb+c.rgb*a.w+c.rgb*.58*b.x,c.a-10.*fxv);inf=b;fs=b.y;emi=vec3(0);if(b.y>9.5){base.rgb=a.rgb;float k=b.x;emi=vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.;inf.x=0.;}gl_Position=uVP*q;}`,
   chF: `#version 300 es
-precision highp float;in vec3 w,vn_,lp;in vec4 base;in vec3 inf;flat in vec3 emi;flat in float fxv;uniform float uT;out vec4 o;${LIGHT_GLSL}
+precision highp float;in vec3 w,vn_,lp,we;in vec4 base;in vec3 inf;flat in float fs;flat in vec3 emi;flat in float fxv;uniform float uT;out vec4 o;${LIGHT_GLSL}
 float h3(vec3 p){p=fract(p*vec3(.1031,.1130,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);return mix(mix(mix(h3(i),h3(i+e.yxx),f.x),mix(h3(i+e.xyx),h3(i+e.yyx),f.x),f.y),mix(mix(h3(i+e.xxy),h3(i+e.yxy),f.x),mix(h3(i+e.xyy),h3(i+e.yyy),f.x),f.y),f.z);}
+// vzor, který je menší než bod obrazovky, se plynule změní na svůj průměr; jinak by při pohybu zrnil a poskakoval
+float PX;float nf(vec3 p,float f){float k=smoothstep(.28,1.,PX*f);return k>=1.?.5:mix(n3(p),.5,k);}
 void main(){
-  vec3 n=normalize(vn_),v=normalize(uEye-w),a=base.rgb;float d=length(uEye-w),nr=clamp(1.4-d/4.5,0.,1.),g=.04,em=base.a,h=0.,ao=inf.z;int s=int(inf.y+.5);vec3 q=lp+7.;
+  vec3 n=normalize(vn_),v=normalize(uEye-w),a=base.rgb;float d=length(uEye-w),nr=clamp(1.4-d/4.5,0.,1.),g=.04,em=base.a,h=0.,ao=inf.z;int s=int(fs+.5);vec3 q=lp+7.;PX=max(length(dFdx(lp)),length(dFdy(lp)));float UF=20.,NV=smoothstep(.18,.9,length(dFdx(n))+length(dFdy(n))),W=PX*22.;
   if(s==1||s==2){
-    if(s==2){float k=n3(q*vec3(17.,24.,17.))*.62+n3(q*vec3(43.,52.,43.))*.38;vec3 c=a;a=mix(c*.95,c*.52,smoothstep(.5,.54,k));a=mix(a,min(c*1.5+.04,vec3(1.)),smoothstep(.55,.59,n3(q.zxy*vec3(21.,26.,21.)+9.)*.65+k*.2+.1));}
-    a*=.66+.26*n3(q*9.);h=(n3(q*vec3(26.,48.,26.))+.5*n3(q*vec3(70.,95.,70.)))*.0045+(sin(q.x*1500.)*sin(q.y*1500.)+sin(q.z*1500.)*sin(q.y*1500.))*.00006*nr*step(d,1.6);}
-  else if(s==3){a*=.85+.3*n3(q*14.);h=n3(q*260.)*.0005*nr;g=.13;}
-  else if(s==4){float k=n3(q*vec3(30.,30.,9.)),z=n3(q*vec3(160.,160.,14.));a*=.8+.3*k;a=mix(a,a*1.5+.05,smoothstep(.72,.86,z*.7+k*.35)*.45);vec3 r=reflect(-v,n);a*=.72+.65*smoothstep(-.35,.8,r.y);h=n3(q*90.)*.0003*nr;g=.95;}
-  else if(s==5){a*=.93+.14*n3(q*38.);h=n3(q*420.)*.00022*nr;g=.14;float b=step(.045,lp.y)*step(lp.z,-.005)*smoothstep(.135,.115,lp.y);a=mix(a,vec3(.42,.35,.31),b*.3*(.6+.6*n3(q*700.)));a+=vec3(.05,.012,.0)*pow(1.-max(dot(n,v),0.),2.);}
+    if(s==2){float k=nf(q*vec3(17.,24.,17.),24.)*.62+nf(q*vec3(43.,52.,43.),52.)*.38;vec3 c=a;a=mix(c*.95,c*.52,smoothstep(.5-W,.54+W,k));a=mix(a,min(c*1.5+.04,vec3(1.)),smoothstep(.55-W*.5,.59+W,nf(q.zxy*vec3(21.,26.,21.)+9.,26.)*.65+k*.2+.1));}
+    a*=.66+.26*nf(q*9.,9.);h=(nf(q*vec3(26.,48.,26.),48.)+.5*nf(q*vec3(70.,95.,70.),95.))*.0045+(sin(q.x*1500.)*sin(q.y*1500.)+sin(q.z*1500.)*sin(q.y*1500.))*.00006*nr*(1.-smoothstep(.12,.3,PX*240.));}
+  else if(s==3){a*=.85+.3*nf(q*14.,14.);h=nf(q*260.,260.)*.0005*nr;g=.13;}
+  else if(s==4){float k=nf(q*vec3(30.,30.,9.),30.),z=nf(q*vec3(160.,160.,14.),160.);a*=.8+.3*k;a=mix(a,a*1.5+.05,smoothstep(.72,.86,z*.7+k*.35)*.45);vec3 r=reflect(-v,n);a*=.72+.65*smoothstep(-.35,.8,r.y);h=nf(q*90.,90.)*.0003*nr;g=.95;}
+  else if(s==5){a*=.93+.14*nf(q*38.,38.);h=nf(q*420.,420.)*.00022*nr;g=.14;float b=step(.045,lp.y)*step(lp.z,-.005)*smoothstep(.135,.115,lp.y);a=mix(a,vec3(.42,.35,.31),b*.3*(.6+.6*nf(q*700.,700.)));a+=vec3(.05,.012,.0)*pow(1.-max(dot(n,v),0.),2.);}
   else if(s==6){em=max(em,.95);}
-  else if(s==7){float k=n3(q*vec3(210.,26.,120.));a*=.6+.75*k;h=k*.0022;g=.3;}
+  else if(s==7){float k=nf(q*vec3(210.,26.,120.),210.);a*=.6+.75*k;h=k*.0022;g=.3;}
   else if(s==8){ // broušený krystal: světlo zevnitř, jiskry, lom podle plošek
-    float f=pow(1.-abs(dot(n,v)),1.6),k=n3(q*vec3(60.,90.,60.)),t=n3(q*24.+n*3.);a=mix(a*.55,min(a*1.25+.12,vec3(1.)),t*.6+k*.3);a+=vec3(.55)*smoothstep(.8,.97,n3(q*150.+v*4.))*nr;ao=1.;em=clamp(.16+.34*(1.-f)*t+base.a*.55,0.,.95);g=1.7;}
+    float f=pow(1.-abs(dot(n,v)),1.6),k=nf(q*vec3(60.,90.,60.),90.),t=nf(q*24.+n*3.,24.);a=mix(a*.55,min(a*1.25+.12,vec3(1.)),t*.6+k*.3);a+=vec3(.55)*smoothstep(.8,.97,nf(q*150.+v*4.,150.))*nr;ao=1.;em=clamp(.16+.34*(1.-f)*t+base.a*.55,0.,.95);g=1.7;}
   else if(s==9){ // kovaný a rytý kov
-    float k=n3(q*vec3(26.,26.,26.)),z=n3(q*120.);vec3 u=q*vec3(46.,46.,46.);u+=1.4*vec3(n3(u*.45),n3(u.yzx*.45),n3(u.zxy*.45));
-    float l=abs(sin(u.x*1.1+u.y*1.6)*.5+sin(u.z*1.7-u.y*1.1)*.5),e=(1.-smoothstep(.02,.16,l))*nr;
+    float k=nf(q*vec3(26.,26.,26.),26.),z=nf(q*120.,120.);vec3 u=q*vec3(46.,46.,46.);u+=1.4*vec3(nf(u*.45,UF),nf(u.yzx*.45,UF),nf(u.zxy*.45,UF));
+    float l=abs(sin(u.x*1.1+u.y*1.6)*.5+sin(u.z*1.7-u.y*1.1)*.5),e=(1.-smoothstep(.02,.16,l))*nr*(1.-smoothstep(.2,.7,PX*46.));
     a*=.74+.34*k;a*=1.-.16*e;a=mix(a,a*1.45+.05,smoothstep(.7,.85,z*.55+k*.5)*.5);vec3 r=reflect(-v,n);a*=.74+.62*smoothstep(-.35,.8,r.y);h=z*.0003*nr;g=.8;}
+  else if(s==14){ // krev: tmavá, mokrá, odráží oblohu
+    float k=nf(vec3(w.x*7.,w.y*7.,w.z*7.),7.);a*=.72+.5*k;n=normalize(n+(vec3(nf(w*19.,19.),.5,nf(w*19.+5.,19.))-.5)*.16);float y=reflect(-v,n).y,f=.02+.28*pow(1.-max(dot(n,v),0.),4.);gEmi+=mix(uFog*.3,uSkyA*.45,smoothstep(0.,.7,y))*f;g=.16;}
   else if(s==13){float f=pow(.5+.5*sin(lp.z*26.+lp.y*14.+uT*3.2),6.);a=mix(a*.8,mix(a,vec3(1.),.62),f);em=max(em,.95);} // energie proudící kanálky
   else if(s==12){ // zrcadlový kov (zlato, stříbro): odráží oblohu a zem mapy, světla, slunce a pruhy studiových světel
-    n=normalize(n+(vec3(n3(q*70.),n3(q*70.+31.),n3(q*70.+57.))-.5)*.016*nr);vec3 r=reflect(-v,n);r=normalize(r+vec3(lp.z*.5,lp.z*.55+lp.y*1.6-.1,0.));float y=r.y,z=atan(r.z,r.x),f=pow(1.-max(dot(n,v),0.),4.);
+    n=normalize(n+(vec3(nf(q*70.,70.),nf(q*70.+31.,70.),nf(q*70.+57.,70.))-.5)*.016*nr);vec3 r=reflect(-v,n);r=normalize(r+vec3(lp.z*.5,lp.z*.55+lp.y*1.6-.1,0.));float y=r.y,z=atan(r.z,r.x),f=pow(1.-max(dot(n,v),0.),4.);
     vec3 sky=mix(vec3(.42)+uFog*1.1,vec3(.10)+uSkyA*.42,smoothstep(.05,.85,y)),gr=mix(vec3(.19)+uGroundA*.18,vec3(.05)+uGroundA*.25,smoothstep(0.,-.75,y)),e=mix(gr,sky,smoothstep(-.03,.05,y));
     e*=.82+.36*n3(r*2.6+4.);e+=1.05*smoothstep(.30,.36,y)*(1.-smoothstep(.50,.57,y))*smoothstep(-.25,.35,sin(z*3.+.8));e+=.5*smoothstep(-.42,-.36,y)*(1.-smoothstep(-.26,-.2,y))*smoothstep(.1,.5,sin(z*2.+2.));
     e+=uSunCol*(pow(max(dot(r,uSun),0.),240.)*3.5+pow(max(dot(r,uSun),0.),22.)*.35);for(int i=0;i<4;i++){vec3 L=uPL[i].xyz-w;float D=length(L);e+=uPC[i]*pow(max(dot(r,L/max(D,.01)),0.),48.)*2.2/(1.+D*D*.06);}
-    float sw=pow(.5+.5*sin((lp.z*1.0+lp.y*.8)*7.-uT*.9),34.);e+=sw*.55*smoothstep(-.5,.6,y);
-    a=mix(a*e*1.12,e*mix(a,vec3(1.),.6),f*.65)+a*vec3(1.1)*smoothstep(1.05,1.9,e.g)*.5;a+=(.6+a)*smoothstep(.90,.985,n3(q*95.+r*7.))*.55*nr;a=min(a,vec3(1.7));em=.86;ao=mix(1.,ao,.8);g=.5;}
+    e=mix(e,vec3(.40)+uFog*.22,NV*.7);float sw=pow(.5+.5*sin((lp.z*1.0+lp.y*.8)*7.-uT*.9),34.);e+=sw*.55*smoothstep(-.5,.6,y);
+    a=mix(a*e*1.12,e*mix(a,vec3(1.),.6),f*.65)+a*vec3(1.1)*smoothstep(1.05,1.9,e.g)*.5;a+=(.6+a)*smoothstep(.90,.985,nf(q*95.+r*7.,95.))*.55*nr*(1.-NV);a=min(a,vec3(1.7));em=.86;ao=mix(1.,ao,.8);g=.5;}
   else if(s>=10){ // materiál z GLB: barva, kovovost, drsnost a záře ze souboru
     float me=clamp((inf.y-10.)/.9,0.,1.),ro=inf.z;ao=1.;em=0.;vec3 r=reflect(-v,n);float sky=smoothstep(-.35,.8,r.y);a*=mix(1.,.78+.6*sky*(1.25-ro),me);g=mix(.9,.06,ro)*mix(.6,1.3,me);gEmi=pow(emi,vec3(2.2))*(.55+1.3*base.a);}
   if((s==4||s==9)&&min(base.r,min(base.g,base.b))>.76){ // leštěné stříbro: tmavá zem, jasný obzor a pruhy světel
-    vec3 r=reflect(-v,n);float m=.5+.5*r.y+.03*(n3(q*40.)-.5),z=atan(r.z,r.x),l=s==9?clamp(a.g/base.g,.55,1.1):1.;float c=mix(mix(.55,.17,smoothstep(.05,.49,m)),mix(1.3,.42,smoothstep(.5,.95,m)),smoothstep(.465,.535,m));
-    c+=.75*smoothstep(.62,.66,m)*(1.-smoothstep(.7,.76,m))*(.5+.5*sin(z*3.+1.));c+=.5*pow(1.-max(dot(n,v),0.),4.);a=vec3(.86,.9,.97)*sqrt(clamp(c,0.,1.6))*.86*l;g=1.6;}
+    vec3 r=reflect(-v,n);float m=.5+.5*r.y+.03*(nf(q*40.,40.)-.5),z=atan(r.z,r.x),l=s==9?clamp(a.g/base.g,.55,1.1):1.;float c=mix(mix(.55,.17,smoothstep(.05,.49,m)),mix(1.3,.42,smoothstep(.5,.95,m)),smoothstep(.465,.535,m));
+    c+=.75*smoothstep(.62,.66,m)*(1.-smoothstep(.7,.76,m))*(.5+.5*sin(z*3.+1.));c+=.5*pow(1.-max(dot(n,v),0.),4.);c=mix(c,.72,NV*.7);a=vec3(.86,.9,.97)*sqrt(clamp(c,0.,1.6))*.86*l;g=1.6;}
   if(fxv>.5){ // světelné animace: 1 zlatý proud, 2 oheň, 3 blesky, 4 duha, 5 mráz, 6 temnota, 7 fialový dým
     float mk=s==9||s==4?1.:s==8?.5:s==3?.45:s==7?.2:s==1||s==2?.4:0.,E=0.,T=uT*.5;vec3 C=vec3(1.),p=lp;int F=int(fxv+.5);
     if(F==1){float b=.5+.5*sin((p.z+p.y)*20.-T*4.5);E=pow(b,6.)*1.1+.06;C=vec3(1.,.66,.2);}
-    else if(F==2){float k=n3(vec3(p.x*30.,p.y*22.-T*2.4,p.z*26.)+9.)*.62+n3(vec3(p.x*72.,p.y*52.-T*5.,p.z*62.)+9.)*.38;E=smoothstep(.46,.78,k)*1.9;C=mix(vec3(1.,.13,.01),vec3(1.,.62,.12),smoothstep(.58,.82,k));}
-    else if(F==3){float l=abs(n3(p*27.+vec3(0.,T*1.5,-T*1.1)+9.)-.5),l2=abs(n3(p*52.+vec3(T*2.,0.,T*1.6)+9.)-.5),f=smoothstep(.36,.66,n3(vec3(T*5.,3.,p.z*5.+9.)));E=(1.-smoothstep(0.,.06,l))*(.45+1.9*f)+(1.-smoothstep(0.,.03,l2))*f*.8;C=vec3(.22,.6,1.);}
+    else if(F==2){float k=nf(vec3(p.x*30.,p.y*22.-T*2.4,p.z*26.)+9.,30.)*.62+nf(vec3(p.x*72.,p.y*52.-T*5.,p.z*62.)+9.,72.)*.38;E=smoothstep(.46,.78,k)*1.9*(1.-.2*smoothstep(.3,1.,PX*30.))+.30*smoothstep(.3,1.,PX*30.);C=mix(vec3(1.,.13,.01),vec3(1.,.62,.12),smoothstep(.58,.82,k));}
+    else if(F==3){float l=abs(nf(p*27.+vec3(0.,T*1.5,-T*1.1)+9.,27.)-.5),l2=abs(nf(p*52.+vec3(T*2.,0.,T*1.6)+9.,52.)-.5),f=smoothstep(.36,.66,nf(vec3(T*5.,3.,p.z*5.+9.),5.));E=(1.-smoothstep(0.,.06+PX*22.,l))*(.45+1.9*f)*.06/(.06+PX*14.)*(1.-smoothstep(.2,.8,PX*27.))+.10*smoothstep(.2,.8,PX*27.)+(1.-smoothstep(0.,.03+PX*42.,l2))*f*.8*.03/(.03+PX*26.)*(1.-smoothstep(.2,.8,PX*52.));C=vec3(.22,.6,1.);}
     else if(F==4){C=.5+.5*cos(6.283*(vec3(0.,.33,.67)+(p.z+p.y)*1.5-T*.3));C*=C;E=.55;a=mix(a,C,.35*mk);}
-    else if(F==5){float b=n3(p*vec3(14.,20.,14.)+vec3(0.,-T*.5,T*.3)+9.),t=n3(p*170.+9.);E=smoothstep(.52,.8,b)*.55+smoothstep(.78,.92,t)*(.5+.5*sin(T*4.+t*90.))*2.2;C=vec3(.45,.82,1.);}
-    else if(F==6){vec3 u=p*15.+9.;u+=1.8*vec3(n3(u+T*.35),n3(u.yzx-T*.3),n3(u.zxy+T*.25));float b=n3(u),t=n3(p*190.+9.);E=smoothstep(.42,.78,b)*.95+smoothstep(.84,.94,t)*(.5+.5*sin(T*3.+t*120.))*2.;C=mix(vec3(.28,.06,.95),vec3(.95,.2,.75),smoothstep(.5,.75,n3(u*.6+4.)));}
-    else if(F==7){vec3 u=vec3(p.x*13.,p.y*9.-T*1.1,p.z*11.)+9.;u+=1.5*vec3(n3(u*.9+T*.4),0.,n3(u.zxy*.9-T*.35));float b=n3(u)*.65+n3(u*2.3+3.)*.35;E=smoothstep(.4,.82,b)*.75;a=mix(a,vec3(.2,.1,.3),smoothstep(.3,.6,b)*.55*mk);C=mix(vec3(.24,.04,.62),vec3(.62,.24,1.),smoothstep(.55,.85,b));}
+    else if(F==5){float b=nf(p*vec3(14.,20.,14.)+vec3(0.,-T*.5,T*.3)+9.,20.),t=nf(p*170.+9.,170.);E=smoothstep(.52,.8,b)*.55+smoothstep(.78,.92,t)*(.5+.5*sin(T*4.+t*90.))*2.2;C=vec3(.45,.82,1.);}
+    else if(F==6){vec3 u=p*15.+9.;u+=1.8*vec3(nf(u+T*.35,UF),nf(u.yzx-T*.3,UF),nf(u.zxy+T*.25,UF));float b=nf(u,UF),t=nf(p*190.+9.,190.);E=smoothstep(.42,.78,b)*.95+smoothstep(.84,.94,t)*(.5+.5*sin(T*3.+t*120.))*2.;C=mix(vec3(.28,.06,.95),vec3(.95,.2,.75),smoothstep(.5,.75,nf(u*.6+4.,UF)));}
+    else if(F==7){vec3 u=vec3(p.x*13.,p.y*9.-T*1.1,p.z*11.)+9.;u+=1.5*vec3(nf(u*.9+T*.4,UF),0.,nf(u.zxy*.9-T*.35,UF));float b=nf(u,UF)*.65+nf(u*2.3+3.,UF*2.3)*.35;E=smoothstep(.4,.82,b)*.75;a=mix(a,vec3(.2,.1,.3),smoothstep(.3,.6,b)*.55*mk);C=mix(vec3(.24,.04,.62),vec3(.62,.24,1.),smoothstep(.55,.85,b));}
     gEmi+=C*E*mk;}
-  if(h!=0.){vec3 x=dFdx(w),y=dFdy(w),r1=cross(y,n),r2=cross(n,x);float t=dot(x,r1);n=normalize(abs(t)*n-sign(t)*(dFdx(h)*r1+dFdy(h)*r2));}
+  g*=1.-.75*NV;if(h!=0.){vec3 x=dFdx(we),y=dFdy(we),r1=cross(y,n),r2=cross(n,x);float t=dot(x,r1);n=normalize(abs(t)*n-sign(t)*(dFdx(h)*r1+dFdy(h)*r2));}
   if(!gl_FrontFacing&&dot(n,v)<0.)n=-n;
   float rim=pow(1.-max(dot(n,v),0.),3.);
   o=vec4(shade(a*mix(.55,1.,ao),n,w,ao*(.95+.7*rim),em,g*ao),1.);}`,
@@ -462,7 +466,8 @@ const Snd = {
       case 'head': tone(1500, 1500, .05, .25, 'sine'); tone(2250, 2250, .09, .22, 'sine', .04); break;
       case 'kill': tone(520, 520, .08, .22, 'triangle'); tone(780, 780, .09, .22, 'triangle', .07); tone(1040, 1040, .16, .22, 'triangle', .14); break;
       case 'hurt': tone(190, 90, .14, .4, 'sawtooth'); break;
-      case 'die': tone(340, 50, .5, .35, 'sawtooth'); break;
+      case 'padl': nz(260, 70, .16, .9); tone(90, 38, .16, .5); break;
+      case 'die': nz(900, 160, .2, .45); tone(340, 50, .5, .35, 'sawtooth'); break;
       case 'jump': tone(180, 300, .09, .12, 'sine'); break;
       case 'gate': tone(620, 90, .38, .3, 'sine'); tone(140, 980, .42, .16, 'triangle', .06); nz(700, 4200, .4, .32, 'bandpass'); break;
       case 'lvl': [392, 523, 659, 1047].forEach((f, i) => tone(f, f, i === 3 ? .5 : .12, .16, 'triangle', i * .09)); break;
