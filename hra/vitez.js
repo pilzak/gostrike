@@ -7,46 +7,85 @@ const Hlaska = {
   load(k, i) { const id = k + '-' + i; return this.b[id] ||= fetch('hlas-' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => Snd.ctx.decodeAudioData(b)).catch(() => { delete this.b[id]; return null; }); },
   async play(k, i, wait = 0) {
     const n = HLAS[k]; this.stop(); if (!n) return; Snd.start(); if (!Snd.ctx) return; i = (i % n + n) % n; const id = this.id = {}, t0 = Snd.ctx.currentTime, b = await this.load(k, i); if (!b || this.id !== id) return;
-    const c = Snd.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g); g.connect(Snd.out); const an = this.an = c.createAnalyser(); an.fftSize = 512; s.connect(an); s.start(Math.max(c.currentTime, t0 + wait)); this.cur = s; this.on = true; Music.tick(); s.onended = () => { if (this.cur === s) { this.cur = null; this.on = false; Music.tick(); } };
+    const c = Snd.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 1.15; s.connect(g); g.connect(Snd.out); const an = this.an = c.createAnalyser(); an.fftSize = 512; s.connect(an); this.od = Math.max(c.currentTime, t0 + wait); s.start(this.od); this.cur = s; this.on = true; Music.tick(); s.onended = () => { if (this.cur === s) { this.cur = null; this.on = false; Music.tick(); } };
   },
   stop() { this.id = null; const s = this.cur; this.cur = null; this.on = false; try { s?.stop(); } catch { } Music.tick(); },
+  // kolik sekund nahrávky už je opravdu slyšet (záporné = ještě nezačala)
+  cas() { const c = Snd.ctx; return this.on && c?.state === 'running' ? c.currentTime - (c.outputLatency || 0) - this.od : null; },
   // jak hlasitě se zrovna mluví, 0–1: podle toho loutka otevírá čelist
   lvl() { if (!this.on || !this.an) return 0; const d = this.buf ||= new Float32Array(512); this.an.getFloatTimeDomainData(d); let s = 0; for (const v of d) s += v * v; return Math.min(1, Math.sqrt(s / 512) * 5); },
   // v lobby se nahrávky střídají, ať nezní pořád stejná
   lobby(k) { this.play(k, this.last[k] = (this.last[k] ?? (Math.random() * 9 | 0)) + 1); }
 };
 
-const kf = (t, ...a) => { if (t <= a[0]) return a[1]; for (let i = 0; i + 3 < a.length; i += 2) if (t < a[i + 2]) { let u = (t - a[i]) / (a[i + 2] - a[i]); u = u * u * (3 - 2 * u); const p = a[i + 1], q = a[i + 3]; return Array.isArray(p) ? p.map((v, j) => lerp(v, q[j], u)) : lerp(p, q, u); } return a[a.length - 1]; };
+// plynulá křivka přes zadané body [čas, hodnota, …]: v bodech na cestě nezastavuje, jen na kraji a ve vrcholu, a nikdy nepřekmitne; e = sklon na konci
+const skl = (h0, d0, h1, d1) => d0 * d1 <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1);
+const krivka = (t, a, e) => {
+  const n = a.length; if (t <= a[0]) return a[1] + (t - a[0]) * e; if (t >= a[n - 2]) return a[n - 1] + (t - a[n - 2]) * e;
+  let i = 0; while (t >= a[i + 2]) i += 2;
+  const h = a[i + 2] - a[i], d = (a[i + 3] - a[i + 1]) / h, u = (t - a[i]) / h, v = 1 - u;
+  const m0 = i ? skl(a[i] - a[i - 2], (a[i + 1] - a[i - 1]) / (a[i] - a[i - 2]), h, d) : e, m1 = i + 4 < n ? skl(h, d, a[i + 4] - a[i + 2], (a[i + 5] - a[i + 3]) / (a[i + 4] - a[i + 2])) : e;
+  return a[i + 1] * v * v * (1 + 2 * u) + a[i + 3] * u * u * (3 - 2 * u) + h * u * v * (m0 * v - m1 * u);
+};
+const kf = (t, ...a) => krivka(t, a, 0);
+const uder = (t, a, b) => clamp((t - a) / (b - a), 0, 1) ** 2; // rozjíždí se a zastaví až o cíl
+// načasování na nahrávku: w = kdy po konci kola hlas začne, m = [čas ve scéně, čas v animaci, …], d = [čas v nahrávce, síla, …] slova s důrazem
+const RYTMUS = {
+  fox: [
+    { w: .5, m: [0, 0, 1.52, 1.15, 2.65, 2.3, 3.9, 3.5], d: [.3, .6, 1.27, .8, 2.15, 1, 2.57, .5, 3.04, .8, 3.48, .8] },
+    { w: 1, m: [0, 0, 1.15, 1.15, 2.3, 2.3], d: [.3, .8, 1.48, .8, 1.76, 1, 2.12, .9] },
+    { w: .9, m: [0, 0, 1.13, 1.15, 2.27, 2.3], d: [.2, .7, 1.37, .7, 1.76, .7, 2.42, .6, 2.81, .5, 3.56, .9, 4.24, 1, 4.81, .9] }],
+  knight: [
+    { w: 1.05, m: [0, 0, 1.6, 1.6, 1.98, 1.76, 2.44, 2.12, 3.3, 2.85], d: [.55, 1, 1.39, .7] },
+    { w: .75, m: [0, 0, 1.62, 1.6, 2.12, 1.74, 2.58, 2.12, 3.1, 2.82], d: [.34, .5, .87, 1, 1.34, .7, 1.83, .9, 2.32, .7, 2.77, .7] }],
+  zombie: [{ w: 1.9, m: [0, 0, 1, 1], d: [.29, .8, 1.03, .9, 2.4, .8, 3.08, .8, 3.61, .7, 4.08, 1] }],
+  puppet: [
+    { w: 1, m: [0, 0, 1.9, 1.7, 3.5, 3.1, 3.95, 3.7, 4.37, 4.12, 5.3, 5.05], d: [.3, .6, .9, .9, 2.5, 1, 3.37, 1] },
+    { w: 1, m: [0, 0, 1.6, 1.4, 3.2, 2.6, 3.57, 3.1, 4.24, 3.45, 4.64, 3.75, 5.2, 4.12, 5.84, 5.07, 6.6, 5.83], d: [.37, .4, .86, .5, 2.57, 1, 3.24, .7, 3.64, .7, 4.84, .9, 5.36, .6, 5.73, .8, 6.46, 1, 7.1, .7, 7.61, 1, 8.56, .7, 9.32, .5] },
+    { w: 1, m: [0, 0, 2.2, 1.6, 3.5, 2.55, 4.02, 3.1, 4.34, 3.45, 4.7, 3.75, 5.4, 4.12, 6.1, 5.07, 6.9, 5.87], d: [.41, .8, 1.14, .9, 1.43, .9, 1.97, .9, 3.02, .7, 3.7, 1, 4.25, .8, 5.3, .7] },
+    { w: 1, m: [0, 0, 1.7, 1.7, 2.6, 2.85, 2.9, 3.1, 3.3, 3.5, 3.6, 3.75, 3.95, 4.12, 5.59, 5.17, 6.4, 6], d: [.2, 1, .73, .9, 2.86, .7, 3.5, .9, 4.59, .6] },
+    { w: 1, m: [0, 0, 2.2, 1.7, 3.6, 2.75, 4.07, 3.1, 4.44, 3.45, 4.95, 3.75, 5.85, 4.14, 6.65, 5.17, 7.5, 6.02], d: [.53, .7, 1.45, .8, 1.87, .6, 3.07, .6, 3.72, .6, 4.03, .7, 4.85, 1, 5.65, .7] }]
+};
+// důraz ve větě: krátké přikývnutí, které vrcholí přesně na slově; s = střídavě na jednu a druhou stranu
+const duraz = (d, x) => { let k = 0, s = 0; for (let i = 0; i < d.length; i += 2) { const y = x - d[i], b = y < -.2 || y > .42 ? 0 : (.5 + .5 * Math.cos(Math.PI * y / (y < 0 ? .2 : .42))) * d[i + 1]; k += b; s += i & 2 ? b : -b; } return [Math.min(k, 1.1), s]; };
+// dvojitý měkký filtr přes všechny klouby, ať na sebe pohyby navazují bez trhnutí; póza se počítá o PREDSTIH napřed, takže se nic neopožďuje
+const TAU = .036, PREDSTIH = TAU * 2;
+const hladce = (q, a, b, dt) => {
+  const v = [a.lean, a.roll, a.twist, ...a.head]; for (const s of [-1, 1]) v.push(a.hip(s), a.knee(s), a.out(s), ...a.hand(s), ...a.pole(s));
+  const F = q.f ||= [v.slice(), v.slice()], k = 1 - Math.exp(-dt / TAU); for (let i = 0; i < v.length; i++) { F[0][i] += (v[i] - F[0][i]) * k; F[1][i] += (F[0][i] - F[1][i]) * k; }
+  const o = F[1], g = i => s => o[(s < 0 ? 6 : 15) + i], g3 = i => s => o.slice((s < 0 ? 6 : 15) + i, (s < 0 ? 6 : 15) + i + 3), p = { ...b, lean: o[0], roll: o[1], twist: o[2], head: o.slice(3, 6), hip: g(0), knee: g(1), out: g(2), hand: g3(3), pole: g3(6) };
+  p.y = naZem(p) + b.y - naZem(b); return p;
+};
 // výška, při které se níž položená noha dotkne země
-const naZem = p => { let y = 0; for (const s of [-1, 1]) y = Math.max(y, (.43 * Math.cos(p.hip(s)) + .49 * Math.cos(p.hip(s) + p.knee(s))) * Math.cos(p.out(s))); return y - .92; };
+const naZem = p => { const [a, b] = [-1, 1].map(s => (.43 * Math.cos(p.hip(s)) + .49 * Math.cos(p.hip(s) + p.knee(s))) * Math.cos(p.out(s))), h = Math.max(.02 - Math.abs(a - b), 0); return Math.max(a, b) + h * h / .08 - .92; };
 // ev = zvuky [čas, jméno, hlasitost]
-const KOUS = [1.9, 4, 6.2, 8.5, 10.8, 13.1, 15.4]; // kdy zombie kousne
+const KOUS = [1, 7, 9.2, 11.5, 13.8, 16.1]; // kdy zombie kousne: jednou před hláškou, pak až domluví
 const VITEZ = {
   // stojí na střeše, skočí dolů do záběru, ve vzduchu udělá salto, dopadne do dřepu; pak otočka a tlapka u tváře
-  fox: { col: 0xb050ff, ev: [[1.15, 'jump', .8], [2.3, 'step', 1.6], [2.32, 'heavy', .35]], f(t, e) {
-    const air = clamp((t - 1.15) / 1.15, 0, 1), fly = t > 1.15 && t < 2.3, cr = kf(t, .6, 0, 1.05, 1, 1.2, .2, 2.2, .3, 2.42, 1, 2.75, .8, 3.35, 0), k = kf(air, .16, 0, .86, 1), tuck = Math.sin(clamp((air - .1) / .8, 0, 1) * Math.PI), id = kf(t, 3.2, 0, 3.8, 1), sp = kf(t, 6.2, 0, 7.3, 1), bow = kf(t, 7.8, 0, 8.5, 1, 9.2, 1, 10, 0);
+  fox: { col: 0xb050ff, tres: [2.3, .8], ev: [[1.15, 'jump', .8], [2.3, 'step', 1.6], [2.32, 'heavy', .35]], f(t, e) {
+    const air = clamp((t - 1.15) / 1.15, 0, 1), fly = t > 1.15 && t < 2.3, cr = kf(t, .6, 0, 1.05, 1, 1.2, .2, 2.2, .3, 2.42, 1, 2.75, .8, 3.35, 0), k = kf(air, .16, 0, .86, 1), tuck = Math.sin(clamp((air - .06) / .86, 0, 1) * Math.PI) ** 2, id = kf(t, 3.2, 0, 3.8, 1), sp = kf(t, 6.2, 0, 7.3, 1), bow = kf(t, 7.8, 0, 8.5, 1, 9.2, 1, 10, 0);
     e.ground = !fly; e.vy = fly ? 4 - 12 * air : 0;
     const p = { hip: s => cr * 1.0 + tuck * 1.25 + id * (s > 0 ? .16 : -.04) + bow * .1, knee: s => -cr * 1.75 - tuck * 1.6 - id * (s > 0 ? .34 : .02) - bow * .1, out: s => s * (.09 + cr * .16) };
-    const w = Math.sin(t * 5) * .035, up = clamp(id - bow, 0, 1) * (1 - Math.sin(clamp(sp, 0, 1) * Math.PI)), jump = Math.max(fly ? .8 : 0, cr);
+    const w = Math.sin(t * 5) * .035, up = clamp(id - bow, 0, 1) * (1 - Math.sin(clamp(sp, 0, 1) * Math.PI)), jump = Math.max(kf(t, .95, 0, 1.2, .85, 2.25, .85, 3, 0), cr);
     return { ...p, y: naZem(p), trav: t < 1.15 ? 0 : air, yaw: sp * Math.PI * 2 + id * -.12, root: fly ? [-k * Math.PI * 2, .95] : null, lean: -cr * .5 - bow * .8, roll: id * .05 * Math.sin(t * 1.6) - id * .05, twist: id * .18, head: [cr * .3 + bow * .25 - (1 - bow) * id * .05 - kf(t, .5, .35, 1.1, 0), id * -.12, id * (.16 + .05 * Math.sin(t * 1.6)) * (1 - bow)],
       hand: s => { const b = [s * mixA(.27, .44, jump), mixA(.93, 1.12, jump), mixA(-.02, .2, jump)], q = s > 0 ? [.235, 1.6 + w, -.2 - w * .5] : [-.235, .985, -.03], n = s > 0 ? [.1, 1.16, -.24] : [-.4, 1.05, .22]; return b.map((v, i) => lerp(lerp(v, q[i], up), n[i], bow)); }, pole: s => [s * .9, -.35, .45] };
   } },
   // drží v rukou mozek, kouše do něj a trhá; krev kape na zem
   zombie: { col: 0xff3a1c, ev: KOUS.flatMap(b => [[b - .05, 'mlask', .9], [b + .22, 'mlask', .6], [b + .8, 'mlask', .3]]), f(t, e) {
-    let n = 0; for (let i = 0; i < KOUS.length; i++) if (t > KOUS[i] - 1) n = i; const x = t - KOUS[n], d = n & 1 ? -1 : 1, near = kf(x, -.75, 0, -.12, 1, .2, 1, .7, 0), tear = kf(x, .1, 0, .28, 1, .42, .85, .9, 0), chew = x > .5 && x < 1.55 ? Math.sin((x - .5) * 13) * .06 * Math.sin((x - .5) / 1.05 * Math.PI) : 0, br = Math.sin(t * 2.1), look = (1 - near) * kf(Math.sin(t * .55), -.2, 0, .5, 1);
+    let n = 0; for (let i = 0; i < KOUS.length; i++) if (t > KOUS[i] - 1) n = i; const x = t - KOUS[n], d = n & 1 ? -1 : 1, near = kf(x, -.75, 0, -.12, 1, .2, 1, .7, 0), tear = kf(x, .1, 0, .28, 1, .42, .85, .9, 0), L = n ? 1.05 : .55, chew = x > .5 && x < .5 + L ? Math.sin((x - .5) * 13) * .06 * Math.sin((x - .5) / L * Math.PI) : 0, br = Math.sin(t * 2.1), look = (1 - near) * (t < 7 ? kf(t, 3.4, 0, 3.75, .8, 4.2, 0) : kf(Math.sin(t * .55), -.2, 0, .5, 1)); // v pauze mezi větami mrkne na mozek
     const p = { hip: s => s > 0 ? .34 : -.1, knee: s => -(s > 0 ? .48 : .16), out: s => s * .17 };
     return { ...p, y: naZem(p), lean: -.2 - near * .13 + tear * .16 + br * .012, roll: tear * d * -.06, twist: tear * d * .1, head: [-.24 * (1 - look) - near * .1 + tear * .42 + chew, look * .16 * Math.sin(t * .9) - tear * d * .22, tear * d * .24 + look * .1], pulse: .7 + near * .7 + br * .2,
       hand: s => [s * .098, 1.33, -.33].map((v, i) => lerp(v, [s * .098, 1.535 - tear * .1, -.27 - tear * .06][i], near) + (i === 1 ? br * .006 : 0)), pole: s => [s, -.75, .2], brain: Math.min(3, KOUS.filter(b => t > b + .15).length), bite: x > -.02 && x < .5 };
   } },
   // bodne do lebky na zemi, zapře se a protlačí ji mečem až do půlky čepele a do země, pak ji zvedne nad hlavu
-  knight: { col: 0x8a3cff, stab: 1.6, att: 2.6, ev: [[1.42, 'heavy', .7], [1.6, 'krup', 1.1], [1.9, 'krup', .8], [2.12, 'clack2', 1.1], [3.1, 'heavy', .4]], f(t, e) {
-    const pre = kf(t, .7, 0, 1.3, 1, 1.4, 1, 1.6, 0), hit = kf(t, 1.4, 0, 1.6, 1, 2.7, 1, 3.7, 0), push = kf(t, 1.68, 0, 2.15, 1, 2.75, 1, 3.6, 0), up = kf(t, 2.85, 0, 4.15, 1), br = Math.sin(t * 1.5) * .012, tw = t > 2.15 && t < 2.6 ? Math.sin((t - 2.15) * 21) * .02 : 0;
+  knight: { col: 0x8a3cff, tres: [1.6, 1, 2.12, .8], stab: 1.6, att: 2.6, ev: [[1.42, 'heavy', .7], [1.6, 'krup', 1.1], [1.9, 'krup', .8], [2.12, 'clack2', 1.1], [3.1, 'heavy', .4]], f(t, e) {
+    const pre = t < 1.36 ? kf(t, .55, 0, 1.3, 1) : 1 - uder(t, 1.36, 1.6), hit = t < 2 ? uder(t, 1.36, 1.6) : kf(t, 2.7, 1, 3.7, 0), push = t < 2.4 ? uder(t, 1.68, 2.12) : kf(t, 2.75, 1, 3.6, 0), up = kf(t, 2.85, 0, 4.15, 1), br = Math.sin(t * 1.5) * .012, tw = t > 2.15 && t < 2.6 ? Math.sin((t - 2.15) * 21) * .02 : 0;
     const p = { hip: s => .08 + hit * (s < 0 ? .35 : .1) + push * (s < 0 ? .95 : -.2), knee: s => -.1 - hit * .5 - push * (s < 0 ? .85 : .82), out: s => s * (.12 + hit * .05) };
     const h0 = [tw, 1.34 + pre * .22 - hit * .105 + push * .005, -.37 + hit * .1 - push * .085], top = [.3, 1.74, -.24 + br], h = h0.map((v, i) => lerp(v, top[i], up));
     return { ...p, y: naZem(p), lean: -.05 - hit * .25 - push * .25 + pre * .08 + up * .1 + br, roll: -up * .05 + tw, twist: up * .16, head: [-.22 * (1 - up) - hit * .1 + push * .12 + up * .34 + br, 0, -up * .06], hand: s => s > 0 ? h : h0.map((v, i) => lerp(v + (i === 1 ? -.08 : i === 0 ? -.01 : 0), [-.31, .97, -.06][i], kf(t, 2.8, 0, 3.6, 1))), pole: s => [s * .9, -.4 + up * (s > 0 ? .6 : 0) + push * .3, .3], gun: 33, tip: up, aim: kf(t, 1.2, 0, 1.5, 1, 2.6, 1, 3.1, 0), pulse: 1 + up * 1.2, slip: kf(t, 2.9, 0, 4.1, 1), push };
   } },
   // nitky ji zvednou ze země, odšroubuje si hlavu a roztočí ji na prstu jako basketbalový míč
-  puppet: { col: 0xffa040, ev: [[2.1, 'clack2', 1], [3.05, 'clack', .8], [3.4, 'clack', .8], [3.75, 'clack2', .8], [4, 'krup', .5], [5.15, 'jump', .5], [8.65, 'jump', .4], [12.15, 'jump', .4], [15.65, 'jump', .4]], f(t, e) {
+  puppet: { col: 0xffa040, tres: [4.02, .4], ev: [[2.1, 'clack2', 1], [3.05, 'clack', .8], [3.4, 'clack', .8], [3.75, 'clack2', .8], [4, 'krup', .5], [5.15, 'jump', .5], [8.65, 'jump', .4], [12.15, 'jump', .4], [15.65, 'jump', .4]], f(t, e) {
     const sit = kf(t, .55, 1, 1.25, 0), hoist = kf(t, .55, 0, 1.25, 1, 1.75, 1, 2.05, 0), g = kf(t, 2.25, 0, 2.85, 1), tw = kf(t, 3, 0, 3.2, .75, 3.35, .75, 3.55, 1.6, 3.7, 1.6, 3.9, 2.5), pull = kf(t, 3.95, 0, 4.3, 1), go = kf(t, 4.3, 0, 5, 1), J = Math.sin(clamp((t - 3) / .9, 0, 1) * Math.PI * 3) * (t < 3.9 ? 1 : 0), sw = Math.sin(t * 1.7) * go, z = (t - 5.05) % 3.5, slap = t > 4.8 ? kf(z, 0, 0, .12, 1, .3, 1, .75, 0) : 0;
     const p = { hip: s => sit * (s < 0 ? 1.85 : 1.5) + hoist * (s * .22 + .1) + go * (s < 0 ? .2 + sw * .05 : 0), knee: s => -sit * (s > 0 ? .12 : .5) - hoist * .4 - go * (s < 0 ? .3 : 0), out: s => s * (.085 + sit * .28) }, y0 = naZem(p);
     return { ...p, y: Math.max(y0, lerp(y0 + hoist * .3, -.775, sit)), lean: -sit * .5 + hoist * .12 + pull * (1 - go) * .1 + go * .04, roll: sit * .12 + sw * .035 + J * .05, twist: go * -.12 + J * .08, head: [-sit * .6 + hoist * .3, Math.min(tw, .4) * (1 - pull), sit * .3 - hoist * .2],
@@ -70,19 +109,30 @@ const Vitez = {
   on: null, t: 0,
   begin() {
     this.end(); const w = ranks()[0], ho = w && w.k > 0 && !w.bot && holoOf(w); if (!ho || !VITEZ[ho.k]) return;
-    this.on = { k: ho.k, team: w.team, e: mkEnt('vit', { ground: true, alive: true, own: true, w: -1, prot: 0, holo: ho, team: w.team }) }; this.t = 0; $('vnick').textContent = w.name; $('vholo').textContent = tr('h.' + ho.k).split(',')[0];
-    const n = Math.floor((Date.now() - G.ro) / PERIOD) + [...String(w.name)].reduce((a, c) => a + c.charCodeAt(0), 0); Hlaska.play(ho.k, n, 1.1); $('hud').classList.add('vit'); $('vitez').hidden = false;
-    if (cfg.q > 0) for (const m of { zombie: ['mozek3', 'mozek2', 'mozek1', 'mozek0'], knight: ['lebka'], puppet: ['prst'] }[ho.k] || []) if (!Mod.fine.has(m)) Mod.want(m); // ať jsou rekvizity hotové včas
+    this.on = { k: ho.k, team: w.team, e: mkEnt('vit', { ground: true, alive: true, own: true, w: -1, prot: 0, holo: ho, team: w.team }), i: Math.floor((Date.now() - G.ro) / PERIOD) + [...String(w.name)].reduce((a, c) => a + c.charCodeAt(0), 0) }; this.t = 0; $('vnick').textContent = w.name; $('vholo').textContent = tr('h.' + ho.k).split(',')[0];
+    Hlaska.play(ho.k, this.on.i, this.rytmus(this.on).w); $('hud').classList.add('vit'); $('vitez').hidden = false;
+    this.rekvizity(ho.k);
   },
+  rytmus: q => { const a = RYTMUS[q.k], n = a.length; return a[((q.i || 0) % n + n) % n]; },
+  rekvizity(k) { if (cfg.q > 0) for (const m of { zombie: ['mozek3', 'mozek2', 'mozek1', 'mozek0'], knight: ['lebka'], puppet: ['prst'] }[k] || []) if (!Mod.fine.has(m)) Mod.want(m); },
+  // těsně před koncem kola stáhne hlášky a rekvizity vedoucích hráčů, ať se závěr nezasekne a hlas začne včas
+  priprav() { for (const w of ranks().slice(0, 3)) { const k = !w.bot && holoOf(w)?.k; if (!HLAS[k]) continue; this.rekvizity(k); if (Snd.ctx) for (let i = 0; i < HLAS[k]; i++) Hlaska.load(k, i); } },
   end() { if (!this.on) return; this.on = null; Hlaska.stop(); $('hud').classList.remove('vit'); $('vitez').hidden = true; },
   // celá obrazovka: nejdřív je vítěz uprostřed, pak se posune vlevo a vpravo se objeví tabulka
   frame(dt) {
-    const q = this.on, k = q?.k; if (!q || !Skin.get(k)) return false; const t = this.t += dt, V = VITEZ[k], e = q.e, [x, y, z, A, roof] = MISTA[srvOf(G.srv).map]?.[k] || Object.values(MISTA)[0].fox, p = e.poz = V.f(t, e), u = roof ? p.trav : 1, D = roof ? roof[1] - y : 0; q.dt = dt; for (const [w, n, v] of V.ev || []) if (t - dt < w && t >= w) Snd.play(n, v);
+    const q = this.on, k = q?.k; if (!q || !Skin.get(k)) return false; 
+    // čas scény jemně dotahuje hodiny nahrávky, takže se od hlasu nerozejde ani při zaseknutí; animační čas t pak sedí na důrazy
+    const Y = this.rytmus(q), hl = Hlaska.cas(), rz = hl === null ? 0 : hl + Y.w - this.t, T = this.t += dt + (Math.abs(rz) < 2 ? clamp(rz * .12, -dt * .4, dt * .8) : 0), t0 = q.at || 0, t = q.at = Math.max(t0, krivka(T, Y.m, 1));
+    const V = VITEZ[k], e = q.e, [x, y, z, A, roof] = MISTA[srvOf(G.srv).map]?.[k] || Object.values(MISTA)[0].fox, pn = V.f(t + PREDSTIH, e), p = e.poz = hladce(q, pn, V.f(t, e), dt), u = roof ? p.trav : 1, D = roof ? roof[1] - y : 0;
+    const [du, ds] = duraz(Y.d, T - Y.w), hr = p.hand; p.head[0] -= du * .11; p.head[1] += ds * .07; p.head[2] += ds * .035; p.lean -= du * .03; if (p.off) p.off.b = du; else if (!p.gun || t > 4.2) p.hand = s => { const h = hr(s); h[1] += du * .022; h[2] -= du * .015; return h; };
+    q.dt = dt; for (const [w, n, v] of V.ev || []) if (t0 < w && t >= w) Snd.play(n, v);
     Object.assign(e, { x: roof ? lerp(roof[0], x, u) : x, y: y + .02 + (roof ? D + 5 * u - (D + 5) * u * u : 0), z: roof ? lerp(roof[2], z, u) : z, yaw: A + Math.PI + .22 + (p.yaw || 0), pitch: 0 });
     const d = k === 'puppet' ? kf(t, 0, 3.1, 1.4, 3.8, 4, 3.4) : k === 'fox' ? kf(t, 1.2, 4.7, 2.4, 4, 4.2, 3.25) : k === 'knight' ? kf(t, 1.6, 3.2, 2.8, 3.2, 4.2, 4.7) : kf(t, 0, 2.9, 5, 3.2), a = A + Math.sin(t * .22) * .1 - kf(t, 0, .22, 4, 0), H = d * .754, cy = H / 2 - H * .135 + (k === 'puppet' ? kf(t, 0, -.1, 1.4, .1, 3, 0) : 0), C = [x + Math.sin(a) * d, y + cy, z + Math.cos(a) * d];
     // u lišky kamera nejdřív hledí nahoru na střechu a skok sleduje
     let yw = a, pt = 0, fov = .72; if (roof) { const f = kf(t, 2, 1, 3, 0), T = [e.x - C[0], e.y + 1 - C[1], e.z - C[2]], l = Math.hypot(T[0], T[2]); yw = a + angDiff(Math.atan2(-T[0], -T[2]), a) * f; pt = Math.atan2(T[1], l) * f; fov = kf(t, .2, .42, 1.1, .5, 2.2, .72); }
-    G.cam = { m: M4.trs(...C, 1, 1, 1, pt, yw, 0), fov, off: kf(t, 3.1, 0, 4.6, -.5) }; R.frame(G.cam, G.t, () => { drawWorldDyn(G.t); this.world(q, p, t, A); }, null); e.poz = null; return true;
+    // náraz zatřese kamerou
+    for (let i = 0; i < (V.tres || []).length; i += 2) { const v = t - V.tres[i]; if (v > 0 && v < .6) { const a = V.tres[i + 1] * Math.exp(-v * 8) * Math.min(1, v * 40); pt += Math.sin(v * 46) * .009 * a; yw += Math.sin(v * 37 + 1) * .005 * a; } }
+    G.cam = { m: M4.trs(...C, 1, 1, 1, pt, yw, 0), fov, off: kf(T, 3.1, 0, 4.6, -.5) }; R.frame(G.cam, G.t, () => { drawWorldDyn(G.t); this.world(q, p, t, A); }, null); e.poz = null; return true;
   },
   world(q, p, t, A) {
     const e = q.e, c = hex(VITEZ[q.k].col), at = (s, y, f) => ({ x: e.x + Math.sin(A) * f + Math.cos(A) * s, y: e.y + y, z: e.z + Math.cos(A) * f - Math.sin(A) * s }), g = World.map.env.sunCol[0], k = g > 2 ? .5 : g > 1.5 ? .7 : .9;
@@ -115,7 +165,7 @@ const Vitez = {
   },
   // hlava mimo tělo: nejdřív se vyšroubuje, pak letí v ruce a nakonec se točí na prstu
   head(o, sk, e) {
-    if (o.go > .2) Mod.draw('prst', M4.mul(sk[12], M4.trs(0, 0, 0, 1.1, 1.1, 1.1)), WHITE3, 0, false); if (o.tw <= 0 && !o.pull) return; const H = sk[2], U = sk[1], F = M4.point(sk[12], 0, -.208, -.036), P = [0, 1, 2].map(i => lerp(H[12 + i] + U[4 + i] * o.pull * .17, F[i], o.go) + (i === 1 ? Math.sin(o.go * Math.PI) * .12 : 0)), wob = o.go * .07;
+    if (o.go > .2) Mod.draw('prst', M4.mul(sk[12], M4.trs(0, 0, 0, 1.1, 1.1, 1.1)), WHITE3, 0, false); if (o.tw <= 0 && !o.pull) return; const H = sk[2], U = sk[1], F = M4.point(sk[12], 0, -.208, -.036), P = [0, 1, 2].map(i => lerp(H[12 + i] + U[4 + i] * o.pull * .17, F[i], o.go) + (i === 1 ? Math.sin(o.go * Math.PI) * .12 + (o.b || 0) * o.go * .03 : 0)), wob = o.go * .07;
     const base = o.pull > 0 ? M4.trs(...P, 1, 1, 1, Math.sin(o.spin * .31) * wob, e.yaw + (o.tw - .4 * (1 - o.pull)) * 1 + o.spin, Math.cos(o.spin * .27) * wob) : M4.mul(M4.trs(...P), M4.mul(rot3(H), M4.trs(0, 0, 0, 1, 1, 1, 0, Math.max(0, o.tw - .4), 0))), N = M4.mul(base, M4.trs(0, -.075 * o.go, 0, 1.07, 1.07, 1.07)), k = M4.mul(N, invM(H)); for (const i of [17, 18, 19]) sk[i] = M4.mul(k, sk[i]); sk[2] = N;
   },
   strings(sk, e, f) { // nitky od zápěstí, hlavy a kolen nahoru mimo obraz

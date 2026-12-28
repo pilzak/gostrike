@@ -99,4 +99,5 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 - Když skončí první hráč v Holo skinu, předvede na právě hrané mapě přes celou obrazovku svou animaci (po 3 s se posune vlevo a vpravo přijede tabulka) a všem na serveru zazní hláška. Vše je v `hra/vitez.js`: `VITEZ.<skin>.f(t)` vrací pózu v čase `t` sekund, místa na mapách jsou v `MISTA`, `kf(t, čas, hodnota, čas, hodnota…)` je plynulý přechod.
 - Hlášky jsou `hra/hlas-<skin>-<číslo>.mp3`, jejich počet je v `HLAS`. Po výhře se střídají podle kola, takže všichni slyší stejnou. V lobby zazní jen tomu, kdo si skin nasadí.
 - Rekvizity (lebka, mozek ve čtyřech stupních ukousnutí, prst) jsou v `hra/sdf.js`. Liška má v `MISTA` navíc střechu, ze které skáče; zvuky animací jsou v `ev`.
+- Načasování na hlas je v `RYTMUS` (`hra/vitez.js`), zvlášť pro každou nahrávku: `w` = kdy hlas začne, `m` = dvojice čas ve scéně / čas v animaci, `d` = slova s důrazem, na která postava přikývne. Při výměně nahrávky je potřeba přeměřit. Scéna se řídí hodinami nahrávky (`Hlaska.cas`), takže se s ní nerozejde.
 - Loutka u hlášky otevírá čelist podle hlasitosti nahrávky (`Hlaska.lvl`).
