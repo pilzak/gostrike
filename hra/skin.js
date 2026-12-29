@@ -1,7 +1,7 @@
 // Kreslení Holo skinů: jedna souvislá síť ohýbaná kostmi, vlastní materiály a srst.
 // Sítě se počítají předem nástrojem tools/holo.js a stahují se, až když je někdo potřebuje.
 'use strict';
-const NB = 26; // kostí v shaderu
+const NB = 34; // kostí v shaderu
 const SKIN_V = `uniform mat4 uVP,uB[${NB}];layout(location=0)in vec3 p;layout(location=1)in vec2 mo;layout(location=2)in vec4 nc;layout(location=3)in vec4 col;layout(location=4)in uvec4 bi;layout(location=5)in vec4 bw;
 mat4 skin(){return uB[bi.x]*bw.x+uB[bi.y]*bw.y+uB[bi.z]*bw.z+uB[bi.w]*bw.w;}`;
 const SKSH = {
@@ -15,17 +15,19 @@ void main(){mat4 S=skin();vec3 q=p*2.4,n=normalize(nc.xyz);sh=0.;
 precision highp float;precision highp int;${SKIN_V}
 void main(){gl_Position=uVP*(skin()*vec4(p*2.4,1.));}`,
   f: `#version 300 es
-precision highp float;precision highp int;precision highp sampler2DArray;in vec3 w,lp,ln,r0,r1,r2;in vec4 c;in vec3 a;in float sh;uniform float uT,uEm,uFur,uPulse;uniform vec4 uTeam;uniform sampler2DArray uTex;out vec4 o;${LIGHT_GLSL}
+precision highp float;precision highp int;precision highp sampler2DArray;in vec3 w,lp,ln,r0,r1,r2;in vec4 c;in vec3 a;in float sh;uniform float uT,uEm,uFur,uPulse,uLift;uniform vec4 uTeam;uniform sampler2DArray uTex;out vec4 o;${LIGHT_GLSL}
 vec4 tri(float l,float s,vec3 b,out vec3 g){vec4 x=texture(uTex,vec3(lp.zy*s,l)),y=texture(uTex,vec3(lp.xz*s,l)),z=texture(uTex,vec3(lp.xy*s,l));
  g=vec3(0.,x.y*2.-1.,x.x*2.-1.)*b.x+vec3(y.x*2.-1.,0.,y.y*2.-1.)*b.y+vec3(z.x*2.-1.,z.y*2.-1.,0.)*b.z;return x*b.x+y*b.y+z*b.z;}
+float hair(float s,vec3 b,float q){return texture(uTex,vec3(lp.zy*s,7.),q).z*b.x+texture(uTex,vec3(lp.xz*s,7.),q).z*b.y+texture(uTex,vec3(lp.xy*s,7.),q).z*b.z;}
 vec3 env(vec3 r,float ro){float h=r.y,s=mix(.06,.7,ro);vec3 k=mix(uGroundA*.8,uSkyA*1.25,smoothstep(-s,s,h));
  float a=atan(r.z,r.x),b=smoothstep(.55-s,.62,h)*(1.-smoothstep(.8,.86+s,h));k+=(uSkyA+uSunCol*.35)*b*(.55+.45*sin(a*3.))*1.5*(1.-.6*ro);k+=uSunCol*pow(max(dot(r,uSun),0.),mix(220.,8.,ro))*mix(2.2,.25,ro);return k;}
 void main(){
  int m=int(a.x+.5);vec3 b=pow(abs(ln),vec3(5.));b/=b.x+b.y+b.z;vec3 g=vec3(0),n=normalize(ln),v=normalize(uEye-w);mat3 R=mat3(r0,r1,r2);
  vec3 al=c.rgb;if(uTeam.a>.5)al=mix(al,uTeam.rgb*(.55+.6*dot(al,vec3(.34))),c.a);al=pow(al,vec3(2.2));
  float ao=a.y,cv=a.z*2.-1.,ro=.8,me=0.,sheen=0.,sss=0.,em=0.,k=0.;vec3 E=vec3(0);vec4 t;
- if(uFur>0.){t=tri(7.,14.,b,g);if(t.z<sh*.93)discard;float cl=vn(lp.xy*60.+lp.zy*47.);al*=mix(.34,1.12,sh)*(.82+.36*cl);ro=.75;sheen=.5*sh;g*=.25;ao=mix(.5,1.,sh);}
- else if(m==1){t=tri(0.,11.,b,g);al*=.5+.6*t.z;g*=.8;ro=.95;sheen=.3;al*=.86+.22*vn(lp.xy*23.+lp.z*17.);}
+ if(uFur>0.&&m==22){t=tri(7.,4.6,b,g);if(hair(4.6,b,-3.5)<sh*.9)discard;float cl=vn(lp.xy*34.+lp.zy*27.);al=al*mix(.3,1.,sh)+vec3(.045,.05,.066)*sh*sh*(.35+.65*cl);ro=.6;k=.01;sheen=.4*sh;g*=.5;ao=mix(.35,1.,sh);}
+ else if(uFur>0.){t=tri(7.,14.,b,g);if(t.z<sh*.93)discard;float cl=vn(lp.xy*60.+lp.zy*47.);al*=mix(.34,1.12,sh)*(.82+.36*cl);ro=.75;sheen=.5*sh;g*=.25;ao=mix(.5,1.,sh);}
+ else if(m==1||m==22){t=tri(0.,11.,b,g);al*=.5+.6*t.z;g*=.8;ro=.95;sheen=.3;al*=.86+.22*vn(lp.xy*23.+lp.z*17.);}
  else if(m==2){t=tri(1.,13.,b,g);al*=.7+.4*t.z;g*=.5;ro=.55;sheen=.25;}
  else if(m==3){t=tri(2.,9.,b,g);al*=.75+.35*t.z;g*=.6;ro=.42+.2*(1.-t.z);}
  else if(m==4){t=tri(3.,5.,b,g);float e=smoothstep(.12,.5,cv+.42*(t.z-.5)+.25*(t.w-.5));float d=smoothstep(.55,.95,t.w)*(1.-ao*.6);al=mix(al*(.55+.6*t.w),vec3(.5,.49,.47),e);al=mix(al,vec3(.12,.045,.016),clamp(d+smoothstep(.1,-.35,cv)*.45,0.,.75));me=mix(.25,1.,e);ro=mix(.55,.28,e)+.2*d;g*=.55;}
@@ -44,16 +46,18 @@ void main(){
  else if(m==16){t=tri(1.,21.,b,g);g*=.9;ro=.5;sheen=.4;float z=.55+.75*t.z;E=c.rgb*c.rgb*z*(.45+.55*mix(1.,uPulse,.8))*1.05;al*=.5;}
  else if(m==18){t=tri(5.,4.,b,g);vec4 u;vec3 g2;u=tri(2.,5.,b,g2);g=g*.35+g2*.08;float z=smoothstep(.5,.85,t.w);al*=(.72+.36*t.z)*(.95+.06*u.z);al=mix(al,vec3(.045,.03,.02),z*.75);al*=mix(1.,.5,smoothstep(.0,-.4,cv));k=.02;ro=.3+.3*(1.-t.z)+.2*z;}
  else if(m==19){t=tri(6.,2.6,b,g);vec4 u;vec3 g2;u=tri(5.,3.,b,g2);g=g*.8+g2*.3;al*=.5+.75*t.z;al=mix(al,al*.25,smoothstep(.72,.95,u.w)*.8);al=mix(al,al*1.35,smoothstep(.15,.6,cv)*.6);al*=mix(1.,.45,smoothstep(.0,-.4,cv));ro=.62+.2*(1.-t.z);k=.01;}
+ else if(m==20){al*=c.a>.01?.9:.34;k=.03;ro=.09;sss=.4;ao=mix(.55,1.,ao);E=al*(c.a>.01?.5*uPulse+.25:.05);}
+ else if(m==21){t=tri(2.,7.,b,g);vec4 u;vec3 g2;u=tri(5.,4.,b,g2);g=g*.22+g2*.35;al*=.3+.34*t.z;al*=mix(1.,.4,smoothstep(.0,-.4,cv));k=.012;ro=.19+.2*(1.-t.z)+.15*u.w;float f=1.-max(dot(normalize(R*ln),v),0.);E=(.5+.5*cos(6.283*(f*1.1+lp.y*.8+vec3(.55,.7,.85))))*vec3(.05,.07,.13)*pow(f,2.2);}
  else{ro=.6;}
  g-=n*dot(g,n);n=normalize(R*(n+g));if(dot(n,v)<0.)n=normalize(n-v*dot(n,v)*1.02);
  float nv=max(dot(n,v),.001),d=dot(n,uSun),s=d>-.3?shadow(w,normalize(R*ln)):0.;if(uFur>0.)d=d*.6+.35;
  vec3 L=uSunCol*s*mix(vec3(max(d,0.)),vec3(max((d+.35)/1.35,0.),max((d+.12)/1.12,0.),max(d,0.)),sss);L+=mix(uGroundA,uSkyA,n.y*.5+.5)*ao;
  vec3 F0=mix(vec3(.04+k),al,me),h=normalize(v+uSun);float r4=ro*ro;r4*=r4;float nh=max(dot(n,h),0.),q=nh*nh*(r4-1.)+1.;vec3 S=F0*min(r4/(3.14*q*q),30.)*.25*max(d,0.)*s*uSunCol*(ro<.7?1.:.4);
  for(int i=0;i<4;i++){vec3 z=uPL[i].xyz-w;float rr=uPL[i].w,z2=max(0.,1.-dot(z,z)/(rr*rr+.001));z=normalize(z);L+=uPC[i]*z2*z2*(.35+.65*max(dot(n,z),0.));S+=F0*uPC[i]*z2*z2*pow(max(dot(n,normalize(v+z)),0.),mix(160.,8.,ro))*mix(2.,.15,ro);}
- float fr=pow(1.-nv,5.);vec3 fF=F0+(max(vec3(1.-ro),F0)-F0)*fr;L*=mix(.45,.86,ao);vec3 C=al*(1.-me)*L+S+env(reflect(-v,n),ro)*fF*mix(.35,1.,ao)*(me>.5?1.25:1.);
- C+=al*sheen*pow(1.-nv,3.)*(uSkyA+.4*uSunCol)*ao;C+=mix(vec3(.10,.07,.16),uSkyA*.5,.4)*pow(1.-nv,3.5)*ao*.8;
+ float fr=pow(1.-nv,5.);vec3 fF=F0+(max(vec3(1.-ro),F0)-F0)*fr;L*=mix(.45,.86,ao);float ev=m>=20&&m<=22?1./(1.+(m==20?1.2:4.)*dot(uSkyA+uGroundA*.5,vec3(.33))):1.;/* černý skin zůstane černý i pod silným barevným světlem */L*=ev;vec3 C=al*(1.-me)*L+S+ev*env(reflect(-v,n),ro)*fF*mix(.35,1.,ao)*(me>.5?1.25:1.);
+ C+=al*sheen*pow(1.-nv,3.)*(uSkyA+.4*uSunCol)*ao;C+=mix(vec3(.10,.07,.16),uSkyA*.5,.4)*pow(1.-nv,3.5)*ao*ev*(m==22?.16*sh:.8);
  if(em>0.)C=c.rgb*c.rgb*mix(1.,uPulse,step(.5,c.a))*1.2;C+=E;C=mix(C,al*3.,uEm);
- C=mix(C,uFog,1.-exp(-pow(length(uEye-w)*uFogD,1.6)));C=C*(2.51*C+.03)/(C*(2.43*C+.59)+.14);o=vec4(pow(clamp(C,0.,1.),vec3(1./2.2)),1.);}`,
+ C=mix(C,uFog,1.-exp(-pow(length(uEye-w)*uFogD,1.6)));C=C*(2.51*C+.03)/(C*(2.43*C+.59)+.14);o=vec4(pow(clamp(C,0.,1.),vec3((m>=20&&m<=22?uLift:1.)/2.2)),1.);}`,
   // dlaždice materiálů spočítá grafická karta při prvním použití: xy sklon, z výška, w druhý vzor
   tv: `#version 300 es
 const vec2 P[3]=vec2[](vec2(-1,-1),vec2(3,-1),vec2(-1,3));out vec2 u;void main(){u=P[gl_VertexID]*.5+.5;gl_Position=vec4(P[gl_VertexID],0.,1.);}`,
@@ -108,7 +112,7 @@ const Skin = {
   // B = matice kostí ve světě; arm jen ruce (pohled z očí)
   draw(k, B, o) { const s = this.get(k); if (!s) return false; const b = new Float32Array(NB * 16); for (let i = 0; i < s.inv.length; i++) b.set(M4.mul(B[i] || B[0], s.inv[i]), i * 16); this.list.push({ s, b, em: 0, pulse: 1, lod: 0, ...o }); return true; },
   flush(depth, VP, eye, t) {
-    if (!this.list.length) return; const gl = R.gl, P = depth ? this.P.d : this.P.v; if (depth) { gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, VP); } else { R.common(P, VP, eye, t); gl.uniform1i(P.u.uTex, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.activeTexture(gl.TEXTURE0); }
+    if (!this.list.length) return; const gl = R.gl, P = depth ? this.P.d : this.P.v; if (depth) { gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uVP, false, VP); } else { R.common(P, VP, eye, t); gl.uniform1i(P.u.uTex, 1); gl.uniform1f(P.u.uLift, Math.max(1.12, (R.env?.lift || World.map?.env?.lift || 1) ** 1.9)); /* tmavé mapy se nakonec zesvětlují, černý skin by v nich zešedl */ gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tex); gl.activeTexture(gl.TEXTURE0); }
     for (const q of this.list) {
       gl.uniformMatrix4fv(P.u.uB, false, q.b); if (!depth) { gl.uniform1f(P.u.uEm, q.em); gl.uniform1f(P.u.uPulse, q.pulse); gl.uniform4f(P.u.uTeam, ...(q.team || [0, 0, 0]), q.team ? 1 : 0); }
       const lod = depth ? 1 : q.lod; for (const l of q.s.L) {

@@ -52,6 +52,8 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 - **Rozbitá loutka** (`puppet`) se kupuje stejně jako Revenant. Model je v `tools/puppet.js`, chůze na chůdách v `puppetGait` a cukání hlavy, čelist, drát a řetízky v `puppetPose` (`hra/holo.js`). Co je na prodej, určuje `holoSale` v `holo.go` a `HOLO_SALE` v `hra/gear.js`.
 - Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).
 
+- **Obsidian** (`crawler` a ženská varianta `crawlerf`) se kupuje stejně, zaplacené je pod `holo.3` a `holo.4`. Model obou je v `tools/crawler.js` (`node tools/crawler.js` a `node tools/crawler.js f`, každý asi 4 minuty). Chůze `crawlGait`, zadní nohy, oči a tlama `crawlPose` v `hra/holo.js`. Materiály 20 (oko), 21 (mokrý krunýř) a 22 (hrubá srst) v `hra/skin.js` se na zesvětlených mapách samy ztmaví (`uLift`). Hlášky zatím nemá: až budou nahrávky, přidat počet do `HLAS` a načasování do `RYTMUS` v `hra/vitez.js`. Test `tools/test/obsidian.py`.
+
 ## Žebříček
 
 - `top.go` drží statistiky všech hráčů (i hostů) a ukládá je do databáze pod klíč `top`. Součty posílá hra po každém zápase, server je ořízne na to, co se za uplynulý čas dá stihnout.

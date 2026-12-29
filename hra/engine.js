@@ -423,7 +423,7 @@ const Snd = {
   play(name, vol = 1, pan = 0, muf = 0) {
     const c = this.ctx; if (!c || vol < .015) return; const smp = this.shot[{ w1: 's1', w6: 's6', w3: 's3' }[name] || name]; if (smp) return this.sample(smp, vol, pan, 0, /^(s\d|w\d|bren)/.test(name) ? .96 + Math.random() * .08 : 1, muf); const t = c.currentTime, g = c.createGain(), p = c.createStereoPanner(); g.gain.value = vol; p.pan.value = clamp(pan, -1, 1); g.connect(p); p.connect(this.out);
     const tone = (f0, f1, len, v, type = 'square', dl = 0) => { const o = c.createOscillator(), e = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + dl); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dl + len); e.gain.setValueAtTime(v, t + dl); e.gain.exponentialRampToValueAtTime(.001, t + dl + len); o.connect(e); e.connect(g); o.start(t + dl); o.stop(t + dl + len); };
-    const nz = (f0, f1, len, v, type = 'lowpass') => { const s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + len); s.connect(f); f.connect(e); e.connect(g); s.start(t, Math.random() * .5, len); };
+    const nz = (f0, f1, len, v, type = 'lowpass', dl = 0) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); s.buffer = this.noise; f.type = type; f.frequency.setValueAtTime(f0, t + dl); f.frequency.exponentialRampToValueAtTime(f1, t + dl + len); e.gain.setValueAtTime(v, t + dl); e.gain.exponentialRampToValueAtTime(.001, t + dl + len); s.connect(f); f.connect(e); e.connect(g); s.start(t + dl, Math.random() * .5, len); };
     switch (name) {
       case 'w0': nz(900, 2600, .13, .35, 'bandpass'); break;
       case 'w1': nz(5200, 700, .09, .5); tone(330, 90, .07, .22); break;
@@ -475,6 +475,9 @@ const Snd = {
       case 'pick': tone(620, 930, .09, .25, 'triangle'); tone(930, 1240, .12, .22, 'triangle', .08); break;
       case 'clack': nz(1500, 500, .05, .3, 'bandpass'); tone(260, 150, .06, .16, 'triangle'); tone(1900, 1500, .05, .03, 'sine', .01); break; // dřevěná chůda, kovový hrot
       case 'krup': nz(2600, 700, .06, .55, 'bandpass'); nz(900, 260, .16, .5); tone(140, 60, .14, .4, 'triangle'); break; // meč projede lebkou
+      case 'drap': nz(5200, 2600, .028, .2, 'bandpass'); tone(1250, 520, .03, .07, 'triangle'); break; // dráp o zem
+      case 'praskot': for (let i = 0; i < 5; i++) nz(3600 - i * 300, 1500, .03, .16, 'bandpass', i * .055); break; // krunýř
+      case 'sykot': nz(5200, 2300, 1.15, .3, 'bandpass'); nz(1700, 600, .9, .26, 'bandpass', .06); tone(170, 62, .95, .12, 'sawtooth', .04); for (let i = 0; i < 9; i++) nz(2600, 1200, .035, .14, 'bandpass', .12 + i * .075); break; // zasyčení
       case 'mlask': nz(700, 1900, .09, .22, 'bandpass'); nz(1500, 380, .13, .26, 'bandpass'); tone(190, 95, .12, .12, 'sine', .04); break; // kousnutí
       case 'clack2': nz(1100, 320, .07, .42, 'bandpass'); tone(190, 95, .09, .24, 'triangle'); tone(1500, 1150, .07, .035, 'sine', .012); break;
       case 'step': nz(700, 250, .06, .16); break;

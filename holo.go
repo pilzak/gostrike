@@ -1,4 +1,4 @@
-// Holo skiny: liška patří majiteli, zombie a loutka se kupují za coiny (nebo je dá admin adminovi), temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
+// Holo skiny: liška patří majiteli, zombie, loutka a oba Obsidiany se kupují za coiny (nebo je dá admin adminovi), temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
 // O vlastnictví i nasazení rozhoduje server: hráč pošle žádost,
 // server ověří jeho roli a vlastnictví a výsledek rozešle všem pod totožností, kterou sám přidělil.
 // Pole ve stavu hráče nic neznamenají, takže podvržený skin nikdo jiný neuvidí.
@@ -13,17 +13,19 @@ import (
 )
 
 const (
-	holoFox    = "fox"    // jediný kus, patří majiteli hry (tomu, kdo zná OWNER_KEY)
-	holoZombie = "zombie" // kdokoli si ho koupí, nebo ho dá admin adminovi
-	holoPuppet = "puppet" // stejně jako zombie
-	holoKnight = "knight" // odměna za Top 5, nedá se udělit ani koupit
-	holoLogMax = 500
+	holoFox      = "fox"      // jediný kus, patří majiteli hry (tomu, kdo zná OWNER_KEY)
+	holoZombie   = "zombie"   // kdokoli si ho koupí, nebo ho dá admin adminovi
+	holoPuppet   = "puppet"   // stejně jako zombie
+	holoCrawler  = "crawler"  // Obsidian, stejně jako zombie
+	holoCrawlerF = "crawlerf" // Obsidian, ženská varianta
+	holoKnight   = "knight"   // odměna za Top 5, nedá se udělit ani koupit
+	holoLogMax   = 500
 )
 
-var holoAll = map[string]bool{holoFox: true, holoZombie: true, holoPuppet: true, holoKnight: true}
+var holoAll = map[string]bool{holoFox: true, holoZombie: true, holoPuppet: true, holoCrawler: true, holoCrawlerF: true, holoKnight: true}
 
 // co se kupuje a co může admin rozdávat
-var holoSale = map[string]bool{holoZombie: true, holoPuppet: true}
+var holoSale = map[string]bool{holoZombie: true, holoPuppet: true, holoCrawler: true, holoCrawlerF: true}
 
 type holoRec struct {
 	Own map[string]bool `json:"own"`

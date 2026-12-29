@@ -19,7 +19,7 @@ for (const s in GEAR) GEAR[s].forEach((o, i) => { const k = i - (S0[s] ?? 1e9), 
 const SETFX = { 2: 1, 10: 2, 11: 5, 12: 1, 13: 7, 19: 3 }, gearFx = (s, i) => S0[s] !== undefined && i >= S0[s] ? SETFX[i - S0[s]] || 0 : s === 'helm' && i === 14 ? 1 : s === 'armor' && i === 10 ? 4 : 0;
 for (const s in S0) for (const n in SETFX) GEAR[s][S0[s] + +n].p = Math.round(GEAR[s][S0[s] + +n].p * 2.4 / 50) * 50;
 for (const s in GEAR) for (const o of GEAR[s]) o.p *= 30; // výstroj zdražená stejně jako zbraně
-const HOLO_PRICE = 140000, HOLO_SALE = { zombie: 'holo.1', puppet: 'holo.2' }; // co je v záložce Holo na prodej a pod čím je v profilu zaplacené
+const HOLO_PRICE = 140000, HOLO_SALE = { zombie: 'holo.1', puppet: 'holo.2', crawler: 'holo.3', crawlerf: 'holo.4' }; // co je v záložce Holo na prodej a pod čím je v profilu zaplacené
 const itemFx = (s, i) => ARMS[s] ? WPN[ARMS[s][i].w].fx || 0 : gearFx(s, i);
 const isSet = (s, i) => S0[s] !== undefined && i >= S0[s];
 const palV = (i, team) => ({ id: 'p' + i % 5 + (team ? 't' + team : ''), f: (r, g, b, s) => { if (r > -10) return null; const k = -Math.round(r) - 9; return k === 1 && team ? hex(team) : hex(PALS[i % 5][k]); } });
