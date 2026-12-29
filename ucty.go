@@ -188,6 +188,14 @@ func (a *accounts) forget(match func(d string, s *session) bool) {
 	}
 }
 
+// Adresa hráče pro počítání pokusů. První položku X-Forwarded-For si může kdokoli vymyslet, hlavičku od Cloudflare (stojí před Renderem) ne.
+func clientIP(r *http.Request) string {
+	if ip := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); ip != "" {
+		return ip
+	}
+	return strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For")+","+r.RemoteAddr, ",")[0])
+}
+
 func (a *accounts) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
@@ -219,7 +227,7 @@ func (a *accounts) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dbErr := func(err error) { log.Println("účty:", err); fail("db") }
-	ip := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-For")+","+r.RemoteAddr, ",")[0])
+	ip := clientIP(r)
 	okPass := func(p string) bool { n := utf8.RuneCountInString(p); return n >= 8 && n <= 100 }
 	switch act {
 	case "novy":

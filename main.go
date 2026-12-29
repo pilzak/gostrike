@@ -17,11 +17,13 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"os/signal"
 	"path"
 	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -185,7 +187,7 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 				bad = true
 			}
 		}
-		c.push(enc(map[string]any{"t": "me", "peer": c.peer, "by": c.by, "own": c.owner, "bad": bad, "lost": lost}))
+		c.push(enc(map[string]any{"t": "me", "peer": c.peer, "by": c.by, "own": c.owner, "bad": bad, "lost": lost, "now": time.Now().UnixMilli()}))
 		h.sendStaff()
 		return true
 	}
@@ -193,6 +195,10 @@ func (h *hub) handle(c *conn, raw []byte) bool {
 		return false
 	}
 	switch m.T {
+	case "t": // hodiny pro srovnání kola
+		if a := m.D["a"]; len(a) > 0 && len(a) < 20 {
+			c.push(enc(map[string]any{"t": "t", "a": a, "now": time.Now().UnixMilli()}))
+		}
 	case "j":
 		if !roomRe.MatchString(m.Room) || (len(c.rooms) >= 4 && !c.rooms[m.Room]) {
 			return true
@@ -415,5 +421,12 @@ func main() {
 	}
 	log.Println("GOSTRIKE server běží na portu", port)
 	s := &http.Server{Addr: ":" + port, ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		q := make(chan os.Signal, 1)
+		signal.Notify(q, syscall.SIGTERM, os.Interrupt)
+		<-q
+		h.shutdown()
+		os.Exit(0)
+	}()
 	log.Fatal(s.ListenAndServe())
 }

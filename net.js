@@ -15,17 +15,22 @@
     onPeers(f) { this.cb.push(f); return () => { this.cb = this.cb.filter(x => x !== f); }; } onConnection(f) { conn.push(f); Promise.resolve().then(() => f(up)); return () => { }; }
     async presence(x) { const d = { ...this.mine, ...x }; for (const k in d) if (d[k] === null || d[k] === undefined) delete d[k]; if (new TextEncoder().encode(JSON.stringify(d)).length > 4000) throw { code: 'invalid_argument' }; this.mine = Object.freeze(d); this.build(); this.dirty = true; if (!this.t) this.t = setTimeout(() => this.flush(), 0); }
     flush() { // posílá jen změněná pole, nejvýš třicetkrát za sekundu
-      this.t = 0; if (!this.dirty || !up) return; this.dirty = false; const d = {}, now = {}; for (const k in this.mine) { const s = now[k] = JSON.stringify(this.mine[k]); if (this.full || this.sent[k] !== s) d[k] = this.mine[k]; } if (!this.full) for (const k in this.sent) if (!(k in now)) d[k] = null;
+      clearTimeout(this.t); this.t = 0; if (!this.dirty || !up) return; this.dirty = false; const d = {}, now = {}; for (const k in this.mine) { const s = now[k] = JSON.stringify(this.mine[k]); if (this.full || this.sent[k] !== s) d[k] = this.mine[k]; } if (!this.full) for (const k in this.sent) if (!(k in now)) d[k] = null;
       if (this.full || Object.keys(d).length) send({ t: 'p', r: this.name, full: this.full || undefined, d }); this.full = false; this.sent = now; this.t = setTimeout(() => this.flush(), 33); }
     async leave() { send({ t: 'l', r: this.name }); clearTimeout(this.t); rooms.delete(this.name); this.cb = []; }
-    join(name) { let r = rooms.get(name); if (!r) { r = new Room(name); rooms.set(name, r); } return new Promise((ok, no) => { r.joined = () => ok(r); setTimeout(no, 7000); send({ t: 'j', r: name }); }); }
+    join(name) { let r = rooms.get(name); if (!r) { r = new Room(name); rooms.set(name, r); } return new Promise((ok, no) => { r.joined = () => ok(r); setTimeout(() => ok(r), 6000); /* server zrovna neodpovídá: místnost se připojí sama, hned jak naběhne */ send({ t: 'j', r: name }); }); }
   }
   const lobby = new Room('lobby'); rooms.set('lobby', lobby);
   const HN = window.HoloNet ||= { on: {}, own: null, cb: null }; HN.send = o => send({ t: 'holo', ...o });
   const TN = window.TopNet = { cb: null, up: () => up, ask: (by, from) => send({ t: 'top', by, from }), put: (n, v) => { if (up && !taken) { if (ses && ls.get('mv')) { send({ t: 'top', a: 'mv' }); ls.set('mv', null); } send({ t: 'top', a: 'put', n, v }); } } };
+  // hodiny serveru: odpověď vznikla někdy mezi odesláním dotazu a příchodem odpovědi, takže každé měření dá jen meze [lo, hi]; platí jejich průnik.
+  // Bere se z nich hodnota nejblíž nule: kdo má hodiny v pořádku, tomu se nic neposune.
+  let lo = -1e15, hi = 1e15, hiAt = 0; const clock = () => send({ t: 't', d: { a: Date.now() } }); setInterval(clock, 60000);
+  const sync = (a, n) => { if (!(a > 0 && n > 0)) return; const x = n - Date.now(), y = n - a; if (y < x) return; lo = Math.max(lo - 5, x); hi = Math.min(hi + 5, y); if (lo > hi) { lo = x; hi = y; } window.SrvOff = Math.round(Math.min(Math.max(0, lo), hi)); };
   const on = {
+    t(m) { sync(m.a, m.now); },
     dup() { taken = true; note(W.dup[LANG]); },
-    me(m) { me = m; own = m.own; if (m.lost) { ses = acc = null; ls.set('ses', null); ls.set('acc', null); setTimeout(() => { note(W.lost[LANG]); lab(); }, 600); } if (m.bad) { ls.set('owner', null); setTimeout(() => ask(true), 300); } up = true; wait = 500; setTimeout(() => typeof topSend === 'function' && topSend(4000), 0); for (const r of rooms.values()) { r.P.clear(); r.full = r.dirty = true; r.sent = {}; r.changed(); send({ t: 'j', r: r.name }); } ready(); conn.forEach(f => f(true)); },
+    me(m) { me = m; own = m.own; sync(hiAt, m.now); for (const ms of [300, 1500, 4000, 9000]) setTimeout(clock, ms); if (m.lost) { ses = acc = null; ls.set('ses', null); ls.set('acc', null); setTimeout(() => { note(W.lost[LANG]); lab(); }, 600); } if (m.bad) { ls.set('owner', null); setTimeout(() => ask(true), 300); } up = true; wait = 500; setTimeout(() => typeof topSend === 'function' && topSend(4000), 0); for (const r of rooms.values()) { r.P.clear(); r.full = r.dirty = true; r.sent = {}; r.changed(); send({ t: 'j', r: r.name }); } ready(); conn.forEach(f => f(true)); },
     s(m) { const r = rooms.get(m.r); if (!r) return; r.P.clear(); for (const [p, by, d] of m.peers) r.P.set(p, wrap(p, by, d)); r.joined?.(); r.joined = null; r.flush(); r.changed(); },
     u(m) { const r = rooms.get(m.r); if (!r) return; const o = r.P.get(m.p), d = m.full ? {} : { ...o?.presence }; for (const k in m.d) if (m.d[k] === null) delete d[k]; else d[k] = m.d[k]; r.P.set(m.p, wrap(m.p, m.b, d)); r.changed(); },
     x(m) { const r = rooms.get(m.r); if (r?.P.delete(m.p)) r.changed(); },
@@ -37,7 +42,7 @@
   };
   const wrap = (peer, by, d) => Object.freeze({ peer, by, isMe: by === me?.by, sameTab: false, kind: 'viewer', guest: false, presence: Object.freeze(d || {}) });
   function open() {
-    ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws'); const w = ws; w.onopen = () => { on.back = false; send({ t: 'hi', key, adm: ls.get('owner') || undefined, ses: ses || undefined, quiet: taken || undefined }); };
+    ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws'); const w = ws; w.onopen = () => { on.back = false; hiAt = Date.now(); send({ t: 'hi', key, adm: ls.get('owner') || undefined, ses: ses || undefined, quiet: taken || undefined }); };
     w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } on[m.t]?.(m); };
     w.onclose = () => { if (w !== ws) return; const was = up; up = false; for (const r of rooms.values()) { r.P.clear(); r.changed(); } if (was) conn.forEach(f => f(false)); setTimeout(open, wait); wait = Math.min(8000, wait * 1.7); };
   }

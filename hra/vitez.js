@@ -109,7 +109,7 @@ const Vitez = {
   on: null, t: 0,
   begin() {
     this.end(); const w = ranks()[0], ho = w && w.k > 0 && !w.bot && holoOf(w); if (!ho || !VITEZ[ho.k]) return;
-    this.on = { k: ho.k, team: w.team, e: mkEnt('vit', { ground: true, alive: true, own: true, w: -1, prot: 0, holo: ho, team: w.team }), i: Math.floor((Date.now() - G.ro) / PERIOD) + [...String(w.name)].reduce((a, c) => a + c.charCodeAt(0), 0) }; this.t = 0; $('vnick').textContent = w.name; $('vholo').textContent = tr('h.' + ho.k).split(',')[0];
+    this.on = { k: ho.k, team: w.team, e: mkEnt('vit', { ground: true, alive: true, own: true, w: -1, prot: 0, holo: ho, team: w.team }), i: Math.floor((tnow() - G.ro) / PERIOD) + [...String(w.name)].reduce((a, c) => a + c.charCodeAt(0), 0) }; this.t = 0; $('vnick').textContent = w.name; $('vholo').textContent = tr('h.' + ho.k).split(',')[0];
     Hlaska.play(ho.k, this.on.i, this.rytmus(this.on).w); $('hud').classList.add('vit'); $('vitez').hidden = false;
     this.rekvizity(ho.k);
   },

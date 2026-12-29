@@ -1,6 +1,8 @@
 // GOSTRIKE – pravidla hry, zbraně, boti, síť a ovládání.
 'use strict';
 const $ = id => document.getElementById(id), now = () => performance.now();
+// čas podle serveru: kolo tak všem končí stejně, i když má někdo v počítači špatně nastavené hodiny
+const tnow = () => Date.now() + (window.SrvOff || 0);
 
 // ---------- data ----------
 // dmg zásah, rate prodleva s, n počet střel, spr rozptyl, amm zásobník, pick kolik dá munice
@@ -77,7 +79,7 @@ const level = () => Math.floor(Math.sqrt(pf.xp / 120)) + 1;
 const saveCfg = () => store.set('cfg', cfg);
 
 // ---------- stav ----------
-const G = { mode: 'menu', srv: 0, ents: new Map(), me: null, shots: [], proj: [], fx: [], tracers: [], nums: [], ro: Date.now(), joinedAt: 0, ready: false, shake: 0, hurt: [], feed: [], streak: 0, t: 0 };
+const G = { mode: 'menu', srv: 0, ents: new Map(), me: null, shots: [], proj: [], fx: [], tracers: [], nums: [], ro: tnow(), joinedAt: 0, ready: false, shake: 0, hurt: [], feed: [], streak: 0, t: 0 };
 // výkon v zápase: a asistence, g poškození, h zásahy do hlavy, b nejdelší série, s série teď, m zabití nablízko
 const newDs = () => ({ a: 0, g: 0, h: 0, b: 0, s: 0, m: 0 });
 let R; const mkEnt = (id, o) => Object.assign({ id, name: '?', look: DEF_LOOK, lo: DEF_LO, team: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, w: 1, hp: 100, ar: 0, alive: false, k: 0, d: 0, ground: false, walk: 0, buf: [], prot: 0, respAt: 0, cool: 0, ammo: WPN.map(w => w.amm), mag: WPN.map(w => w.mag || 0), rel: 0, spin: 0, flash: 0, lean: 0, ds: newDs() }, o);
@@ -281,23 +283,25 @@ function botStep(e, dt) {
     if (best && A.sw <= 0) { A.sw = rnd(1.5, 4); const d = bd; const [p1, p2, p3, p4] = e.lo, W1 = WPN[p1], mel = WPN[p4].range, near = W1.fall || W1.reach < 12, boom = W1.proj?.r > 3; e.w = d < mel + 1.2 && Math.random() < .4 ? p4 : d < 3.5 ? (boom ? p2 : p1) : d < 9 ? (Math.random() < .3 ? p2 : p1) : d < 24 ? (near ? p2 : Math.random() < .25 ? p2 : p1) : Math.random() < .75 || near ? p3 : p1; e.rel = 0; e.burst = e.pend = null; }
   }
   if (!A.path || A.pi >= A.path.length || A.stuck > .9) {
-    A.stuck = 0; let to = null; const from = N.near(e.x, e.y, e.z), want = World.map.items.filter(i => now() > i.off && (i.type === 'mega' ? e.hp < 150 : i.type === 'hp' ? e.hp < 65 : i.type === 'ar' ? e.ar < 50 : false));
+    A.ban = A.stuck > .9 && A.path && A.pi < A.path.length ? (A.pi ? A.path[A.pi - 1] : A.from) * 65536 + A.path[A.pi] : -1; A.stuck = 0; let to = null; const from = N.near(e.x, e.y, e.z), want = World.map.items.filter(i => now() > i.off && (i.type === 'mega' ? e.hp < 150 : i.type === 'hp' ? e.hp < 65 : i.type === 'ar' ? e.ar < 50 : false));
     if (A.vis && armsOn() && (WPN[e.w].range || WPN[e.w].reach < 12)) to = N.N[N.near(A.tgt.x, A.tgt.y, A.tgt.z)]; // se zbraní nablízko bot soupeře dohání
     else if (A.vis) { const F = N.N[from]; for (let i = 0; i < 12; i++) { const q = N.N[N.go[rnd(N.go.length) | 0]]; if (Math.hypot(q.x - F.x, q.z - F.z) < 9 && Math.abs(q.y - F.y) < 2.5) { to = q; break; } } }
     else if (A.tgt && A.last) { to = N.N[N.near(...A.last)]; A.last = null; }
     if (!to && want.length && Math.random() < .6) { want.sort((a, b) => Math.hypot(a.x - e.x, a.z - e.z) - Math.hypot(b.x - e.x, b.z - e.z)); to = N.N[N.near(want[0].x, want[0].y, want[0].z)]; }
-    to ||= N.N[N.go[rnd(N.go.length) | 0]]; A.path = e.ground || !A.path ? N.path(from, N.N.indexOf(to)) : A.path; A.pi = 0; if (A.path && A.path.length > 45) A.path.length = 45;
+    to ||= N.N[N.go[rnd(N.go.length) | 0]]; if (e.ground || !A.path) { A.path = N.path(from, N.N.indexOf(to), A.ban); A.from = from; const F = N.N[from]; if (A.path && !F.pad && A.ban < 0 && Math.abs(F.y - e.y) < STEP && Math.hypot(F.x - e.x, F.z - e.z) > .5) A.path.unshift(from); } /* nejdřív na nejbližší pevný bod, ať si roh nezkrátí přes propast */ A.pi = 0; if (A.path && A.path.length > 45) A.path.length = 45;
   }
   let wx = 0, wz = 0, jump = false; let nd = A.path && N.N[A.path[A.pi]];
   if (nd?.pad) { if (e.fly) { while (N.N[A.path[A.pi]]?.pad) A.pi++; nd = N.N[A.path[A.pi]]; } else { const p = World.map.pads.find(p => Math.hypot(p.x - nd.x, p.z - nd.z) < 1.3); if (p) nd = { x: p.x, y: p.y, z: p.z, pad: 1 }; } }
   if (nd) {
     const dx = nd.x - e.x, dz = nd.z - e.z, d = Math.hypot(dx, dz); if (!nd.pad && d < .55 && Math.abs(nd.y - e.y) < 1.2) { A.pi++; A.stuck = 0; } else { A.stuck += dt * (e.ground ? 1 : .25); wx = dx / d; wz = dz / d; }
     if (!e.ground && d < 1.2) { wx *= d / 1.2; wz *= d / 1.2; }
+    // cíl je pod římsou, na které bot stojí krajem těla: musí z ní krok ven, jinak by nad ním jen stál
+    if (e.ground && nd.y < e.y - .6 && d < .45) { const b = World.hit(e.x, e.y - .12, e.z, .06), px = b ? e.x - clamp(e.x, b.min[0], b.max[0]) : 0, pz = b ? e.z - clamp(e.z, b.min[2], b.max[2]) : 0, q = Math.hypot(px, pz); if (q > .01) { wx = px / q; wz = pz / q; } }
     if (e.ground && nd.y - e.y > STEP && d < 1.6) jump = true;
     if (e.ground && A.vis && Math.random() < dt * .5 && !jump) { const n2 = N.N[A.path[A.pi + 3]]; if (n2 && Math.abs(n2.y - e.y) < .3 && e.hp > 0) jump = Math.random() < .5; }
   }
   // brzda před okrajem střechy
-  if (!e.fly) { const pit = k => { const x = e.x + e.vx * k, z = e.z + e.vz * k; return World.ray([x, e.y + .5, z], [0, -1, 0], 9) >= 9; }; if (pit(.2) || pit(.38)) { const l = Math.hypot(e.vx, e.vz); if (l > 1.5) { wx = -e.vx / l; wz = -e.vz / l; } jump = false; } }
+  if (!e.fly) { const pit = k => { const x = e.x + e.vx * k, z = e.z + e.vz * k; return World.ray([x, e.y + .5, z], [0, -1, 0], 9) >= 9; }; if (pit(.2) || pit(.38)) { const l = Math.hypot(e.vx, e.vz); if (l > (A.stuck > .5 && !A.vis ? 3 : 1.5)) { wx = -e.vx / l; wz = -e.vz / l; } else if (l > 1.5) wx = wz = 0; jump = false; } } // u okraje jde pomalu dál, dřív se na místě zmítal sem a tam
   // míření
   let ty, tp = 0;
   if (A.tgt && A.vis) {
@@ -329,7 +333,7 @@ async function netInit() {
   let room = null; try { room = await window.claude?.use?.('room'); } catch { }
   if (!room) { Net.dead = true; netLabel(); return; }
   Net.lobby = room; const off = () => { Net.dead = true; Net.chan = null; netLabel(); };
-  room.onConnection(netLabel, off); room.onPeers(() => { if (G.mode === 'menu') netLabel(); socTick(); }, off); lobbyHello(); netLabel();
+  room.onConnection(netLabel, off); let up = false; room.onConnection(v => { if (v !== up && G.mode === 'play' && G.ready) sysChat(tr(v ? 'net.back' : 'net.lost')); up = v; }); room.onPeers(() => { if (G.mode === 'menu') netLabel(); socTick(); }, off); lobbyHello(); netLabel();
 }
 const netOn = () => !!(Net.lobby && !Net.dead && Net.lobby.connected());
 // kdo je na kterém serveru: číslo serveru → jména hráčů
@@ -365,7 +369,7 @@ function netRecv() {
     if (p.sameTab) { Net.my = hid = p.peer; continue; } if (p.kind !== 'viewer') continue; const d = p.presence; if (d.srv !== G.srv || d.hid || !Array.isArray(d.p) || isMod('kick', pidOf(p))) continue; live.add(p.peer);
   }
   for (const p of c.peers()) if (live.has(p.peer)) { const j = num(p.presence.j, 1e15, 0, 1e15); if (j < hj || (j === hj && p.peer < (host?.peer || hid))) { hj = j; host = p; } }
-  const wasHost = G.host; G.host = !host; if (host) { const ro = num(host.presence.ro, 0, 0, 1e15); if (ro && Math.abs(ro - Date.now()) < 864e5 * 30) G.ro = ro; if (wasHost !== false) for (const e of G.ents.values()) if (e.bot) e.local = false; }
+  const wasHost = G.host; G.host = !host; if (host) { const ro = num(host.presence.ro, 0, 0, 1e15); if (ro && Math.abs(ro - tnow()) < 864e5 * 30) G.ro = ro; if (wasHost !== false) for (const e of G.ents.values()) if (e.bot) e.local = false; }
   for (const p of c.peers()) {
     if (!live.has(p.peer)) continue; const d = p.presence; let S = Net.seen.get(p.peer), e = G.ents.get(p.peer);
     if (!e) { e = mkEnt(p.peer, { remote: true }); G.ents.set(p.peer, e); if (G.ready) sysChat(tr('joined', str(d.n, 16) || tr('noname'))); }
@@ -492,7 +496,8 @@ addEventListener('keydown', ev => {
 });
 addEventListener('keyup', ev => { keys[ev.code] = false; if (ev.code === 'Tab') G.board = false; });
 function endChat() { $('say').hidden = true; $('say').blur(); setTimeout(() => G.chatting = false, 0); if (!locked && !freeLook) pause(true); }
-document.addEventListener('visibilitychange', () => { netSend(true); });
+// kdo měl hru na pozadí, má staré údaje o botech i kole: když mezitím hráli jiní, zařadí se za ně a převezme jejich stav
+let hidAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hidAt = now(); else if (G.mode === 'play' && G.ready && hidAt && now() - hidAt > 1500 && Net.chan?.peers().some(p => !p.sameTab && p.kind === 'viewer' && p.presence.srv === G.srv && !p.presence.hid && Array.isArray(p.presence.p))) G.joinedAt = tnow(); netSend(true); });
 
 // ---------- krok hry ----------
 function meStep(dt) {
@@ -510,14 +515,15 @@ function meStep(dt) {
 const botOrd = {};
 function botName(i) {
   const o = botOrd[G.srv] ||= (() => { let r = [...String(G.srv)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7919); const a = BOTN.map((_, k) => k); for (let k = a.length - 1; k > 0; k--) { r = r * 16807 % 2147483647; const j = r % (k + 1); [a[k], a[j]] = [a[j], a[k]]; } return a; })();
-  const id = Math.max(0, Math.floor((Date.now() - G.ro) / PERIOD)); return BOTN[o[(id * SLOTS + i) % o.length]];
+  const id = Math.max(0, Math.floor((tnow() - G.ro) / PERIOD)); return BOTN[o[(id * SLOTS + i) % o.length]];
 }
+// stejné kolo končí jen jednou (G.pk), i když se hodiny srovnají o kousek zpět
 function roundTick() {
-  const T = Date.now() - G.ro, id = Math.floor(T / PERIOD), arms = armsOn(); let in_ = T - id * PERIOD, key = G.ro + ':' + id;
+  const T = tnow() - G.ro, id = Math.floor(T / PERIOD), arms = armsOn(); let in_ = T - id * PERIOD, key = G.ro + ':' + id;
   if (arms && G.rk && key !== G.rk) { const [o, n] = G.rk.split(':').map(Number); if (n === id && G.ro < o) G.rk = key; } // hostitel po výhře posunul hodiny na konec kola; pořád je to stejné kolo
   if (key !== G.rk) { const first = !G.rk; G.won = false; Vitez.end(); for (const e of G.ents.values()) e.low = false; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
   if (arms && in_ < PLAY_MS + 700 && Zavod.won()) G.won = true; if (G.won && in_ < PLAY_MS) { if (G.host) { G.ro -= Math.ceil(PLAY_MS - in_); G.rk = G.ro + ':' + id; } in_ = PLAY_MS; }
-  const ph = !G.won && in_ < PLAY_MS + (arms ? 700 : 0) ? 'play' : 'end'; G.left = Math.max(0, PLAY_MS - in_); // v Arms Race chvilka navíc, ať dorazí i poslední vyřazení vítěze
+  const ph = !(G.phase === 'end' && G.pk === key) && !G.won && in_ < PLAY_MS + (arms ? 700 : 0) ? 'play' : 'end'; G.pk = G.rk; G.left = Math.max(0, PLAY_MS - in_); // v Arms Race chvilka navíc, ať dorazí i poslední vyřazení vítěze
   if (ph !== 'end' && (arms ? ranks()[0]?.k > 12 : PLAY_MS - in_ < 20000) && G.vp !== key) { G.vp = key; Vitez.priprav(); }
   if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); Vitez.begin(); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
@@ -527,11 +533,11 @@ function winner() { if (teamGame()) { const s = teamScore(); if (s[0] === s[1]) 
 function start(srv) {
   if (kickedOut()) return;
   if (pf.srv !== srv) { pf.srv = srv; savePf(); }
-  Snd.start(); Snd.setVol(cfg.vol); G.srv = srv; loadMap(srvOf(srv).map); reset(); G.mode = 'play'; G.paused = false; G.joinedAt = Date.now(); G.ro = Date.now(); G.ready = false; G.me = mkEnt('me', { name: cfg.nick, look: pf.look, lo: pf.lo.slice(), local: true, own: true, w: pf.lo[0] }); document.body.className = 'play'; $('menu').hidden = true; $('hud').hidden = false; V.lastW = pf.lo[1]; G.pay = null; G.st = newSt(); buildBar(); $('chat').textContent = ''; $('feed').textContent = ''; lock(); banner(tr('connecting'), srvOf(srv).name);
+  Snd.start(); Snd.setVol(cfg.vol); G.srv = srv; loadMap(srvOf(srv).map); reset(); G.mode = 'play'; G.paused = false; G.joinedAt = tnow(); G.ro = tnow(); G.ready = false; G.me = mkEnt('me', { name: cfg.nick, look: pf.look, lo: pf.lo.slice(), local: true, own: true, w: pf.lo[0] }); document.body.className = 'play'; $('menu').hidden = true; $('hud').hidden = false; V.lastW = pf.lo[1]; G.pay = null; G.st = newSt(); buildBar(); $('chat').textContent = ''; $('feed').textContent = ''; lock(); banner(tr('connecting'), srvOf(srv).name);
   const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr(armsOn() ? 'ar' : 'ffa'), armsOn() ? tr('ar.goal', STUP) : tr('goal')); };
   netJoin(srv).then(() => setTimeout(go, Net.chan ? Math.max(1300, 1600 - (now() - t0)) : 150));
 }
-function reset() { Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = null; G.phase = null; G.killer = null; G.streak = 0; }
+function reset() { Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = G.pk = null; G.phase = null; G.killer = null; G.streak = 0; }
 function pause(v) { G.paused = v; keys.fire = false; $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
 function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }

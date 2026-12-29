@@ -177,7 +177,7 @@ const MAPS = {
       wall(b, 1, 9, -7.75, 7.75, 0, 3.1, .5, 1, BRICK, [D(1), O(5.5), O(-3.6)]); wall(b, 1, 9, -7.75, 7.75, 3.4, 3.2, .5, 1, BRICK, [O(-5.5), O(-1.5, 2), O(5.5)]);
       b(0, 3.08, 8, 18.6, .34, .6, 1, DCON); b(9, 3.08, 0, .6, .34, 15.4, 1, DCON);
       const fl = (x0, x1, z0, z1) => b((x0 + x1) / 2, 3.1, (z0 + z1) / 2, x1 - x0, .3, z1 - z0, 4, WOOD);
-      fl(-9.25, -3, 0, 2.5); fl(3, 9.25, 0, 2.5); fl(-9.25, 9.25, 2.5, 5.3); fl(-9.25, -6.4, 5.3, 8.25); fl(-2, 9.25, 5.3, 8.25);
+      fl(-9.25, -3, 0, 2.5); fl(3, 9.25, 0, 2.5); fl(-9.25, 9.25, 2.5, 5.3); fl(-9.25, -6.4, 5.3, 8.25); fl(-1.4, 9.25, 5.3, 8.25); // nad schody musí zbýt místo na hlavu i cestou dolů
       m.stairs(-1 * s, 6.5 * s, -s, 0, 0, 3.4, 5.4, 2, 4, WOOD2); b(-4.15, 3.4, 5.4, 4.3, .95, .12, 4, WOOD2);
       b(0, 3.4, 2.6, 4, .9, .14, 3, STEEL); b(3.1, 3.4, -1, .14, .9, 2.4, 3, STEEL);
       wall(b, 1, 4, 3, 7.75, 0, 3.1, .3, 1, PLAS, [D(5)]); wall(b, 0, 3, 3.85, 8.75, 0, 3.1, .3, 1, PLAS, [D(7)]);
@@ -319,6 +319,7 @@ function buildNav(W) {
       const A = N[a], pad = padOf(A); if (pad) { A.e.push(near(...pad.to)); A.pad = 1; continue; }
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) for (const c of cols.get((i + dx) * 1000 + j + dz) || []) {
         const B = N[c], dy = B.y - A.y; if (dy > 1.32 || dy < -7) continue;
+        if (dy < -STEP && W.hit(B.x, B.y + STEP, B.z, A.y - B.y + 1, .3)) continue; // seskočit jde jen tam, kde nad cílem není podlaha ani střecha
         if (W.hit((A.x + B.x) / 2, Math.max(A.y, B.y) + STEP, (A.z + B.z) / 2, 1.8 - STEP)) continue;
         if (dx && dz && (W.hit(A.x + dx, Math.max(A.y, B.y) + STEP, A.z, 1.2) || W.hit(A.x, Math.max(A.y, B.y) + STEP, A.z + dz, 1.2))) continue;
         A.e.push(c);
@@ -330,9 +331,9 @@ function buildNav(W) {
   const S = W.map.spawns[0], seen = new Uint8Array(N.length), Q = S && N.length ? [near(S.x, S.y, S.z)] : []; if (Q.length) seen[Q[0]] = 1; for (let i = 0; i < Q.length; i++) for (const b of N[Q[i]].e) if (!seen[b]) { seen[b] = 1; Q.push(b); }
   return {
     N, near, go: Q.length > 9 ? Q : N.map((_, i) => i),
-    path(from, to) {
+    path(from, to, ban = -1) { // ban = spojení, na kterém se bot právě zasekl
       prev.fill(-1); let h = 0, t = 0; q[t++] = from; prev[from] = from;
-      while (h < t) { const a = q[h++]; if (a === to) break; for (const b of N[a].e) if (prev[b] < 0) { prev[b] = a; q[t++] = b; } }
+      while (h < t) { const a = q[h++]; if (a === to) break; for (const b of N[a].e) if (prev[b] < 0 && a * 65536 + b !== ban) { prev[b] = a; q[t++] = b; } }
       if (prev[to] < 0) return null; const o = []; for (let a = to; a !== from; a = prev[a]) o.push(a); return o.reverse();
     }
   };

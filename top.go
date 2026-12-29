@@ -330,8 +330,69 @@ func (h *hub) topLoad() {
 		log.Println("žebříček:", err)
 		time.Sleep(wait)
 	}
-	for range time.Tick(5 * time.Second) {
+	h.playLoad()
+	for n := 0; ; n++ {
+		time.Sleep(5 * time.Second)
 		h.topFlush()
+		if n < 60 { // při aktualizaci chvíli běží starý i nový server, starý svůj čas předá až na konci
+			h.playLoad()
+		}
+	}
+}
+
+// Server se vypíná (aktualizace nebo uspání): uloží žebříček a rozehraný čas, aby hráčům dohraný zápas nepropadl.
+func (h *hub) shutdown() {
+	log.Println("server končí, ukládám")
+	h.Lock()
+	for c := range h.conns {
+		h.playTick(c)
+	}
+	play := map[string]int64{}
+	for id, s := range h.play {
+		if s >= 1 {
+			play[id] = int64(s)
+		}
+	}
+	ready := h.topReady
+	h.Unlock()
+	if h.acc.on() && ready {
+		h.topFlush()
+		if len(play) > 0 {
+			if _, err := h.acc.cmd("SET", "play", string(enc(play)), "EX", 3600); err != nil {
+				log.Println("čas ve hře:", err)
+			}
+		}
+	}
+	h.Lock()
+	defer h.Unlock()
+	for c := range h.conns {
+		if c.nc != nil {
+			c.close() // hra se sama připojí k novému serveru
+		}
+	}
+}
+
+// čas, který předal předchozí server; vyzvedne se jen jednou
+func (h *hub) playLoad() {
+	v, err := h.acc.cmd("GETDEL", "play")
+	s, ok := v.(string)
+	if err != nil || !ok {
+		return
+	}
+	play := map[string]float64{}
+	if json.Unmarshal([]byte(s), &play) != nil {
+		return
+	}
+	h.Lock()
+	defer h.Unlock()
+	for id, t := range play {
+		if !idRe.MatchString(id) || t <= 0 {
+			continue
+		}
+		h.play[id] = min(h.play[id]+t, 6*3600)
+		if _, ok := h.playTo[id]; !ok {
+			h.playTo[id] = time.Now().Add(-30 * time.Minute) // nevyužitý čas za půl hodiny propadne
+		}
 	}
 }
 func (h *hub) topFlush() {
