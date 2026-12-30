@@ -4,6 +4,17 @@ Nejnovější nahoře. U každého dne: co bylo špatně, co se opravilo, co zb�
 
 ## 2026-12-30
 
+Účty, posílání coinů, chat a texty (nový test `ucty.py`, databázi v něm nahrazuje malá náhrada):
+
+- Host s koupeným Holo skinem si založil účet a skin mu zmizel z těla; v obchodě byl znovu na prodej a tlačítko nic nedělalo. Server skin přenesl, ale nikomu to neřekl a neuložil. Opraveno.
+- Účet otevřený na dvou místech: poslané coiny si občas připsalo starší okno, které se už neukládá, a ztratily se. Teď je bere jen okno, které se ukládá; ze staršího se coiny ani nedají poslat.
+- Stav hráče se měřil ve znacích, limit je ale v bajtech: s dlouhými zprávami v azbuce se v husté přestřelce občas neodeslal a hráč ostatním na chvíli zamrzl. Opraveno.
+- Dva hráči se stejným počtem vyřazení i smrtí: každý viděl vyhrát toho druhého a výhru nedostal nikdo. Teď všichni vidí stejného vítěze.
+- Texty: všechny klíče mají tři jazyky i stejná místa pro čísla, nic nechybí.
+- Zbývá: komu se změní heslo na jiném počítači, dozví se to až po obnovení stránky. Převod coinů hráči, který se už nevrátí, nejde zrušit.
+
+Holo skiny:
+
 - Holo skiny (Kitsune, Temný rytíř, Revenant, Loutka) byly od přidání Obsidianu vybledlé do běla: úprava v `skin.js` rozbila textovou náhradu v `obraz.js` a celá postava dostala záři. Opraveno, `obsidian.py` to teď hlídá.
 
 ## 2026-12-29

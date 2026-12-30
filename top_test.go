@@ -269,10 +269,18 @@ func TestHoloBuy(t *testing.T) {
 	h.holoTidy()
 	n := h.tconn(3)
 	n.guest = c.by
+	for len(h.dirty) > 0 {
+		<-h.dirty
+	}
 	h.topMove(n)
-	h.holoTidy()
 	if on(h, 3) != holoZombie || h.holoOwns(c.by, holoZombie) {
 		t.Error("účet si koupený skin nevzal")
+	}
+	if m := last(n, "holo"); m == nil || fmt.Sprint(m["sold"]) != "[zombie]" || fmt.Sprint(m["on"]) != "map["+n.by+":zombie]" {
+		t.Error("hra se o přesunu skinu na účet nedozvěděla", m)
+	}
+	if len(h.dirty) == 0 {
+		t.Error("přesun skinu se neuloží")
 	}
 }
 

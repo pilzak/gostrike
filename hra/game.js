@@ -354,7 +354,8 @@ function netSend(force) {
   const c = Net.chan, m = G.me; if (!c || !m || !G.ready || (!force && now() - Net.last < 50)) return; Net.last = now(); const T = now(); ring.x = ring.x.filter(h => T - h.t < 1500); ring.q = ring.q.filter(h => T - h.t < 700);
   const o = { srv: G.srv, hid: document.hidden ? 1 : 0, j: G.joinedAt, ro: G.ro, n: cfg.nick, l: pf.look, t: m.team, p: [r2(m.x), r2(m.y), r2(m.z), r2(m.yaw % 6.2832), r2(m.pitch), m.w, m.hp, m.ar, m.alive ? 1 : 0, m.k, m.d, now() < m.prot ? 1 : 0, m.rel > 0 ? 1 : 0, pf.sk[m.w] || 0, ...dsOut(m)], q: ring.q, x: ring.x, f: ring.f, pk: ring.pk, m: ring.m };
   o.b = G.host ? [...G.ents.values()].filter(e => e.bot).map(e => [+e.id[1], r2(e.x), r2(e.y), r2(e.z), r2(e.yaw % 6.2832), r2(e.pitch), e.w, e.hp, e.ar, e.alive ? 1 : 0, e.k, e.d, e.team, e.rel > 0 ? 1 : 0, ...dsOut(e)]) : null;
-  while (JSON.stringify(o).length > 3700 && o.q.length) o.q = o.q.slice(Math.ceil(o.q.length / 2)); while (JSON.stringify(o).length > 3700 && o.f.length > 1) o.f = o.f.slice(1);
+  // limit je v bajtech a azbuka nebo háčky mají dva: kdyby se počítaly znaky, stav by se občas neodeslal a hráč by ostatním zamrzl
+  while (bytes(o) > 3900 && o.q.length) o.q = o.q.slice(Math.ceil(o.q.length / 2)); while (bytes(o) > 3900 && o.f.length > 1) o.f = o.f.slice(1);
   if (c === Net.lobby) o.c = null; // nouzový provoz bez vlastní místnosti: ať se stav vejde do limitu
   c.presence(o).catch(() => { });
 }
@@ -527,7 +528,8 @@ function roundTick() {
   if (ph !== 'end' && (arms ? ranks()[0]?.k > 12 : PLAY_MS - in_ < 20000) && G.vp !== key) { G.vp = key; Vitez.priprav(); }
   if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); Vitez.begin(); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
-const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (a.id < b.id ? -1 : 1));
+// úplnou shodu rozhodne číslo spojení, které mají všichni stejné; podle „me“ by každý z dvojice viděl vyhrát toho druhého
+const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (wire(a.id) < wire(b.id) ? -1 : 1));
 const teamScore = () => { const s = [0, 0]; for (const e of G.ents.values()) s[e.team] += e.k; return s; };
 function winner() { if (teamGame()) { const s = teamScore(); if (s[0] === s[1]) return { text: tr('draw'), me: false }; const t = s[0] > s[1] ? 0 : 1; return { text: tr('teamwin', TEAM[t].n), me: G.me.team === t }; } const r = ranks()[0]; return { text: r === G.me ? tr('youwin') : tr('winner', r.name), me: r === G.me }; }
 function start(srv) {

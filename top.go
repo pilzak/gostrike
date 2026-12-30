@@ -240,6 +240,11 @@ func (h *hub) topMove(c *conn) {
 	delete(h.play, c.guest)
 	h.topDirty[c.guest] = true
 	h.topBest()
+	h.holoTidy()
+	if h.ready {
+		h.save()
+	}
+	h.sendHolo() // skin je teď pod novou totožností, bez téhle zprávy by hráči zmizel z těla
 }
 
 func (r *topRec) score(k int) float64 {

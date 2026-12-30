@@ -240,6 +240,7 @@ func (h *hub) handleHolo(c *conn, act, k, id string) {
 			return
 		}
 		if h.holoOwns(c.by, k) {
+			c.push(h.holoMsg(c)) // hra o tom neví, tak jí to server připomene
 			return
 		}
 		h.holoGive(c.by, k)

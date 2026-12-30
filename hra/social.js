@@ -66,12 +66,13 @@ function topUi() {
 // Odesílateli se coiny odečtou hned a převod drží ve svém stavu, dokud ho příjemce nepotvrdí. Každý převod má číslo, takže se připíše jen jednou.
 const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 12);
 function sendCoins(pid, n, name) {
+  const old = window.AccOld?.(); if (old) return note(old); // odečtení by se neuložilo
   if (!Number.isInteger(n) || n < 1 || n > 1e6) return note(tr('c.bad')); if (pid === myPid() || !people().has(pid)) return note(tr('c.off')); if (!pays(n)) return note(tr('c.low', nf(pf.coins))); if (pf.tx.length >= 5) return note(tr('c.wait'));
   take(n); pf.tx.push([rid(), pid, n, name]); savePf(); lobbyHello(); Snd.start(); Snd.play('kill', .6); note(tr('c.sent', nf(n), name)); return true;
 }
 function socCoins(P, me) {
-  // z víc otevřených oken téhož hráče připisuje jen jedno
-  const first = P.filter(p => p.isMe || pidOf(p) === me).every(p => p.sameTab || Net.lobby.peers().find(q => q.sameTab).peer < p.peer); let ch = false, ak = [];
+  // z víc otevřených oken téhož hráče připisuje jen jedno, a nikdy to, které se už neukládá (coiny by se ztratily)
+  const first = !window.AccOld?.() && P.filter(p => (p.isMe || pidOf(p) === me) && !p.presence.old).every(p => p.sameTab || Net.lobby.peers().find(q => q.sameTab).peer < p.peer); let ch = false, ak = [];
   for (const p of P) { if (p.sameTab) continue; const from = pidOf(p); if (from === me) continue;
     for (const a of arr(p.presence.tx).slice(0, 5)) { if (!Array.isArray(a) || typeof a[0] !== 'string' || !/^[a-z0-9]{8,12}$/.test(a[0]) || a[1] !== me || !Number.isInteger(a[2]) || a[2] < 1 || a[2] > 1e6) continue;
       if (!pf.rx.includes(a[0])) { if (!first) continue; pf.rx.push(a[0]); if (pf.rx.length > 200) pf.rx.shift(); pf.coins += a[2]; ch = true; const s = tr('c.got', cleanTxt(p.presence.n, 16) || tr('noname'), nf(a[2])); note(s); if (G.mode === 'play') toast(s); Snd.play('pick', .8); } ak.push(a[0]); }
@@ -145,7 +146,7 @@ function detail(p) {
 
 // ---------- společné ----------
 let noteT = 0; function note(s) { const n = $('note'); n.textContent = s; n.hidden = false; clearTimeout(noteT); noteT = setTimeout(() => n.hidden = true, 7000); }
-const socPresence = () => ({ u: pf.uid, s: packSt(), c: Soc.mine, tx: pf.tx.map(t => t.slice(0, 3)), ak: Soc.ak || [], cm: Soc.cm.filter(c => Date.now() - c[0] < 66e4) });
+const socPresence = () => ({ u: pf.uid, s: packSt(), c: Soc.mine, old: window.AccOld?.() ? 1 : null, tx: pf.tx.map(t => t.slice(0, 3)), ak: Soc.ak || [], cm: Soc.cm.filter(c => Date.now() - c[0] < 66e4) });
 function socTick() { // nejvýš čtyřikrát za sekundu
   const w = 250 - (Date.now() - Soc.last); if (w > 0) { clearTimeout(Soc.timer); Soc.timer = setTimeout(socTick, w); return; } Soc.last = Date.now(); clearTimeout(Soc.timer);
   if (netOn()) {
