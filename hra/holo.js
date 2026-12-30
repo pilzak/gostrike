@@ -138,7 +138,7 @@ const holoAsk = (a, k, id) => HoloNet.send?.({ a, k, id });
 
 function holoPic(cv, k) {
   const px = 240; cv.width = cv.height = px; const e = mkEnt('hp', { ground: true, own: true, w: -1, yaw: Math.PI - .5, prot: 0, holo: HOLO[k] }); if (!Skin.get(HOLO[k].k)) return;
-  R.thumb(px, { m: M4.trs(0, HOLO[k].tall ? 1.12 : 1, HOLO[k].tall ? 3.2 : 2.75, 1, 1, 1, -.02, 0, 0), fov: .72 }, hex(0x222a36), () => drawChar(e, 1.2)); cv.getContext('2d').drawImage(R.cv, 0, 0);
+  R.thumb(px, { m: M4.trs(0, HOLO[k].tall ? 1.12 : 1, HOLO[k].tall ? 3.2 : 2.75, 1, 1, 1, -.02, 0, 0), fov: .72 }, hex(0x2b2b37), () => drawChar(e, 1.2)); cv.getContext('2d').drawImage(R.cv, 0, 0);
 }
 function holoUi() {
   const role = Soc.staff.size ? myRole() : null, staff = role && HoloNet.own, T = document.querySelector('#tabs [data-t=holo]'); T.hidden = !window.TopNet; if (T.hidden && L.tab === 'holo') return setTab('play'); if (G.mode !== 'menu' || L.tab !== 'holo') return;

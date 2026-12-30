@@ -230,18 +230,13 @@ const MAPS = {
     const c0 = m.boxes.length; m.b(0, 6.6, 0, 19, .4, 17, 1, DCON); for (const q of m.boxes.slice(c0)) q.ns = 1;
     return m;
   },
-  satna() { // lobby: šatna na střeše
-    const m = mapBuilder(), CON = 0x444a54, TEAL = 0x1c3f78, RED = 0x2b313b, YEL = 0x2f6fd6, DARK = 0x23272e, WOOD = 0x3b424d, WHITE = 0x59636f;
-    m.name = 'Lobby'; m.kill = -16; m.bound = 14; m.half = 1;
-    m.env = { sun: [-.5, .8, .85], sunCol: [1.75, 1.85, 2.1], skyA: [.34, .4, .52], groundA: [.2, .22, .27], fog: [.05, .075, .13], fogD: .009, zen: [.008, .014, .035], hor: [.07, .12, .22], sunGlow: [.25, .32, .5], refl: [.34, .7, 0], lift: 1.12, grade: [1., .95, .2, .36], tint: [.95, .99, 1.07] };
-    m.b(0, -1, 0, 18, 1, 15, 1, CON); m.b(0, 0, 0, 2.5, .15, 2.5, 8, YEL); m.b(0, .15, 0, 2.1, .15, 2.1, 0, DARK);
-    m.b(0, 0, -5.6, 18, 1, .5, 1, RED); m.b(0, 1, -5.6, 18, .14, .7, 0, WHITE); m.b(0, 4.3, -5.4, 18, .5, 1.4, 1, RED);
-    for (const x of [-8.6, -4.3, 4.3, 8.6]) m.b(x, 1, -5.6, .5, 3.4, .5, 1, WHITE);
-    for (const s of [-1, 1]) { m.b(s * 8.8, 0, -2, .5, 4.6, 7.6, 1, s > 0 ? TEAL : RED); m.b(s * 6.2, 4.15, -4.8, 2.4, .1, .2, 6, 0xa8ccff); }
-    for (let i = 0; i < 5; i++) { m.b(3.3 + i * 1.02, 0, -4.8, .96, 2.3, .8, 3, [TEAL, YEL, TEAL, RED, TEAL][i]); m.b(3.6 + i * 1.02, 1.1, -4.38, .07, .24, .05, 0, DARK); }
-    m.b(-6, 0, -4.4, 1.6, 1.2, 1.5, 4, WOOD); m.b(-6.2, 1.2, -4.5, 1, .9, 1, 4, 0x333943); m.b(-4.3, 0, -4.7, 1.2, .8, 1, 3, TEAL); m.b(-7.6, 0, -2.6, 1.5, 1.5, 2, 3, YEL);
-    m.b(6.6, .5, -2.2, 2.8, .14, .8, 4, WOOD); m.b(5.6, 0, -2.2, .16, .5, .7, 0, DARK); m.b(7.6, 0, -2.2, .16, .5, .7, 0, DARK);
-    m.b(0, 0, 0, .01, .01, .01, 0, DARK, 1); m.sp(0, .3, 0); const n0 = m.boxes.length; cityBelow(m); for (const b of m.boxes.slice(n0)) { const l = (b.c[0] + b.c[1] + b.c[2]) / 3; b.c = [l * .16, l * .2, l * .28]; } m.b(0, -48, 0, 16, 47, 13, 7, 0x2a2f38, 1); m.b(0, -49, 0, 700, 1, 700, 5, 0x12161d, 1);
+  satna() { // lobby: tmavá hala s leštěnou podlahou a svislými světly; kruhy zaměřovače kreslí lobbyDraw
+    const m = mapBuilder(), K = 0x14131b, V = 0x4a2ab8;
+    m.name = 'Lobby'; m.kill = -16; m.bound = 22; m.half = 1;
+    m.env = { sun: [-.5, .8, .85], sunCol: [1.75, 1.72, 1.9], skyA: [.40, .39, .52], groundA: [.16, .14, .24], fog: [.018, .015, .034], fogD: .022, zen: [.006, .005, .014], hor: [.03, .02, .07], sunGlow: [0, 0, 0], refl: [.95, .55, 0], lift: 1.12, grade: [1.1, .98, .12, .40], tint: [.98, .97, 1.05] };
+    m.b(0, -1, 0, 220, 1, 130, 0, 0x191822); m.b(0, 0, -62, 220, 70, 1, 0, 0x050509);
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = s * (5.2 + i * 1.5), z = -5 - i * 3.6; m.b(x, 0, z, .5, 11, .5, 0, 0x050509); m.b(x - s * .27, .15, z + .1, .035, 9.5, .05, 6, i % 2 ? 0x241560 : V, 1); }
+    m.b(0, 0, 0, .01, .01, .01, 0, K, 1); m.sp(0, .3, 0);
     return m;
   },
   chram() {

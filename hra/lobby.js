@@ -55,26 +55,37 @@ const isShop = () => L.tab === 'gear' || L.tab === 'arms' || L.tab === 'inv';
 // čtyři hlavní položky vlevo a záložky, které pod ně patří
 const SEC = { play: ['play', 'mis', 'people', 'chat'], shop: ['gear', 'arms', 'holo'], inv: ['inv'], top: ['top', 'stats'], set: ['set'] }, secOf = t => Object.keys(SEC).find(s => SEC[s].includes(t));
 const L = { tab: 'home', gm: 'all', off: 0, slot: 'helm', prev: null, cards: [], flt: -1,  rot: 0, vr: 0, cam: null, me: null, others: [] };
-const FOC = { all: [.96, 3.15, 0], helm: [1.66, 1.2, 0], glass: [1.66, .85, 0], armor: [1.28, 1.85, .15], pants: [.62, 2.1, .3], boots: [.2, 1.3, .5], prim: [1.32, 1.75, .95], sec: [1.36, 1.5, .95], snip: [1.32, 1.95, .95], melee: [1.3, 2.3, .5] };
+const FOC = { all: [.90, 3.5, 0], helm: [1.66, 1.2, 0], glass: [1.66, .85, 0], armor: [1.28, 1.85, .15], pants: [.62, 2.1, .3], boots: [.2, 1.3, .5], prim: [1.32, 1.75, .95], sec: [1.36, 1.5, .95], snip: [1.32, 1.95, .95], melee: [1.3, 2.3, .5] };
 const POS = [[1.75, -1.1], [-1.75, -1.3], [3.1, -2.1], [-3.1, -2.3]], PED = .3;
 const curLook = () => { const a = pf.look.slice(), p = L.prev; if (p && GS.includes(p.s)) { a[GS.indexOf(p.s) * 2] = p.i; a[GS.indexOf(p.s) * 2 + 1] = p.v; } return a; };
 const curW = () => { const p = L.prev; if (p && WS.includes(p.s)) return ARMS[p.s][p.i].w; const i = WS.indexOf(L.slot); if (L.tab === 'gear') return -1; return pf.lo[L.tab === 'arms' && i >= 0 ? i : 0]; };
 function lobbyHello() { Net.lobby?.presence({ srv: G.mode === 'play' ? G.srv : -1, n: cfg.nick, l: pf.look, w: pf.lo[0], k: pf.sk[pf.lo[0]] || 0, ...socPresence() }).catch(() => { }); }
+// podstavec a za postavou velký zaměřovač z loga: vnější kruh se otáčí proti vnitřnímu
+function lobbyRing(t) {
+  if (!R.__kruh) {
+    R.__kruh = 1; const at = P => [P.map(([x, y]) => [x * 100 + 435, 100 - (y - Intro.Y) * 100])], ar = (r0, r1, a0, a1, n = 28) => at([...Array.from({ length: n + 1 }, (_, i) => a0 + (a1 - a0) * i / n).map(a => [Math.cos(a) * r1, Math.sin(a) * r1]), ...Array.from({ length: n + 1 }, (_, i) => a1 + (a0 - a1) * i / n).map(a => [Math.cos(a) * r0, Math.sin(a) * r0])]);
+    const glow = (c, d) => ({ s: 6, d, b: .004, c: (y, k) => hex(k === 2 ? 0x24124f : c) }); R.addMesh('lkA', Intro.solid(ar(1.17, 1.24, .06, 1.51), glow(0x3a26d6, .03))); R.addMesh('lkB', Intro.solid(ar(1.40, 1.41, .02, 2.05), glow(0x7a70a8, .008)));
+    const disc = Array.from({ length: 64 }, (_, i) => [Math.cos(i * Math.PI / 32) * 1.15, Math.sin(i * Math.PI / 32) * 1.15]); R.addMesh('lkP', Intro.solid(at(disc), { s: 0, d: .15, b: .012, c: () => hex(0x17161e) })); R.addMesh('lkQ', Intro.solid(ar(1.155, 1.175, 0, 6.2831, 72), glow(0x7d55f5, .012)));
+  }
+  const q = HOLO[myHolo()]?.tall && !isShop() ? 1.22 : 1, y = PED + .95 * q; R.drawMesh('lkP', M4.trs(0, .15, 0, 1, 1, 1, -Math.PI / 2, 0, 0), WHITE3, 0); R.drawMesh('lkQ', M4.trs(0, .05, 0, 1, 1, 1, -Math.PI / 2, 0, 0), WHITE3, .7);
+  for (let i = 0; i < 4; i++) R.drawMesh('lkA', M4.trs(0, y, -1.7, q, q, 1, 0, 0, t * .05 + i * Math.PI / 2), WHITE3, .55); for (let i = 0; i < 3; i++) R.drawMesh('lkB', M4.trs(0, y, -1.75, q, q, 1, 0, 0, -t * .03 + i * Math.PI * 2 / 3), WHITE3, .12);
+}
 function lobbyDraw(dt) {
-  Mod.tick(); const f = !isShop() && HOLO[myHolo()]?.tall ? [1.04, 3.75, 0] : FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
+  Mod.tick(); const f = !isShop() && HOLO[myHolo()]?.tall ? [1.0, 4.1, 0] : FOC[isShop() ? L.slot : 'all'], c = L.cam ||= f.slice(), k = 1 - Math.exp(-dt * 7); for (let i = 0; i < 3; i++) c[i] = lerp(c[i], f[i], k);
   if (!L.drag) { L.rot += L.vr * dt; L.vr *= Math.exp(-dt * 3); } const m = L.me ||= mkEnt('lob', { ground: true, alive: true, own: true }); Object.assign(m, { look: curLook(), w: curW(), x: 0, y: PED, z: 0, yaw: Math.PI - .22 + L.rot - c[2], pitch: Math.sin(G.t * 1.3) * .025, walk: 0 });
-  const W = $('gl').clientWidth, pw = $('panel').offsetWidth + $('nav').offsetWidth; L.off = lerp(L.off, W > 640 ? Math.min(.64, (pw + 16) / W) : 0, 1 - Math.exp(-dt * 5)); const off = L.off;
+  const W = $('gl').clientWidth, pw = $('panel').offsetWidth; L.off = lerp(L.off, W > 640 && pw ? -Math.min(.64, (pw + 24) / W) : 0, 1 - Math.exp(-dt * 5)); const off = L.off;
   G.cam = { m: M4.trs(0, PED + c[0] + .08, c[1], 1, 1, 1, -.045, 0, 0), fov: .72, off };
   const seen = [], P = secOf(L.tab) === 'play' && Net.lobby && !Net.dead ? Net.lobby.peers() : []; for (const p of P) if (!p.sameTab && p.kind === 'viewer' && p.presence.srv === -1 && Array.isArray(p.presence.l) && seen.length < POS.length) seen.push(p);
   L.others = seen.map((p, i) => mkEnt(p.peer, { ground: true, pid: pidOf(p), look: cleanLook(p.presence.l), name: str(p.presence.n, 16) || tr('noname'), w: clamp(num(p.presence.w, 1) | 0, 0, WPN.length - 1), sk: num(p.presence.k, 0, 0, SKINS.length - 1) | 0, x: POS[i][0], y: 0, z: POS[i][1], yaw: Math.PI + POS[i][0] * -.14, pitch: Math.sin(G.t * 1.2 + i) * .03 }));
-  R.frame(G.cam, G.t, () => { drawChar(m, G.t); for (const o of L.others) drawChar(o, G.t); }, null);
+  R.lights = [{ x: -2.1, y: 2.1, z: -1.1, r: 5, c: [.55, .30, 1], k: 2.2 }, { x: 2.1, y: 2.1, z: -1.1, r: 5, c: [.55, .30, 1], k: 2.2 }, { x: 1.4, y: 2.3, z: 2.6, r: 6, c: [1, .97, 1], k: 1.1 }];
+  R.frame(G.cam, G.t, () => { lobbyRing(G.t); drawChar(m, G.t); for (const o of L.others) drawChar(o, G.t); }, null);
 }
 
 // ---------- náhledy ----------
 const TH = { helm: [1.61, .82], glass: [1.625, .5], armor: [1.13, 1.2], pants: [.48, 1.45], boots: [.06, .75] };
 let thT = 0; Mod.fresh = () => { if (G.mode !== 'menu' || !isShop()) return; clearTimeout(thT); thT = setTimeout(() => { if (G.mode !== 'menu' || !isShop()) return; rethumb(); }, 260); };
 function thumb(cv, s, i, v) {
-  const bg = hex(0x343e4c), px = 176; Mod.tmp = []; cv.width = cv.height = px;
+  const bg = hex(0x2b2b37), px = 176; Mod.tmp = []; cv.width = cv.height = px;
   if (GEAR[s]) { const e = mkEnt('th', { ground: true, look: pf.look.slice(), w: -1, yaw: Math.PI - .45, prot: 0, th: s !== 'glass' }), q = GS.indexOf(s); if (s === 'glass') e.look[0] = 0; e.look[q * 2] = i; e.look[q * 2 + 1] = v; R.thumb(px, { m: M4.trs(0, TH[s][0] + .1, TH[s][1], 1, 1, 1, -.07, 0, 0), fov: .72 }, bg, () => drawChar(e, 0)); }
   else R.thumb(px, { m: M4.trs(1.72, .32, -.22, 1, 1, 1, -.17, HP, 0), fov: .72 }, bg, () => { const w = ARMS[s][i].w, z = RELIC[w]?.melee ? RELIC[w].th || .5 : 1; drawWeapon(w, z < 1 ? M4.trs(0, 0, -.2, z, z, z, -.95, .25, 0) : M4.trs(0, 0, 0, 1, 1, 1, 0, .25, 0), undefined, null, 0, v); });
   cv.getContext('2d').drawImage(R.cv, 0, 0); for (const k of Mod.tmp) R.dropMesh(k); Mod.tmp = null; // obarvené kopie pro stovky náhledů by jinak zaplnily paměť grafiky
@@ -99,7 +110,7 @@ function srvList() {
     b.lastChild.textContent = n >= MAXP ? tr('full') : n ? n + '/' + MAXP : tr('bots'); b.classList.toggle('live', !!n); b.disabled = n >= MAXP; if (B.children[i] !== b) B.insertBefore(b, B.children[i] || null);
   }); for (const b of old.values()) b.remove();
   document.querySelectorAll('#mkkind button').forEach((b, i) => { b.textContent = tr(GOK[i % 3], tr('map.' + ARENAS[i / 3 | 0])); b.hidden = L.gm !== 'all' && i % 3 !== L.gm; });
-  document.querySelectorAll('#modes button').forEach(b => { b.ariaPressed = b.dataset.m === String(L.gm); b.lastChild.textContent = tr('gm.' + b.dataset.m); }); $('gmi').textContent = tr('gmi.' + L.gm);
+  document.querySelectorAll('#modes button').forEach(b => { b.ariaPressed = b.dataset.m === String(L.gm); b.lastChild.textContent = tr('gm.' + b.dataset.m); }); $('gmi').textContent = tr('gmi.' + L.gm); $('gmi').hidden = L.gm === 'all';
 }
 
 // ---------- panel ----------
@@ -123,8 +134,8 @@ function marks() {
 }
 function setTab(t) {
   L.tab = t; L.prev = null; L.flt = -1; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo'], ['top', 'ttop'], ['mis', 'tmis'], ['set', 'tset']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
-  const sec = secOf(t); $('panel').hidden = !sec; $('menu').classList.toggle('sec', !!sec); document.querySelectorAll('#nav [data-s]').forEach(b => b.ariaPressed = b.dataset.s === sec); if (sec) $('ptit').textContent = tr('nav.' + sec); $('go').hidden = sec !== 'play';
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('off', !sec || !SEC[sec].includes(b.dataset.t))); $('tabs').hidden = !sec || SEC[sec].length < 2;
+  const sec = secOf(t); $('panel').hidden = !sec; $('menu').classList.toggle('sec', !!sec); document.querySelectorAll('#nav [data-s]').forEach(b => b.ariaPressed = b.dataset.s === sec); if (sec) $('ptit').textContent = tr('nav.' + sec); $('go').hidden = !!sec && sec !== 'play';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('off', !sec || !SEC[sec].includes(b.dataset.t))); $('tabs').hidden = !sec || SEC[sec].length < 2; $('ptit').hidden = !$('tabs').hidden;
   if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); misRoll(); misUi(); $('panel').classList.toggle('wide', t === 'top'); if (t === 'top') { topUi(); topAsk(); } if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
 const seq_ = n => Array.from({ length: n }, (_, i) => i);
 // Výstroj a Zbraně ukazují, co jde koupit; vlastněné věci jsou v Inventáři
