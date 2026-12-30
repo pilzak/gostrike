@@ -1,4 +1,4 @@
-// Holo skiny: liška patří majiteli, zombie, loutka a oba Obsidiany se kupují za coiny (nebo je dá admin adminovi), temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
+// Holo skiny: liška patří majiteli a adminům, zombie, loutka a oba Obsidiany se kupují za coiny (nebo je dá admin adminovi), temný rytíř jen pro prvních pět v žebříčku (nárok počítá top.go).
 // O vlastnictví i nasazení rozhoduje server: hráč pošle žádost,
 // server ověří jeho roli a vlastnictví a výsledek rozešle všem pod totožností, kterou sám přidělil.
 // Pole ve stavu hráče nic neznamenají, takže podvržený skin nikdo jiný neuvidí.
@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	holoFox      = "fox"      // jediný kus, patří majiteli hry (tomu, kdo zná OWNER_KEY)
+	holoFox      = "fox"      // má ji automaticky majitel a každý admin, dokud adminem je
 	holoZombie   = "zombie"   // kdokoli si ho koupí, nebo ho dá admin adminovi
 	holoPuppet   = "puppet"   // stejně jako zombie
 	holoCrawler  = "crawler"  // Obsidian, stejně jako zombie
@@ -58,7 +58,7 @@ func (h *hub) holoLogger() {
 	}
 }
 
-// srovná vlastnictví s rolemi: kdo není admin, o všechno přijde; liška patří jen majiteli
+// srovná vlastnictví s rolemi: kdo není admin, přijde o všechno nekoupené; liška patří majiteli a každému adminovi
 func (h *hub) holoTidy() {
 	if !h.ready {
 		return
@@ -66,7 +66,7 @@ func (h *hub) holoTidy() {
 	for id, r := range h.holo {
 		role := h.role(id)
 		for k := range r.Own {
-			if !holoAll[k] || k == holoKnight || (role == "" && !r.Buy[k]) || (k == holoFox && role != "owner") {
+			if !holoAll[k] || k == holoKnight || (role == "" && !r.Buy[k]) {
 				delete(r.Own, k)
 				h.holoLog("odebráno (role)", "server", id, k)
 			}
@@ -87,9 +87,9 @@ func (h *hub) holoTidy() {
 		}
 	}
 	for id, s := range h.staff {
-		if s.R == "owner" && !h.holoOwns(id, holoFox) {
+		if (s.R == "owner" || s.R == "admin") && !h.holoOwns(id, holoFox) {
 			h.holoGive(id, holoFox)
-			h.holoLog("uděleno (zakladatel)", "server", id, holoFox)
+			h.holoLog("uděleno (role)", "server", id, holoFox)
 		}
 	}
 }

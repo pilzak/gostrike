@@ -315,3 +315,22 @@ func TestBuyHolo(t *testing.T) {
 		t.Error("majitel nedal loutku adminovi")
 	}
 }
+
+// liška patří majiteli i všem adminům a s rolí zase zmizí; koupené skiny zůstanou
+func TestFoxStaff(t *testing.T) {
+	h := thub()
+	h.staff[tid(1)], h.staff[tid(2)] = staffRec{R: "admin"}, staffRec{R: "owner"}
+	h.holoTidy()
+	c, d := h.tconn(1), h.tconn(3)
+	say(h, c, `{"t":"holo","a":"buy","k":"zombie"}`)
+	say(h, c, `{"t":"holo","a":"equip","k":"fox"}`)
+	say(h, d, `{"t":"holo","a":"equip","k":"fox"}`)
+	if on(h, 1) != holoFox || !h.holoOwns(tid(2), holoFox) || on(h, 3) != "" || h.holoOwns(tid(3), holoFox) {
+		t.Fatalf("liška podle role: %v", h.holo)
+	}
+	delete(h.staff, tid(1))
+	h.holoTidy()
+	if on(h, 1) != "" || h.holoOwns(tid(1), holoFox) || !h.holoOwns(tid(1), holoZombie) {
+		t.Errorf("po odebrání role: %+v", h.holo[tid(1)])
+	}
+}

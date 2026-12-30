@@ -47,7 +47,7 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 
 - `hra/holo.js` hýbe kostmi a kreslí záložku Holo, `hra/skin.js` kreslí materiály a srst, práva hlídá `holo.go`.
 - Modely jsou v `tools/fox.js` a `tools/zombie.js`. Po úpravě spusť `node tools/fox.js` nebo `node tools/zombie.js`, vznikne `hra/holo-*.bin`. Hra je stáhne, až když skin někdo má na sobě.
-- **Kitsune** (`fox`) je jediný kus. Dostane ho automaticky ten, kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`. Žádné ID není v kódu.
+- **Kitsune** (`fox`) mají automaticky majitel (kdo se přihlásí heslem `OWNER_KEY` na `/#majitel`) a všichni admini. Kdo přestane být adminem, o ni přijde. Koupit ani rozdávat nejde. Žádné ID není v kódu.
 - **Revenant** (`zombie`) se kupuje za 140 000 coinů (`HOLO_PRICE` v `hra/gear.js`). Koupený nejde odebrat. Majitel nebo admin ho může dát zdarma adminovi; takový zmizí, když přestane být admin. Coiny jsou v profilu hráče, server je neověřuje.
 - **Rozbitá loutka** (`puppet`) se kupuje stejně jako Revenant. Model je v `tools/puppet.js`, chůze na chůdách v `puppetGait` a cukání hlavy, čelist, drát a řetízky v `puppetPose` (`hra/holo.js`). Co je na prodej, určuje `holoSale` v `holo.go` a `HOLO_SALE` v `hra/gear.js`.
 - Udělení, odebrání i odmítnuté pokusy jsou v logu serveru a v databázi pod klíčem `holo:log` (posledních 500).
