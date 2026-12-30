@@ -7,8 +7,8 @@ const Zavod = {
   lvl: e => clamp(e.k, 0, STUP - 1),
   gun: (e, l) => l < LADDER.length ? LADDER[l] : e.mel,
   melee: w => !!WPN[w]?.range,
-  // vyřazení nablízko navíc srazí soupeře o úroveň; na posledním stupni se počítá jen zbraň nablízko
-  hit(k, v, w) { if (k.local && G.phase !== 'end' && (k.k < STUP - 1 || this.melee(w))) k.k++; if (v.local && this.melee(w) && v.k > 0 && v.k < STUP) v.k--; },
+  // smrt úroveň nikdy nesníží; na posledním stupni se počítá jen zbraň nablízko
+  hit(k, w) { if (k.local && G.phase !== 'end' && (k.k < STUP - 1 || this.melee(w))) k.k++; },
   // vítěz platí, jen když jsme ho v tomhle kole viděli i s nižší úrovní; jinak by se po začátku kola počítal starý stav ze sítě
   won() { let r = false; for (const e of G.ents.values()) if (e.k < STUP) e.low = true; else if (e.low) r = true; return r; },
   load(w) { if (cfg.q > 0) for (const k of Models.PARTS) if (k.match(/^w\d+/)?.[0] === 'w' + w && !Mod.fine.has(k) && !Mod.q.includes(k) && Mod.busy !== k) Mod.q.push(k); Mod.next(); },
@@ -20,7 +20,7 @@ const Zavod = {
         const up = e.lv === undefined ? 0 : l - e.lv; e.lv = l; e.lo = [w, w, w, e.mel]; e.mag[w] = WPN[w].mag || 0;
         if (e !== G.me) { e.w = w; e.rel = 0; e.burst = e.pend = null; continue; }
         if (e.alive) { setW(w); e.cool = Math.min(e.cool, .35); } e.w = w; V.lastW = w; e.rel = 0; e.zoom = false; buildBar(); this.load(w); this.load(this.gun(e, Math.min(l + 1, STUP - 1)));
-        if (up && G.phase === 'play') { if (!(G.multi > 1 && up > 0)) banner(WPN[w].name, tr(l === STUP - 1 ? 'ar.last' : up > 0 ? 'ar.up' : 'ar.down', l + 1)); if (up > 0) Snd.play('lvl', .5); }
+        if (up > 0 && G.phase === 'play') { if (!(G.multi > 1)) banner(WPN[w].name, tr(l === STUP - 1 ? 'ar.last' : 'ar.up', l + 1)); Snd.play('lvl', .5); }
       }
       if (e.ammo[w] < WPN[w].amm) e.ammo[w] = WPN[w].amm; // zásoba nedojde, zásobníky se nabíjejí dál
     }

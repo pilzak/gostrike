@@ -14,8 +14,10 @@ exec(kod(8304)+"""
     ok('začátek stejná zbraň',J("[...G.ents.values()].every(e=>e.w===41)"),J("$('b2').textContent")); J("draw(1/60)"); A.screenshot(path='g0.png')
     k="(w)=>{const b=[...G.ents.values()].find(e=>e.bot&&e.alive&&e.k===0)||[...G.ents.values()].find(e=>e.bot);b.alive=true;b.prot=0;G.me.alive=true;kill(b,'me',w??G.me.w,false);step(1/60)}"
     J(k); ok('další zbraň',J("G.me.w")==45,J("$('b1').textContent+' '+$('b2').textContent")); J("()=>{adv(700);G.me.alive||spawn(G.me);adv(20);draw(1/60)}"); A.screenshot(path='g1.png')
-    J("()=>{const b=[...G.ents.values()].find(e=>e.bot);b.k=5;b.alive=true;adv(20);kill(b,'me',G.me.lo[3],false);adv(20);window.BB=[b.k,b.lo[0]]}"); ok('nablízko srazí o úroveň',J("BB")==[4,43],J("BB")); 
+    J("()=>{const b=[...G.ents.values()].find(e=>e.bot);b.k=5;b.alive=true;adv(20);kill(b,'me',G.me.lo[3],false);adv(20);window.BB=[b.k,b.lo[0]]}"); ok('smrt nablízko úroveň nechá',J("BB")==[5,19],J("BB")); 
     J("()=>{G.me.k=0;kill(G.me,'b1',41,false);step(1/60)}"); ok('smrt úroveň nemění',J("G.me.k")==0)
+    for z in ('41','G.me.lo[3]'):
+        J("()=>{G.me.alive||spawn(G.me);G.me.k=4;G.me.prot=0;adv(20);window.W0=G.me.w;kill(G.me,'b1',%s,false);adv(20);window.D=G.me.alive;spawn(G.me);G.me.prot=1e15;adv(20)}"%z); ok('po smrti stejná zbraň i úroveň',J("[D,G.me.k,G.me.w===W0&&W0===LADDER[4],G.me.alive]")==[False,4,True,True],J("[D,G.me.k,G.me.w,W0]"))
     J("()=>{spawn(G.me);G.me.k=15;G.me.prot=1e15;adv(20);for(const e of G.ents.values())if(e.bot)e.k=3;}"); ok('poslední je nablízko',J("G.me.w===pf.lo[3]")); J("()=>{$('mk').hidden=true;draw(1/60)}"); A.screenshot(path='g2.png'); J(k,24); ok('střelou se poslední nepočítá',J("[G.me.k,G.phase]")==[15,'play']); c0=J("pf.coins"); w0=J("pf.stat.w"); J("()=>{G.st.tm=100;window.IP=pf.coins}"); J(k,None); J("adv(100)"); ok('výhra ukončí kolo',J("[G.phase,winner().me,pf.stat.w]")==['end',True,w0],J("[G.phase,winner().text,G.next,G.left]")); J("()=>{G.bt=0;draw(1/60)}"); A.screenshot(path='g3.png')
     J("adv(19000)"); ok('nové kolo od nuly',J("[G.phase,[...G.ents.values()].filter(e=>e.k>3).length,G.me.k]")==['play',0,0],J("G.left")); ok('výhra jen jednou',J("pf.stat.w")==w0)
     # celá kola botů bez hráče

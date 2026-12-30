@@ -16,7 +16,7 @@ exec(kod(8305)+"""
         for z in P: z.evaluate("()=>{G.me.alive||spawn(G.me);G.me.prot=0}")
         run(8); q.evaluate(K,[cil,w]); run(14)
     boj(B,'Adam'); ok('Bára 2. zbraň, vidí ji i Adam',get(A,'Bára')==[1,45]==get(B,'Bára'),(get(A,'Bára'),get(B,'Bára')))
-    boj(A,'Bára',0); ok('nablízko: Adam +1, Bára −1',(get(A,'Adam')[0],get(A,'Bára')[0],get(B,'Bára'))==(1,0,[0,41]),(get(A,'Adam'),get(A,'Bára'),get(B,'Bára')))
+    boj(A,'Bára',0); ok('nablízko: Adam +1, Báře úroveň zůstane',(get(A,'Adam')[0],get(A,'Bára')[0],get(B,'Bára'))==(1,1,[1,45]),(get(A,'Adam'),get(A,'Bára'),get(B,'Bára')))
     B.evaluate("G.me.k=15"); run(10); boj(B,'Adam',0); run(20)
     st=[q.evaluate("[G.phase,winner().text,Math.round(G.left),G.next,pf.stat.w,pf.stat.m]") for q in P]; print(st); ok('oběma skončilo kolo, vyhrála jen Bára',[x[0] for x in st]==['end','end'] and [x[4] for x in st]==[0,0] and all(0<x[3]<=18 for x in st)); ok('stejné hodiny',A.evaluate('G.ro')==B.evaluate('G.ro'))
     A.wait_for_timeout(16500); run(60); st=[q.evaluate("[G.phase,[...G.ents.values()].map(e=>e.k).join(),Math.round(G.left/1000),pf.stat.w,pf.stat.m]") for q in P]; print(st); ok('nové kolo oběma, výhra jednou',all(x[0]=='play' and set(x[1].split(','))=={'0'} for x in st) and [x[3] for x in st]==[0,0])

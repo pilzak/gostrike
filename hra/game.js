@@ -243,7 +243,7 @@ function kill(e, src, w, head) {
 }
 const self_ = (k, v) => !k || k === v;
 function onDeath(v, k, w, head, as = []) {
-  deathFx(v, self_(k, v) ? null : k, head); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && armsOn()) Zavod.hit(k, v, w); if (!self && k.local) { if (!armsOn()) k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
+  deathFx(v, self_(k, v) ? null : k, head); sound('die', v.x, v.y, v.z, v === G.me, .8); const self = !k || k === v; if (!self && armsOn()) Zavod.hit(k, w); if (!self && k.local) { if (!armsOn()) k.k++; const q = k.ds; q.s++; q.b = Math.max(q.b, q.s); if (head) q.h++; if (WPN[w]?.range) q.m++; } v.ds.s = 0;
   for (const id of as) { const q = G.ents.get(id); if (!q?.local || q === k || q === v) continue; q.ds.a++; if (q === G.me) { G.st.as++; notePend(); misAdd({ as: 1 }); gainXp(8); toast(tr('assist', v.name)); Snd.play('hit', .6); } }
   addFeed(k, v, w, head, self);
   if (v === G.me) { G.st.d++; notePend(); G.streak = 0; G.multi = 0; G.killer = self ? null : k; }
