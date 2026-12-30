@@ -89,6 +89,13 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 
 `hra/intro.js` ukáže při prvním spuštění výzvu ke kliknutí a pak animaci loga (`store` klíč `intro`; znovu tlačítkem v lobby). Zvuk `hra/intro.mp3` skládá `python3 tools/intro.py <nahrávka>`; časy `IN` musí být v obou souborech stejné. Obraz závisí jen na čase `t`, takže se dá vykreslit i do videa přes `Intro.draw(t)`.
 
+## Mapa Divadlo
+
+- Je v `hra/divadlo.js` (ostatní mapy v `hra/maps.js`). Jeviště je na -z, foyer na +z.
+- `m.bake` jsou lampy zapečené do vrcholů při načtení mapy (`buildWorldMesh`), za běhu nic nestojí. `m.lights` jsou světla počítaná za běhu, kreslí se jen čtyři nejbližší.
+- `hid` u kvádru = neviditelná překážka pod ozdobným tvarem (sedadla, sloupy, stromy). `m.veils` jsou závěsy: projde se jimi a schovají hráče před boty.
+- Nová mapa patří do `ARENAS` a `PERM_KIND` v `game.js`, `SRVTXT` a `map.*` v `i18n.js`, `ORB`, `MISTA` ve `vitez.js`, tlačítek `#mkkind` v `index.html` a seznamů v testech.
+
 ## Lobby a Arms Race
 
 - Po startu je vidět jen postava a vlevo `#nav` (Hrát, Obchod, Inventář, Žebříček, dole Nastavení). Které záložky pod co patří, říká `SEC` v `hra/lobby.js`; `setTab('home')` panel zavře.

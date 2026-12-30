@@ -149,7 +149,7 @@ const SKINTXT = 'Původní|Original|Звичайний;Poušť|Desert|Пусте
 const BOTN = 'Kubis_cz xTomino Viky07 Lumpik99 noScopeJara Matyx_ Kikuska Dejvid420 Ondrisek Fandaa Zuzkaaa Mr_Knedlik Tygrik Honzis88 Bobik_CZ Sejdik Adelka_x Rychlik Petris13 JirkaBlesk Smrtak_ Klarinka Vojtas_ Terka2k Domis_X Kapitan_Lev Radecek MaraShot Nikolka_ Pavliik Luckyy_ Sima_07 Krtecek5 Stepisek Bara_play Fidorka1 Filipesss Orel_z_Brna Mates_o7 Kocourek_ Samuraj_K Vlk_Samotar Jezevec77 Tonda_pro Anicka_GG Danecek Rohlik_z_mlhy Zmrzlinka Prcek_ Baruu Vexor nyxshade Ravenn_ zer0calm Krypt0n_x silentmoss Drakkar_ Lynx404 vantablack_ Quickfang iceborne_ Ph4ntom_K Orbit99 mistral_ Kestrel_7 sh4rpie Onyxx Frostbyte_ wraithling Tempestt Hexaaa blinkdust Rogue_Fern sn1ffle Zephyrr_ coldbrew_ Novak_01 Grimsy Echoo_9 pixelmoth Talon_X lowtide_ Marrow_ Solstice_ jitterbug_ Vortexx Nimbus_k tacoverlord Corvus_ dustrunner Skylarkk mint_condition Ashfall_ Riftwalkr toastyyy Obsidiann lazyfox_ Warden_9 Cinderr halfpastdead Bohdan_UA Taras_7 Kozak_Mamai Solomiya_ Yarko_ Marichkaa Ostap_K Lvivskyi Vedmid_ Nazar4ik Sirko_ Zirka_x Danylo_GG Kalyna_ Bober_UA Vitaliik Sokil_9 Olesiaa Hrim_ Borsch_pro Maksym_o Lisova_ Romchyk Stepan_X Vyshnya_ Lukas_dmg Hansi_77 Pierrot_ Kasia_x Janek_PL Wilczek_ Matteo_9 Giulia_gg Sven_ow Freja_ Jonas_K Emil_z Zoltan_ Bence_7 Miki_SK Janko_Hrasko Zuzu_SK Ferko_ Tibor_x Lenka_BA Nikosss Ivo_ZG Dario_x Maja_ Luka_07'.split(' '); // přezdívky botů, stejné ve všech jazycích
 
 // servery: deset stálých a jména pro ty, které založí hráči
-const SRVTXT = 'Obsidián|Obsidian|Обсидіан;Portál|Portal|Портал;Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Eclipse|Eclipse|Екліпс;Ragnarök|Ragnarok|Рагнарок;Tartaros|Tartarus|Тартар;Hyperion|Hyperion|Гіперіон;Kronos|Kronos|Кронос'.split(';').map(tri);
+const SRVTXT = 'Obsidián|Obsidian|Обсидіан;Portál|Portal|Портал;Asgard|Asgard|Асгард;Olymp|Olympus|Олімп;Avalon|Avalon|Авалон;Valhalla|Valhalla|Вальгалла;Orion|Orion|Оріон;Nebula|Nebula|Небула;Andromeda|Andromeda|Андромеда;Eclipse|Eclipse|Екліпс;Ragnarök|Ragnarok|Рагнарок;Tartaros|Tartarus|Тартар;Hyperion|Hyperion|Гіперіон;Kronos|Kronos|Кронос;Dionýsos|Dionysus|Діоніс;Melpomené|Melpomene|Мельпомена;Thálie|Thalia|Талія'.split(';').map(tri);
 const NEWTXT = 'Nexus|Nexus|Нексус;Vortex|Vortex|Вортекс;Kryptos|Kryptos|Криптос;Zenit|Zenith|Зеніт;Titan|Titan|Титан;Ragnarök|Ragnarok|Рагнарок;Elysium|Elysium|Елізіум;Proxima|Proxima|Проксима;Sirius|Sirius|Сіріус;Helix|Helix|Гелікс;Fénix|Phoenix|Фенікс;Aurora|Aurora|Аврора;Kraken|Kraken|Кракен;Meteor|Meteor|Метеор;Styx|Styx|Стікс;Impuls|Impulse|Імпульс'.split(';').map(tri);
 
 // ---------- texty rozhraní; {0}, {1} se doplní ----------
@@ -295,6 +295,7 @@ map.strechy = Střechy | Rooftops | Дахи
 map.chram = Chrám | Temple | Храм
 map.portal = Portály | Portals | Портали
 map.zona = Zóna | The Zone | Зона
+map.divadlo = Divadlo | Theatre | Театр
 assists = Asistence | Assists | Асисти
 dmg = Poškození | Damage | Шкода
 assist = Asistence: {0}, +5 coinů | Assist: {0}, +5 coins | Асист: {0}, +5 монет

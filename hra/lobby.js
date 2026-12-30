@@ -81,7 +81,7 @@ function thumb(cv, s, i, v) {
 }
 const PIC = {}; // obrázky map vzniknou až po prvním vykreslení lobby
 function arenaPics() {
-  const go = i => { const id = ARENAS[i]; if (Intro.on) return void setTimeout(go, 500, i); if (!id || G.mode !== 'menu') return; loadMap(id); G.cam = { m: orbit(id, [.75, .9, .5, .62][i]), fov: id === 'portal' ? 1.05 : .8 }; R.lights = []; mapLights(); R.frame(G.cam, 3, () => drawWorldDyn(0), null);
+  const go = i => { const id = ARENAS[i]; if (Intro.on) return void setTimeout(go, 500, i); if (!id || G.mode !== 'menu') return; loadMap(id); G.cam = { m: orbit(id, [.75, .9, .5, .62, .3][i]), fov: id === 'portal' || id === 'divadlo' ? 1.05 : .8 }; R.lights = []; mapLights(); R.frame(G.cam, 3, () => drawWorldDyn(0), null);
     const c = PIC[id] = el('canvas'), w = R.cv.width, h = R.cv.height, k = Math.max(208 / w, 120 / h); c.width = 208; c.height = 120; c.getContext('2d').drawImage(R.cv, (208 - w * k) / 2, (120 - h * k) / 2, w * k, h * k); document.querySelectorAll('.srv').forEach(srvPic); loadMap('satna'); R.lights = []; lobbyDraw(0); setTimeout(go, 60, i + 1); }; setTimeout(go, 250, 0);
 }
 const srvPic = b => { const p = PIC[srvOf(+b.dataset.id).map]; if (p) b.firstChild.getContext('2d').drawImage(p, 0, 0); };

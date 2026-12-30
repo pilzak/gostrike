@@ -21,7 +21,12 @@ void main(){
   // hrany kvádrů: zaoblené světlo a otlučené okraje
   float wear=0.;if(ax&&uQ>.5&&m!=6){vec3 U=A.x>.5?vec3(0,1,0):A.y>.5?vec3(0,0,1):vec3(1,0,0),V=A.x>.5?vec3(0,0,1):A.y>.5?vec3(1,0,0):vec3(0,1,0);vec2 s=vec2(ed.x<ed.y*.5?-1.:1.,ed.z<ed.w*.5?-1.:1.),q=vec2(min(ed.x,ed.y-ed.x),min(ed.z,ed.w-ed.z));
     float r=.028;vec2 k=1.-smoothstep(0.,r,q);k*=clamp(1.4-dist/22.,0.,1.)*step(vec2(.12),ed.yw);n=normalize(n+U*s.x*k.x*.85+V*s.y*k.y*.85);float e=min(q.x,q.y);wear=(1.-smoothstep(.0,.055,e+.05*fb(u*9.)-.012))*clamp(1.2-dist/30.,0.,1.);}
-  if(!ax){a*=.86+.28*big;}
+  if(m==9){float r=pow(1.-max(dot(n,v),0.),2.2);vec3 d2=nd(u*vec2(70.,64.));a*=.84+.22*fb(u*2.6)+.10*(d2.x-.5)*nr;a=mix(a,min(a*1.7+.02,vec3(1.)),r*.55);g+=d2.yz*.05*nr;gl=.02;} // samet
+  else if(m==10){vec3 r=reflect(-v,n);float e=smoothstep(-.5,.9,r.y+.5*vn(r.xz*3.+w.xz*.6)),or=fb(u*9.);a*=.42+.95*e;a=mix(a,min(a*1.45+vec3(.12,.07,.02),vec3(1.)),pow(e,4.)*.55);a*=.82+.3*or;gl=1.1;} // zlacení
+  else if(m==11){vec2 q=u*.8,id=floor(q),f=abs(fract(q)-.5);float ch=ax&&A.y>.5?mod(id.x+id.y,2.):0.,ve=abs(fb(u*1.3+hash(id)*7.)-.5);a=mix(a,vec3(.20,.10,.10),ch*.86);a*=.9+.14*fb(u*3.);a=mix(a,mix(vec3(.55,.48,.44),vec3(.62,.42,.3),ch),smoothstep(.03,.0,ve)*.5*fine);if(A.y>.5)a*=1.-.35*smoothstep(.488,.497,max(f.x,f.y))*fine;gl=.8;} // mramor
+  else if(m==12){vec2 q=u/vec2(.8,1.1);vec2 f=abs(fract(q)-.5),h=abs(fract(q+.5)-.5);float la=abs(f.x+f.y-.5),r=length(f),t=atan(f.x,f.y),r2=length(h),t2=atan(h.x,h.y),o=smoothstep(.022,.008,la)*.7;o=max(o,smoothstep(.012,-.012,r-.17-.055*cos(t*4.))*smoothstep(-.012,.012,r-.075));o=max(o,smoothstep(.012,-.012,r2-.11-.05*cos(t2*8.)));a*=.86+.10*fb(u*4.);a=mix(a,a*1.45+vec3(.03,.016,.008),o*.42*(1.-far));gl=.10+.3*o;g*=0.;} // tapeta
+  else if(m==13){a*=.92+.12*fb(u*1.2);vec3 d2=nd(u*47.);g+=d2.yz*.02*nr;gl=.08;} // štuk
+  else if(!ax){a*=.86+.28*big;}
   else if(m==0||m==1){
     float st=fb(u*vec2(1.6,.55)+3.),sp=fb(u*6.);a*=.80+.30*big;a*=mix(1.,.74,smoothstep(.52,.75,st)*(m==1?1.:.6));a=mix(a,vec3(dot(a,vec3(.33)))*1.06,.18*sp);a*=.93+.14*sp;gl=.10+.25*smoothstep(.45,.7,sp);
     vec3 d1=nd(u*23.),d2=nd(u*61.);g+=(d1.yz*.05+d2.yz*.045)*nr;a*=1.-.07*nr*smoothstep(.55,.95,d2.x);
@@ -42,7 +47,7 @@ void main(){
     float lit=step(.80,t)*step(dot(uFog,vec3(.33)),.4);gc=mix(gc,vec3(1.,.78,.45)*(.5+.4*hash(id+4.)),lit*.8);in_=mix(in_,.33*(1.-wall),far);a=mix(a,gc,in_*(1.-mu));a=mix(a,vec3(.13),mu*.8);em=lit*in_*(1.-mu)*.35;gl=in_*1.4;}
   else if(m==8){float s=step(.5,fract((u.x+u.y)*.9)),r=fb(u*5.);a=mix(vec3(.10,.10,.11),a,s);a*=.72+.38*r;a=mix(a,vec3(.33),smoothstep(.62,.74,fb(u*3.+8.)+wear*.3)*.7);gl=.2;}
   // špína v koutech a u země
-  if(uQ>.5&&m!=6){float di=smoothstep(.95,.35,ao+.35*(fb(u*1.7+11.)-.5));a=mix(a,a*vec3(.66,.62,.58),di*.6);gl*=1.-.6*di;}
+  if(uQ>.5&&m!=6&&m<9){float di=smoothstep(.95,.35,ao+.35*(fb(u*1.7+11.)-.5));a=mix(a,a*vec3(.66,.62,.58),di*.6);gl*=1.-.6*di;}
   // naleštěná podlaha a louže zrcadlí scénu
   float k=0.;if(uQ>.5&&n.y>.9&&abs(w.y-uRef.z)<.06&&m!=6){float pu=smoothstep(.56,.63,fb(w.xz*.21+4.)*.8+vn(w.xz*1.7)*.2)*uRef.y;k=max(pu,uRef.x*(.55+.45*smoothstep(.35,.7,fb(w.xz*1.3))));a*=1.-.5*pu;g=mix(g,vec2(0),pu);gl=mix(gl,1.4,k);
     vec2 rp=(vec2(vn(w.xz*3.+uT*.5),vn(w.xz*3.-uT*.45+9.))-.5)*.10*pu;g*=1.-.6*k;g*=1.-.8*uRef.x;n=normalize(n-T*(g.x+rp.x)-B*(g.y+rp.y));vec2 s=gl_FragCoord.xy/uRes+n.xz*vec2(.10,.16)*(.4+.6*pu);vec3 R=vec3(0);if(uRef.x+uRef.y>0.){float bl=.0012+.0035*uRef.x*(1.-pu)*smoothstep(12.,1.,dist);float q=hash(gl_FragCoord.xy)*6.283;for(int i=0;i<5;i++){float j=q+float(i)*2.4;R+=texture(uRefl,clamp(s+vec2(cos(j),sin(j)*2.2)*bl*(.35+.3*float(i)),.002,.998)).rgb*.2;}}float f=mix(.10,1.,pow(1.-max(dot(vec3(0,1,0),v),0.),3.2));gEmi+=pow(R,vec3(2.2))*1.25*f*k;a*=1.-.55*f*k;}

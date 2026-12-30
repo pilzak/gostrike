@@ -60,7 +60,7 @@ WPN.forEach((w, i) => { live(w, 'name', () => WTXT[i][0][LANG]); live(w, 'type',
 const TEAM = [{ c: 0xdc4a33, css: '#e4573d' }, { c: 0x2b78d6, css: '#3f8fe8' }];
 TEAM.forEach((t, i) => live(t, 'n', () => tr('team.' + i)));
 // Server je jen číslo: 0–7 jsou stálé, od 1000 je zakládají hráči. Mapa, režim i jméno se z čísla spočítají, takže seznam nejde rozbít cizími daty.
-const ARENAS = ['strechy', 'chram', 'portal', 'zona'], KINDS = ARENAS.length * 3, PERM_KIND = [6, 7, 9, 10, 0, 1, 3, 4, 0, 9, 2, 8, 5, 11]; // druh = mapa × 3 + režim (0 každý sám, 1 týmy, 2 Arms Race)
+const ARENAS = ['strechy', 'chram', 'portal', 'zona', 'divadlo'], KINDS = ARENAS.length * 3, PERM_KIND = [6, 7, 9, 10, 0, 1, 3, 4, 0, 9, 2, 8, 5, 11, 12, 13, 14]; // druh = mapa × 3 + režim (0 každý sám, 1 týmy, 2 Arms Race)
 const PERM = SRVTXT.length, MAXP = 8, SRVC = {}, SRVMAX = 1000 + NEWTXT.length * 90 * KINDS;
 const srvOk = id => Number.isInteger(id) && (id >= 0 && id < PERM || id >= 1000 && id < SRVMAX);
 function srvOf(id) {
@@ -90,7 +90,7 @@ const fwd = (yaw, pitch) => { const c = Math.cos(pitch); return [-Math.sin(yaw) 
 const meshCache = {};
 function loadMap(id) {
   if (World.id === id) return; const m = World.load(id);
-  R.setWorld(meshCache[id] ||= buildWorldMesh(m.boxes, m.tris), m.env, m.bound);
+  R.setWorld(meshCache[id] ||= buildWorldMesh(m.boxes, m.tris, m.bake), m.env, m.bound);
 }
 
 // ---------- pohyb ----------
@@ -553,7 +553,7 @@ function step(dt) {
   stepFx(dt); if (G.mode === 'play') netSend(); G.shake *= Math.exp(-dt * 6);
 }
 // pohled na mapu před začátkem zápasu a na obrázcích v seznamu
-const ORB = { strechy: [40, 17, -.36], chram: [24, 15, -.5], portal: [15, 7.4, -.38], zona: [44, 25, -.52] }, orbit = (id, a) => { const [d, y, p] = ORB[id]; return M4.trs(Math.sin(a) * d, y, Math.cos(a) * d, 1, 1, 1, p, a, 0); };
+const ORB = { strechy: [40, 17, -.36], chram: [24, 15, -.5], portal: [15, 7.4, -.38], zona: [44, 25, -.52], divadlo: [11.5, 8, -.42] }, orbit = (id, a) => { const [d, y, p] = ORB[id]; return M4.trs(Math.sin(a) * d, y, Math.cos(a) * d, 1, 1, 1, p, a, 0); };
 function draw(dt) {
   const e = G.me; let m, fov = cfg.fov * Math.PI / 180, view = false; const q = G.shake * G.shake, sh = () => rnd(-1, 1) * q * .035;
   if (G.mode === 'menu') { lobbyDraw(dt); hud(); return; }

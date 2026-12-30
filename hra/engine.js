@@ -362,11 +362,11 @@ function geoBall(n, m) {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { p(i, j); p(i + 1, j); p(i + 1, j + 1); p(i, j); p(i + 1, j + 1); p(i, j + 1); } return o;
 }
 // kvádry mapy → mřížka vrcholů s předpočítaným zastíněním koutů
-function buildWorldMesh(boxes, tris) { // tris = hotové trojúhelníky (listí, stromy, střechy)
+function buildWorldMesh(boxes, tris, bake) { // tris = hotové trojúhelníky (listí, stromy, střechy)
   const out = tris ? tris.slice() : [], solid = boxes.filter(b => !b.deco);
   const dirs = []; for (let i = 0; i < 18; i++) { const y = (i + .5) / 18, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([r * Math.cos(a), y, r * Math.sin(a)]); }
   let cast = -1; // strop se do stínů nekreslí, jinak by v hale byla tma
-  for (const b of boxes) { if (b.ns && cast < 0) cast = out.length; for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
+  for (const b of boxes) { if (b.hid) continue; if (b.ns && cast < 0) cast = out.length; for (let a = 0; a < 3; a++) for (const s of [0, 1]) {
     if (b.deco && a === 1 && s === 0) continue;
     const u = (a + 1) % 3, v = (a + 2) % 3, lu = b.max[u] - b.min[u], lv = b.max[v] - b.min[v], step = b.deco ? 999 : 1.25;
     const nu = Math.max(1, Math.round(lu / step)), nv = Math.max(1, Math.round(lv / step)), n = [0, 0, 0]; n[a] = s ? 1 : -1;
@@ -387,6 +387,10 @@ function buildWorldMesh(boxes, tris) { // tris = hotové trojúhelníky (listí,
       if (A[9] + C[9] > B[9] + D[9]) out.push(A, B, C, A, C, D); else out.push(A, B, D, B, C, D);
     }
   } }
+  // zapečené lampy: ztlumí nebo přisvětlí vrchol a obarví ho; stíní jen velké kvádry
+  if (bake) { const big = solid.filter(b => { const s = [0, 1, 2].map(i => b.max[i] - b.min[i]).sort((p, q) => q - p); return s[1] > 1.4 && !b.hid; }), g = 1 / 2.2, near = bake.L.map(l => big.filter(b => { let d = 0; for (let i = 0; i < 3; i++) { const p = [l.x, l.y, l.z][i], q = Math.max(b.min[i] - p, 0, p - b.max[i]); d += q * q; } return d < l.r * l.r; })), done = new Map();
+    for (const [n, v] of out.entries()) { if (v[10] === 6) continue; let c = done.get(v); if (!c) { c = bake.amb.slice(); bake.L.forEach((l, i) => { const x = l.x - v[0], y = l.y - v[1], z = l.z - v[2], d = Math.hypot(x, y, z); if (d >= l.r || !l.k) return; const nl = (x * v[3] + y * v[4] + z * v[5]) / (d || 1), q = 1 - d * d / (l.r * l.r), k = l.k * q * q * (.22 + .78 * Math.max(0, nl)); if (k < .02) return; const o = [v[0] + v[3] * .05, v[1] + v[4] * .05, v[2] + v[5] * .05], u = [x / d, y / d, z / d]; for (const b of near[i]) { const h = rayBox(o, u, b, d - .25); if (h >= 0) return; } for (let j = 0; j < 3; j++) c[j] += l.c[j] * k; }); done.set(v, c); }
+      const Y = c[0] * .3 + c[1] * .59 + c[2] * .11, w = v.slice(); for (let j = 0; j < 3; j++) w[6 + j] *= (c[j] / Y) ** g; w[9] *= Y; out[n] = w; } }
   // poslední 4 čísla vrcholu: vzdálenost od hran kvádru
   const f = new Float32Array(out.length * 15); out.forEach((v, i) => { f.set(v, i * 15); if (v.length < 15) f.set([9, 18, 9, 18], i * 15 + 11); }); f.cast = cast < 0 ? out.length : cast; return f;
 }
