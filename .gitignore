@@ -1,3 +1,4 @@
 app
 *.exe
 __pycache__/
+srv.log
