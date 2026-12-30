@@ -142,6 +142,108 @@ Faunus|Faun|Фавн; rohatá kápě|horned hood|рогатий каптур
 Fantom-17|Phantom-17|Фантом-17; maska|mask|маска
 Héfaistos|Hephaestus|Гефест; přilba|kettle helm|шишак
 Zeus|Zeus|Зевс; blesková koruna|lightning crown|грозова корона`);
+// ---------- nová kolekce výstroje (pořadí jako v kolekce.js) ----------
+// styly kolekce a kolik po sobě jdoucích kusů do nich patří
+const TEMA = lines(`
+Armáda|Military|Армія
+Hippie|Hippie|Гіпі
+Temný středověk|Dark fantasy|Темне середньовіччя
+Horor|Horror|Горор
+Kyberpunk|Cyberpunk|Кіберпанк
+Po apokalypse|Post-apocalyptic|Постапокаліпсис
+Luxus|Luxury|Розкіш
+Legrace|Fun|Розвага`).map(l => l[0]), TEMN = { helm: [4, 3, 4, 4, 2, 2, 3, 3], armor: [4, 3, 4, 2, 2, 1, 2, 2], pants: [3, 3, 3, 3, 2, 1, 2, 3], boots: [3, 3, 3, 3, 2, 1, 2, 3] };
+const KOLTXT = {
+  helm: lines(`
+Argos-4|Argus-4|Аргос-4; helma s nočním viděním|night vision helmet|шолом нічного бачення
+Verdandi|Verdandi|Верданді; ocelový klobouk|brodie helmet|сталевий шолом
+Hajný|Leshy Scout|Лісник; maskovací klobouk|camo boonie hat|маскувальний капелюх
+Aigis|Aegis|Егіда; zásahová helma|riot helmet|штурмовий шолом
+Flóra|Flora|Флора; květinový věnec|flower crown|квітковий вінок
+Hélios 69|Helios 69|Геліос 69; afro s čelenkou|afro and headband|афро з пов'язкою
+Cybelé|Cybele|Кібела; semišový klobouk|suede hat|замшевий капелюх
+Morová maska|Plague Doctor|Чумний лікар; zobáková maska|beaked mask|маска з дзьобом
+Mordred|Mordred|Мордред; gotická přilba|gothic bascinet|готичний шолом
+Hektór|Hector|Гектор; korintská helma|Corinthian helmet|коринфський шолом
+Morana|Morana|Морана; kostěná koruna|bone crown|кістяна корона
+Strašák|Scarecrow|Опудало; pytlová maska|burlap mask|маска з мішковини
+Doktor Nikdo|Doctor Nobody|Доктор Ніхто; obvázaná hlava|bandaged head|забинтована голова
+Kyklopská pec|Cyclops Furnace|Піч циклопа; svářečská maska|welding mask|зварювальна маска
+Nyktea|Nyctea|Ніктея; kápě s maskou|hooded mask|каптур з маскою
+Raijin|Raijin|Райдзін; neonová polomaska|neon half mask|неонова напівмаска
+Bastet-9|Bastet-9|Бастет-9; kočičí helma|cat helmet|котячий шолом
+Charón|Charon|Харон; plynová maska|gas mask|протигаз
+Cirkulárka|Sawblade|Циркулярка; cedník s pilou|colander and saw|друшляк з пилкою
+Casanova|Casanova|Казанова; třírohý klobouk|tricorne|трикутний капелюх
+Gardista|Royal Guard|Гвардієць; medvědí čepice|bearskin cap|ведмежа шапка
+Colombina|Colombina|Коломбіна; benátská maska|Venetian mask|венеційська маска
+Kačer Triton|Triton Duck|Качур Тритон; kachna na hlavě|duck on the head|качка на голові
+Kanál 13|Channel 13|Канал 13; televize|TV head|телевізор
+Toustovač|Toaster|Тостер; toustovač|toaster head|тостер`),
+  armor: lines(`
+Triarius|Triarius|Тріарій; taktický nosič|plate carrier|тактичний жилет
+Behemoth|Behemoth|Бегемот; pyrotechnický oblek|bomb suit|саперний костюм
+Simún|Simoom|Самум; pouštní výbava|desert rig|пустельне спорядження
+Plukovník|Colonel|Полковник; vojenský kabát|military coat|військова шинель
+Woodstock|Woodstock|Вудсток; třásňová bunda|fringed jacket|куртка з бахромою
+Nirvána|Nirvana|Нірвана; batikované tričko|tie-dye shirt|футболка тай-дай
+Gaia|Gaia|Гея; pončo z látek|patchwork poncho|клаптикове пончо
+Nibelung|Nibelung|Нібелунг; gotická zbroj|gothic plate|готичні лати
+Galahad|Galahad|Галахад; kroužky a suknice|mail and tabard|кольчуга й сюрко
+Alchymista|Alchemist|Алхімік; kabát s lahvičkami|coat with vials|плащ з колбами
+Vlčí jarl|Wolf Jarl|Вовчий ярл; kosti a kožešina|bone and fur|кістки й хутро
+Pacient nula|Patient Zero|Пацієнт нуль; svěrací kazajka|straitjacket|гамівна сорочка
+Shoggoth|Shoggoth|Шоггот; prorostlá zbroj|corrupted armor|спотворена броня
+Neon Kitsune|Neon Kitsune|Неон Кіцуне; péřovka|puffer jacket|пуховик
+Prométheus-X|Prometheus-X|Прометей-X; exoskelet|exoskeleton|екзоскелет
+Šrotoun|Scrapper|Брухтар; zbroj ze šrotu|scrap armor|броня з брухту
+Medici|Medici|Медічі; barokní kyrys|baroque cuirass|барокова кіраса
+Princ regent|Prince Regent|Принц-регент; královská uniforma|royal uniform|королівський мундир
+Plavčík|Lifeguard|Рятувальник; nafukovací kachna|inflatable duck|надувна качка
+Robot z krabice|Box Robot|Робот з коробки; kartonová zbroj|cardboard armor|картонна броня`),
+  pants: lines(`
+Triarius|Triarius|Тріарій; taktické kalhoty|tactical pants|тактичні штани
+Behemoth|Behemoth|Бегемот; pancéřové kalhoty|blast trousers|броньовані штани
+Plukovník|Colonel|Полковник; jezdecké kalhoty|breeches|галіфе
+Woodstock|Woodstock|Вудсток; zvonové džíny|bell-bottoms|кльош
+Nirvána|Nirvana|Нірвана; harémové kalhoty|harem pants|шаровари
+Gaia|Gaia|Гея; záplatované zvony|patchwork flares|клаптикові кльоші
+Galahad|Galahad|Галахад; kroužkové nohavice|mail chausses|кольчужні штани
+Nibelung|Nibelung|Нібелунг; gotické pláty|gothic greaves|готичні поножі
+Spartakus|Spartacus|Спартак; kožená suknice|leather kilt|шкіряна спідниця
+Pacient nula|Patient Zero|Пацієнт нуль; obvazy|bandages|бинти
+Revenant|Revenant|Ревенант; roztrhané kalhoty|torn trousers|подерті штани
+Řezník|Butcher|Різник; gumové kalhoty se zástěrou|waders and apron|гумові штани з фартухом
+Neon Kitsune|Neon Kitsune|Неон Кіцуне; techwear|techwear|техвір
+Prométheus-X|Prometheus-X|Прометей-X; hydraulické nohy|hydraulic legs|гідравлічні ноги
+Šrotoun|Scrapper|Брухтар; džíny a plechy|jeans and scrap|джинси й брухт
+Princ regent|Prince Regent|Принц-регент; dvorní kalhoty|court breeches|придворні штани
+Medici|Medici|Медічі; nabírané kalhoty|pumpkin hose|пишні штани
+Dinosaurus|Dinosaur|Динозавр; nafukovací nohy|inflatable legs|надувні ноги
+Amor|Cupid|Амур; srdíčkové trenky|heart boxers|труси з сердечками
+Kráva Audhumla|Audhumla|Аудумла; kravské chapsy|cow chaps|коров'ячі чапси`),
+  boots: lines(`
+Triarius|Triarius|Тріарій; polní boty|field boots|польові черевики
+Behemoth|Behemoth|Бегемот; boty s ocelovou špicí|steel-toe boots|чоботи зі сталевим носком
+Plukovník|Colonel|Полковник; boty s ovinkami|boots and puttees|черевики з обмотками
+Disko Venuše|Disco Venus|Диско Венера; boty na platformě|platform boots|чоботи на платформі
+Mokasín|Moccasin|Мокасин; mokasíny s korálky|beaded moccasins|мокасини з бісером
+Flóra|Flora|Флора; sandály s květy|flower sandals|сандалі з квітами
+Mordred|Mordred|Мордред; špičaté železné boty|pointed sabatons|гострі сабатони
+Tristan|Tristan|Трістан; ohrnuté kožené boty|cuffed leather boots|шкіряні чоботи
+Vlčí jarl|Wolf Jarl|Вовчий ярл; boty s drápy|clawed boots|чоботи з кігтями
+Pacient nula|Patient Zero|Пацієнт нуль; ortézy|leg braces|ортези
+Revenant|Revenant|Ревенант; rozpadlé boty|rotten shoes|зотлілі черевики
+Shoggoth|Shoggoth|Шоггот; chapadla|tentacles|щупальця
+Neon Kitsune|Neon Kitsune|Неон Кіцуне; svítící tenisky|LED sneakers|світні кросівки
+Prométheus-X|Prometheus-X|Прометей-X; pístové boty|piston boots|поршневі черевики
+Šrotoun|Scrapper|Брухтар; boty z pneumatik|tyre sandals|черевики з шин
+Princ regent|Prince Regent|Принц-регент; jezdecké boty|riding boots|ботфорти
+Medici|Medici|Медічі; střevíce s přezkou|buckled shoes|туфлі з пряжкою
+Kačer Triton|Triton Duck|Качур Тритон; kachní nohy|duck feet|качині лапи
+Klaun Momus|Momus the Clown|Клоун Момус; klaunské boty|clown shoes|клоунські черевики
+Sumec|Catfish|Сом; rybí pantofle|fish slippers|рибні капці`)
+};
 const SETPIECE = { armor: tri('zbroj|armor|обладунок'), pants: tri('nohavice|legs|поножі'), boots: tri('boty|boots|чоботи') };
 const COLTXT = 'Oranžová|Orange|Помаранчевий;Červená|Red|Червоний;Růžová|Pink|Рожевий;Fialová|Purple|Фіолетовий;Modrá|Blue|Синій;Azurová|Azure|Лазуровий;Tyrkysová|Teal|Бірюзовий;Zelená|Green|Зелений;Limetková|Lime|Лаймовий;Žlutá|Yellow|Жовтий;Krémová|Cream|Кремовий;Šedá|Gray|Сірий;Ocelová|Steel|Сталевий;Černá|Black|Чорний;Hnědá|Brown|Коричневий;Písková|Sand|Пісочний'.split(';').map(tri);
 const PALTXT = 'Smaragd|Emerald|Смарагд;Krev|Blood|Кров;Led|Ice|Лід;Zlato|Gold|Золото;Stín|Shadow|Тінь'.split(';').map(tri);

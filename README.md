@@ -62,6 +62,8 @@ Bez nich hra funguje dál, jen se nedá přihlásit a věci zůstávají v prohl
 ## Zbraně 40–45, zrcadlový kov, hudba a inventář
 
 - **Kroisos (40)** zlatý Desert Eagle, čísla shodná s Antihmotou (8). **Bruncvík (41)** stříbrná Bren 2, **Krakatit (42)**, **Golem (43)**. **Azure Vanguard (44)** má čísla Koščeje (20) a **Nova Pulse (45)** čísla Huginna (27), dokud majitel neurčí vlastní.
+- **Kolekce výstroje** (85 kusů v osmi stylech) je v `hra/kolekce.js`: `HELM`, `ARMOR` + `RUK` (rukávy), `PANTS`, `BOOTS`. Ceny a barvy doplňků drží `KOL` v `hra/gear.js`, jména `KOLTXT` a styly `TEMA`/`TEMN` v `hra/i18n.js`; všude stejné pořadí. Čísla kusů navazují za sady, nové přidávej jen na konec, jinak by se hráčům proházely koupené věci. Barva `P` je týmový doplněk. Povrchy 20 až 33 jsou v `hra/engine.js`. Kontrola modelů: `node tools/test/kolekce.js`.
+- **Logo**: tvar je jen v `tools/logo.py`, skript ho přepíše do stránky, animací i 3D úvodu.
 - Dodané GLB (Desert Eagle, Azure Vanguard, Nova Pulse) nemají kostru, animace ani textury. Tvary jsou podle nich postavené znovu v `hra/sdf.js`, pohyb řeší `hra/relics.js`.
 - Materiál `s: 12` je zrcadlový kov (odráží oblohu, zem, slunce a světla mapy), `s: 13` je proudící energie. Oba jsou v shaderu v `hra/engine.js`.
 - Hudba: `python3 tools/hudba.py` spočítá `hra/hudba.mp3` (smyčka 64 s), přehrává ji `hra/hudba.js`. Výchozí hlasitost je 35 % v lobby (`cfg.mus`) a 5 % v zápase (`cfg.musg`).

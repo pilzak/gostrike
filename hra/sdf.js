@@ -1,6 +1,7 @@
 // Modely postav: tělo a výstroj popsané hladkými tvary (SDF), ze kterých se spočítá síť.
 // Běží v hlavním vlákně i jako worker. Souřadnice v metrech, postava kouká do -z.
 'use strict';
+if (typeof importScripts === 'function') importScripts('kolekce.js');
 const Models = (() => {
 
 // ---------- tvary ----------
@@ -450,6 +451,9 @@ const kousnuti = n => [E(-.02, .045, -.085, .042, .036, .034, 0, { sub: 1, k: .0
 for (const n of [0, 1, 2, 3]) DEF['mozek' + n] = () => [LY([E(.034, 0, 0, .034, .044, .076, MZD, { m: 1 }), E(0, -.034, .048, .036, .02, .026, 0xa8565c), K(0, -.02, .02, 0, -.07, .035, .013, .01, 0xc98a80), ...kousnuti(n)], { q: .0055, k: .004, s: 14 }),
   LY([seq(9, j => { const z = -.066 + j * .0165, R_ = Math.sqrt(Math.max(.05, 1 - (z / .082) ** 2)); return CH(seq(13, i => { const a = -1.3 + i * .335 + (j % 2) * .06; return [.034 + Math.cos(a) * .032 * R_, Math.sin(a) * .043 * R_, z + Math.sin(a * 5.2 + j * 1.9) * .0075, .0088]; }), MZ, .0035, { m: 1 }); }), ...kousnuti(n)], { q: .0046, k: .0035, s: 14 })];
 DEF.prst = () => [LY([K(0, -.075, -.031, 0, -.115, -.032, .0098, .009, 0x6f4a33), K(0, -.12, -.032, .001, -.158, -.033, .0088, .008, 0x6f4a33), K(.001, -.162, -.033, 0, -.196, -.033, .0078, .0052, 0x6f4a33)], { q: .0034, k: .001, w: .0006 }), LY([E(0, -.1175, -.032, .0102, .0102, .0102, 0xa07a3c), E(.001, -.16, -.033, .0092, .0092, .0092, 0xa07a3c)], { s: 4, q: .0034 })];
+// nová kolekce (kolekce.js) navazuje číslováním za sady
+const KN = { helm: HN + SETS.length, armor: AN + SETS.length, pants: PN + SETS.length, boots: BN + SETS.length };
+Object.assign(DEF, KolekceModely({ P, S, SKIN, DK, BK, ST, GOLD, WHT, BRN, GLOW, ORG, RD, E, K, B, C, T, CH, LY, seq, shell, under, hairCut, strap, torso, vest, belt, thigh, shin, hips, sole, N: KN }));
 const PARTS = Object.keys(DEF);
 
 // ---------- síť (surface nets) ----------
@@ -480,6 +484,6 @@ function buildPart(key, lod) {
   });
   return { v: new Float32Array(V), i: new Uint32Array(I) };
 }
-return { buildPart, PARTS, SETS };
+return { buildPart, PARTS, SETS, KN };
 })();
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) self.onmessage = e => { const m = Models.buildPart(e.data.key, 0); self.postMessage({ key: e.data.key, m }, [m.v.buffer, m.i.buffer]); };

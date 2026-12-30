@@ -16,12 +16,21 @@ const S0 = { helm: GEAR.helm.length, armor: GEAR.armor.length, pants: GEAR.pants
 for (const s in S0) SETTXT.forEach((_, i) => GEAR[s].push(g({ helm: 300, armor: 400, pants: 280, boots: 240 }[s] + (i * 7 % 10) * 40)));
 for (const s in GEAR) GEAR[s].forEach((o, i) => { const k = i - (S0[s] ?? 1e9), t = k >= 0 ? [SETTXT[k][0], s === 'helm' ? SETTXT[k][1] : SETPIECE[s]] : GTXT[s][i]; live(o, 'n', () => t[0][LANG]); live(o, 'type', () => t[1][LANG]); });
 // světelné kusy výstroje: sady (pořadí v SETTXT) a dva původní kusy, druh světla jako u zbraní
-const SETFX = { 2: 1, 10: 2, 11: 5, 12: 1, 13: 7, 19: 3 }, gearFx = (s, i) => S0[s] !== undefined && i >= S0[s] ? SETFX[i - S0[s]] || 0 : s === 'helm' && i === 14 ? 1 : s === 'armor' && i === 10 ? 4 : 0;
+// nová kolekce výstroje: ceny podle pásma (1 běžný, 2 lepší, 3 prémiový), pořadí jako v kolekce.js; druhé číslo je barva doplňků
+const temaOf = (s, i) => { if (!isKol(s, i)) return -1; let n = i - KL[s], t = 0; while (n >= TEMN[s][t]) n -= TEMN[s][t++]; return t; };
+const KOLP = [, 9000, 16000, 30000], KOL = {
+  helm: [[2, 0xb7422e], [1, 0x8a2f24], [1, 0x8a7440], [2, 0x2f63c8], [2, 0xff6fa8], [1, 0xd8412f], [2, 0xd8412f], [3, 0x7a2030], [3, 0xb02a2a], [2, 0xb3262a], [3, 0xff5a2a], [2, 0xff3a1a], [2, 0x6fa8a0], [2, 0x9a5a2a], [3, 0xc08a2a], [2, 0x7d4fc0], [3, 0xff3d9a], [2, 0xb7422e], [1, 0xd8a12c], [3, 0xc42a4a], [2, 0xd8412f], [3, 0xc42a7a], [2, 0xd8412f], [2, 0xe0402a], [2, 0xd8412f]],
+  armor: [[2, 0xb7422e], [2, 0xd8a12c], [1, 0xa8322a], [2, 0xb7302a], [2, 0xd8412f], [1, 0xe05a8a], [2, 0xd8412f], [3, 0xd02a2a], [2, 0x9c2428], [3, 0xc23a3a], [3, 0xa8322a], [2, 0x8a2f2a], [3, 0xff5a2a], [2, 0x28e0ff], [3, 0xff8a2e], [2, 0xb7422e], [3, 0x8a1a3a], [3, 0xb3202c], [2, 0xff5a8a], [1, 0xd8412f]],
+  pants: [[2, 0xb7422e], [2, 0xd8a12c], [1, 0xa8322a], [2, 0xff6fa8], [1, 0xd8412f], [1, 0xd8412f], [2, 0x9c2428], [3, 0xc42a2a], [2, 0x9c2428], [1, 0x8a2f2a], [2, 0xa8322a], [2, 0xc8b02a], [2, 0x7d4fc0], [3, 0xff8a2e], [2, 0xb7422e], [2, 0xb3202c], [3, 0xc42a4a], [2, 0xffb13d], [1, 0xe02a3a], [2, 0xd8a12c]],
+  boots: [[1, 0xb7422e], [2, 0xd8a12c], [1, 0xc0392b], [2, 0xfff3dc], [1, 0xd8412f], [1, 0xff6fa8], [3, 0xc42a2a], [1, 0xd8a12c], [2, 0xa8322a], [2, 0x8a2f2a], [1, 0xd8c8a0], [3, 0xff5a2a], [2, 0xff3d9a], [3, 0x28e0ff], [2, 0xb7422e], [2, 0xb3202c], [3, 0xc42a4a], [1, 0xfff3dc], [2, 0x3a8adf], [1, 0xff8a2e]] };
+for (const s in KOL) KOL[s].forEach(([t]) => GEAR[s].push(g(KOLP[t] * { helm: 1, armor: 1.3, pants: .9, boots: .8 }[s]))), KOL[s].forEach((_, n) => { const o = GEAR[s][GEAR[s].length - KOL[s].length + n], t = KOLTXT[s][n]; live(o, 'n', () => t[0][LANG]); live(o, 'type', () => t[1][LANG]); });
+const SETFX = { 2: 1, 10: 2, 11: 5, 12: 1, 13: 7, 19: 3 }, gearFx = (s, i) => S0[s] !== undefined && i >= S0[s] ? (i < S0[s] + 20 && SETFX[i - S0[s]]) || 0 : s === 'helm' && i === 14 ? 1 : s === 'armor' && i === 10 ? 4 : 0;
 for (const s in S0) for (const n in SETFX) GEAR[s][S0[s] + +n].p = Math.round(GEAR[s][S0[s] + +n].p * 2.4 / 50) * 50;
-for (const s in GEAR) for (const o of GEAR[s]) o.p *= 30; // výstroj zdražená stejně jako zbraně
+for (const s in GEAR) GEAR[s].forEach((o, i) => { if (!(s in S0) || i < S0[s] + 20) o.p *= 30; else o.p = Math.round(o.p / 500) * 500; }); // výstroj zdražená stejně jako zbraně
 const HOLO_PRICE = 140000, HOLO_SALE = { zombie: 'holo.1', puppet: 'holo.2', crawler: 'holo.3', crawlerf: 'holo.4' }; // co je v záložce Holo na prodej a pod čím je v profilu zaplacené
 const itemFx = (s, i) => ARMS[s] ? WPN[ARMS[s][i].w].fx || 0 : gearFx(s, i);
-const isSet = (s, i) => S0[s] !== undefined && i >= S0[s];
+const isSet = (s, i) => S0[s] !== undefined && i >= S0[s] && i < S0[s] + 20;
+const KL = { helm: S0.helm + 20, armor: S0.armor + 20, pants: S0.pants + 20, boots: S0.boots + 20 }, isKol = (s, i) => KL[s] !== undefined && i >= KL[s]; // nová kolekce: každý kus má jediný, vlastní vzhled
 const palV = (i, team) => ({ id: 'p' + i % 5 + (team ? 't' + team : ''), f: (r, g, b, s) => { if (r > -10) return null; const k = -Math.round(r) - 9; return k === 1 && team ? hex(team) : hex(PALS[i % 5][k]); } });
 // barevné varianty zbraní: [název, cena, tělo, kov, doplněk, dřevo, záře, povrch těla]
 const SKINS = [[/* Původní */ 0, 0], [/* Poušť */ 0, 5000, 0xb09468, 0x5d5a52, 0x8a6a3c, 0x6e4f2e, 0xffb347, 2], [/* Džungle */ 0, 5000, 0x55693a, 0x3c423a, 0x8d8a4a, 0x4a3a20, 0x9be04a, 2], [/* Arktida */ 0, 6000, 0xdfe6ea, 0x8fa3b2, 0x3c8fd0, 0xaab6bf, 0x6fd4ff], [/* Krvavá */ 0, 7000, 0x7a1a20, 0x2c2426, 0xd23a34, 0x3a1414, 0xff3b30], [/* Smaragd */ 0, 8000, 0x1f5a45, 0x6d5a3a, 0xc79a4a, 0x33241a, 0x2cffa8], [/* Bonbon */ 0, 8000, 0xf08ab8, 0xf6e6ee, 0x6fd8e0, 0xd86a9c, 0xff7ad0], [/* Neon */ 0, 10000, 0x17181d, 0x2b2d36, 0x18e6d8, 0x20222a, 0xff3fd0], [/* Královská */ 0, 11000, 0x4b2a78, 0x5c4a7c, 0xe2b84a, 0x2c1a48, 0xc88bff], [/* Stín */ 0, 12000, 0x141518, 0x24262b, 0x55585f, 0x17181b, 0x9a4bff], [/* Zlatá */ 0, 18000, 0x2a2218, 0xd8a332, 0xf3d27a, 0x5a2f16, 0xfff0b0],
@@ -42,7 +51,7 @@ for (const s in ARMS) ARMS[s] = ARMS[s].map(([w, p]) => ({ w, p }));
 const OLD_ARMS = { prim: [1, 2, 6, 16, 13, 10, 5, 12], sec: [7, 0, 8, 11, 15, 4, 14, 17], snip: [3, 9] };
 const DEF_LOOK = [2, 12, 1, 13, 1, 12, 1, 13, 0, 13], DEF_LO = [1, 7, 3, 0];
 const cleanLook = a => DEF_LOOK.map((d, i) => { const v = Array.isArray(a) ? a[i] : d, max = i % 2 ? PAL.length : GEAR[GS[i >> 1]].length; return Number.isInteger(v) && v >= 0 && v < max ? v : d; });
-const botLook = i => { if (i % 3) { const n = (i * 7 + 2) % 20, p = i * 3 % 5; return [S0.helm + n, p, S0.armor + n, p, S0.pants + n, p, S0.boots + n, p, 0, 13]; } let r = i * 7919 + 13; const R = n => (r = (r * 16807) % 2147483647) % n; for (let k = 0; k < 5; k++) R(9); return DEF_LOOK.map((_, k) => k % 2 ? R(PAL.length) : R(GEAR[GS[k >> 1]].length)); };
+const botLook = i => { if (i % 3 === 1) { const k = n => (i * 11 + n * 7) % 20; return [KL.helm + (i * 7 + 3) % 25, 0, KL.armor + k(1), 0, KL.pants + k(2), 0, KL.boots + k(3), 0, 0, 13]; } if (i % 3) { const n = (i * 7 + 2) % 20, p = i * 3 % 5; return [S0.helm + n, p, S0.armor + n, p, S0.pants + n, p, S0.boots + n, p, 0, 13]; } let r = i * 7919 + 13; const R = n => (r = (r * 16807) % 2147483647) % n; for (let k = 0; k < 5; k++) R(9); return DEF_LOOK.map((_, k) => k % 2 ? R(PAL.length) : R(GEAR[GS[k >> 1]].length)); };
 const botLo = i => [[16, 22, 12, 20, 19, 21][i % 6], [11, 23, 14, 27, 25, 24][i % 6], [28, 31, 30, 9, 32, 29][i % 6], [33, 15, 36, 17, 37, 35][i % 6]];
 
 const C = { metal: hex(0x565d66), dark: hex(0x2a2e34), light: hex(0xd8d3c6), wood: hex(0xa8703d), yel: hex(0xf6b81f), red: hex(0xd8482f), teal: hex(0x2fb8a6), glow: hex(0x7dffe0), org: hex(0xff8a2e), skin: hex(0xe9b48c), grn: hex(0x6fd35f), white: hex(0xf4efe4), blk: hex(0x15171a), steel: hex(0xa9b2b8), pink: hex(0xf29bb0) };
@@ -70,7 +79,7 @@ const Mod = {
   }
 };
 const WHITE3 = [1, 1, 1];
-const botSk = i => [0, 4, 8, 3, 10, 7][i % 6], lookCol = (l, n) => isSet(GS[n >> 1], l[n]) ? hex(PALS[l[n + 1] % 5][1]) : hex(PAL[l[n + 1]]);
+const botSk = i => [0, 4, 8, 3, 10, 7][i % 6], lookHex = (l, i) => { const s = GS[i >> 1], n = l[i - 1]; return hex(isKol(s, n) ? KOL[s][n - KL[s]][1] : PAL[l[i]]); }, lookCol = (l, n) => isSet(GS[n >> 1], l[n]) ? hex(PALS[l[n + 1] % 5][1]) : lookHex(l, n + 1);
 const skOf = (e, w) => e?.own ? (L.prev && G.mode === 'menu' && ARMS[L.prev.s]?.[L.prev.i].w === w ? L.prev.v : pf.sk[w] || 0) : e?.sk || 0;
 function drawWeapon(w, M, far, e, em = 0, sk = skOf(e, w)) { const v = skinV(sk); em += 10 * (SKINS[sk]?.[8] || WPN[w].fx || 0); if (RELIC[w]) return Relics.draw(w, M, e, em, far, v); if (em >= 70 && em < 80) smokeW(w, M); Mod.draw('w' + w, M, WHITE3, em, far, v); }
 
@@ -78,7 +87,9 @@ function drawWeapon(w, M, far, e, em = 0, sk = skOf(e, w)) { const v = skinV(sk)
 // [rameno, předloktí, barva rukávu (null = barva brnění), barva předloktí]
 const SLV = [['upShort', 'foreSkin'], ['upCamo', 'foreCamo', 0x6f736d, 0x6f736d], ['upCloth', 'foreCloth'], ['upCloth', 'foreCloth'], ['upCloth', 'foreCloth', 0x1b1c20, 0x1b1c20], ['upCloth', 'foreCloth', 0x26292d, 0x26292d], ['upPlate', 'forePlate'], ['upSpike', 'foreCloth', null, 0x2b2320], ['upRobot', 'foreRobot'], ['upCloth', 'foreCloth', 0x3b4148, 0x3b4148], ['upCloth', 'foreCloth', 0xe8e4da, 0xe8e4da]];
 Models.SETS.forEach(s => SLV.push(['upS' + s[5], 'foreS' + s[6]])); // rukávy sad podle tvaru ramen a předloktí
-const FULLH = [6, 10, 11, 12, 13, ...Models.SETS.flatMap((s, i) => ['visor', 'mask', 'hood', 'skull'].includes(s[0]) ? [15 + i] : [])], FORE = [0, -.3, -.34, -.33, -.32, -.3, -.3, .0, .02, -.33];
+for (let i = 0; i < 20; i++) SLV.push(['upK' + i, 'foreK' + i]);
+const SOS = new Set([3, 8, 9].map(n => KL.armor + n)); // kabáty s pohyblivými šosy
+const FULLH = [...[7, 8, 11, 12, 13, 14, 16, 17, 23, 24].map(n => Models.KN.helm + n), 6, 10, 11, 12, 13, ...Models.SETS.flatMap((s, i) => ['visor', 'mask', 'hood', 'skull'].includes(s[0]) ? [15 + i] : [])], FORE = [0, -.3, -.34, -.33, -.32, -.3, -.3, .0, .02, -.33];
 const teamCol = e => G.mode === 'play' && teamGame() ? hex(TEAM[e.team].c) : null;
 // matice kosti z bodu a do b; kost míří dolů (-y), zh naznačuje, kam míří záda (+z)
 function boneM(a, b, zh, sx = 1) {
@@ -95,14 +106,14 @@ function drawFore(E, W, zh, s, key, c, em, far, v) { const F = boneM(E, W, zh, s
 function drawChar(e, t) { const sk = drawBody(e, t); if (sk) holoDraw(e, sk); }
 function drawBody(e, t) {
   // Holo skin nahradí celou postavu: kosti zůstanou, ale nekreslí se žádná výstroj, plášť, křídla ani efekty
-  const ho = holoReady(e), sk = ho && [], l = ho || holoOf(e) ? DEF_LOOK : e.look, tc = teamCol(e), col = i => hex(PAL[l[i]]),
+  const ho = holoReady(e), sk = ho && [], l = ho || holoOf(e) ? DEF_LOOK : e.look, tc = teamCol(e), col = i => lookHex(l, i),
     hc = tc || col(1), ac = tc || col(3), pc = col(5), bc = col(7), gc = col(9), em = now() < e.prot ? .3 + .2 * Math.sin(t * 14) : 0, cm = G.cam?.m, far = e.th ? 0 : G.mode === 'play' && cm ? Math.hypot(e.x - cm[12], e.y + 1 - cm[13], e.z - cm[14]) > 7 : false, D = ho ? () => 0 : (k, M, c, v, f = 0) => Mod.draw(k, M, c, em + 10 * f, far, v), fh = gearFx('helm', l[0]), fa = gearFx('armor', l[2]), fp = gearFx('pants', l[4]), fb = gearFx('boots', l[6]), ea = em + 10 * fa, tm = tc ? TEAM[e.team].c : 0, V_ = (s, n) => isSet(s, l[n]) ? palV(l[n + 1], n < 4 && tm) : null, vh = V_('helm', 0), va = V_('armor', 2), vp = V_('pants', 4), vb = V_('boots', 6);
   const sp = Math.hypot(e.vx, e.vz), f = fwd(e.yaw, 0), al = (e.vx * f[0] + e.vz * f[2]) >= -.5 ? 1 : -1, run = Math.min(1, sp / 6), sw = e.ground ? run * .8 : .35, ph = e.walk * al, still = e.ground && sp < .6;
   const fl = e.fall, gt = e.poz ? e.poz : ho?.gait && !fl ? ho.gait(e, t, ph, run, still) : null, M0 = M4.trs(e.x, e.y + (gt ? gt.y : e.ground ? Math.abs(Math.sin(ph)) * .045 * run - run * .03 : 0), e.z, 1, 1, 1, 0, e.yaw, 0), M = gt?.root ? M4.mul(M0, M4.mul(M4.trs(0, gt.root[1], 0, 1, 1, 1, gt.root[0], 0, 0), M4.trs(0, -gt.root[1], 0))) : fl ? M4.mul(M0, M4.mul(M4.trs(0, 0, 0, 1, 1, 1, fl.a, 0, 0), M4.trs(0, 0, 0, 1, 1, 1, 0, fl.roll, 0))) : M0, aim = e.w >= 0, back = [M[8], M[9], M[10]], pk = 'pant' + l[4], lx = ho ? ho.leg : .092;
   if (ho) { sk[0] = M; sk.ho = Skin.get(ho.k); } D(pk + 'a', M, pc, vp, fp);
   for (const s of [-1, 1]) {
     const L = M4.mul(M, M4.trs(s * lx, .92, 0, 1, 1, 1, gt ? gt.hip(s) : fl ? fl.hip(s) : e.ground ? Math.sin(ph) * s * sw : s * .45 + .2, 0, (gt ? gt.out(s) : still ? s * .075 : s * .02) + (fl ? fl.out(s) : 0))), Kn = M4.mul(L, M4.trs(0, -.43, 0, 1, 1, 1, gt ? gt.knee(s) : fl ? fl.knee(s) : e.ground ? -Math.max(0, -Math.cos(ph) * s) * sw * 1.3 - run * .12 : -.75, 0, still && !gt ? s * -.05 : 0)), F = M4.trs(0, 0, 0, s, 1, 1);
-    if (ho) { sk[s < 0 ? 3 : 4] = L; sk[s < 0 ? 5 : 6] = Kn; continue; } D(pk + 'b', M4.mul(L, F), pc, vp, fp); const q = M4.mul(Kn, F); D(pk + 'c', q, pc, vp, fp); D('boot' + l[6], q, bc, vb, fb);
+    if (ho) { sk[s < 0 ? 3 : 4] = L; sk[s < 0 ? 5 : 6] = Kn; continue; } D(pk + 'b', M4.mul(L, F), pc, vp, fp); if (SOS.has(l[2])) D('sos' + (l[2] - KL.armor), M4.mul(L, F), ac, null, fa); const q = M4.mul(Kn, F); D(pk + 'c', q, pc, vp, fp); D('boot' + l[6], q, bc, vb, fb);
     if (l[6] === 7 && (!e.ground || G.mode === 'menu')) for (const x of [-1, 1]) { const p = M4.point(q, x * .068, -.45 - Math.random() * .03, .045); R.particle(p[0], p[1], p[2], .032, 1, .55, .2, 0); }
   }
   const hy = ho ? .92 : 0, U = M4.mul(M4.mul(M, M4.trs(0, hy, 0, 1, 1, 1, (aim ? -run * .06 : 0) + (gt ? gt.lean : 0), (aim && e.w ? -.5 : 0) + (gt?.twist || 0), gt ? gt.roll : 0)), M4.trs(0, -hy, 0)); if (ho) sk[1] = U; D('armor' + l[2], U, ac, va, fa);
@@ -126,6 +137,6 @@ function drawBody(e, t) {
 // ruce v pohledu z očí: M je soustava zbraně
 function drawViewArms(w, M, e) {
   const hv = holoReady(e) ? holoView(e) : null;
-  const sl = SLV[pf.look[2]], ac = teamCol(e) || hex(PAL[pf.look[3]]), c = sl[3] == null ? ac : hex(sl[3]), P = (...a) => M4.point(M, ...a), down = [-M[4], -M[5], -M[6]], vr = isSet('armor', pf.look[2]) ? palV(pf.look[3], teamCol(e) && TEAM[e.team].c) : null, arm = (h, el, s) => { const l = Math.hypot(el[0] - h[0], el[1] - h[1], el[2] - h[2]), k = FOL / l, E = [h[0] + (el[0] - h[0]) * k, h[1] + (el[1] - h[1]) * k, h[2] + (el[2] - h[2]) * k]; if (hv) return hv.arm(E, h, down, s); drawFore(E, h, down, s, sl[1], c, 10 * gearFx('armor', pf.look[2]), false, vr); };
+  const sl = SLV[pf.look[2]], ac = teamCol(e) || lookHex(pf.look, 3), c = sl[3] == null ? ac : hex(sl[3]), P = (...a) => M4.point(M, ...a), down = [-M[4], -M[5], -M[6]], vr = isSet('armor', pf.look[2]) ? palV(pf.look[3], teamCol(e) && TEAM[e.team].c) : null, arm = (h, el, s) => { const l = Math.hypot(el[0] - h[0], el[1] - h[1], el[2] - h[2]), k = FOL / l, E = [h[0] + (el[0] - h[0]) * k, h[1] + (el[1] - h[1]) * k, h[2] + (el[2] - h[2]) * k]; if (hv) return hv.arm(E, h, down, s); drawFore(E, h, down, s, sl[1], c, 10 * gearFx('armor', pf.look[2]), false, vr); };
   arm(w ? P(.012, -.052, .095) : P(0, 0, .11), P(.12, -.24, .5), 1); if (!w) return; const z = FORE[w]; arm(w === 7 || w === 8 ? P(-.04, -.08, .08) : P(-.05, w === 5 ? -.08 : -.045, z + .075), P(-.3, -.32, z + .42), -1);
 }
