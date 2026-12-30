@@ -21,6 +21,7 @@ exec(kod(8311)+"""
     J("()=>{G.me.k=20;const d=G.left;G.ro-=d+80;G.rk=G.ro+':0';netSend(true)}"); run(8); w(300)
     ok('závěrečná scéna oběma',J("Vitez.on?.k")=='crawlerf' and B.evaluate("Vitez.on?.k")=='crawlerf')
     J("()=>{for(let i=0;i<70;i++){R.frame&&0;Vitez.t+=.1}}"); J("()=>draw(1/30)"); ok('bez chyby grafiky',J("R.gl.getError()")==0)
+    ok('masky záře',J("[SH.dynF.includes('clamp(col.a,0.,1.)*.8'),SH.chF.includes('dot(gEmi,vec3(.22))'),SKSH.f.includes('dot(E,vec3(.4))'),SH.skyF.includes('pow(s,500.)*.9')].join()")=='true,true,true,true') # textové náhrady v obraz.js musí sednout, jinak postavy zbělají
     J("()=>{leave();holoAsk('equip','')}"); w(700); ok('po sundání zase výstroj',J("myHolo()") is None)
     print('CHYBY',bad); b.close()
 S.terminate()

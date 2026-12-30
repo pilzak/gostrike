@@ -56,7 +56,7 @@ for (const k of ['staticF', 'dynF', 'chF']) SH[k] = SH[k]
 // kam patří záře: průhlednost obrazu slouží jako maska pro rozzáření
 SH.dynF = SH.dynF.replace('col.a,.5),1.)', 'col.a,.5),clamp(col.a,0.,1.)*.8)');
 SH.chF = SH.chF.replace('em,g*ao),1.);}', 'em,g*ao),clamp((s==6||s==13?.8:s==8?.35:0.)+dot(gEmi,vec3(.22)),0.,1.));}');
-SKSH.f = SKSH.f.replace('vec3(1./2.2)),1.);}', 'vec3(1./2.2)),clamp((em>0.?.8:0.)+dot(E,vec3(.4)),0.,1.));}');
+SKSH.f = SKSH.f.replace('/2.2)),1.);}', '/2.2)),clamp((em>0.?.8:0.)+dot(E,vec3(.4)),0.,1.));}');
 SH.skyF = SH.skyF.replace('o=vec4(c,1.);}', 'o=vec4(c,clamp(pow(s,500.)*.9+pow(s,40.)*.12,0.,1.)*step(.05,dot(uSunC,vec3(1.))));}');
 // částice zapisují záři zvlášť: čím víc přisvětlují, tím víc září
 SH.glowF = `#version 300 es

@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. U každého dne: co bylo špatně, co se opravilo, co zbývá.
 
+## 2026-12-30
+
+- Holo skiny (Kitsune, Temný rytíř, Revenant, Loutka) byly od přidání Obsidianu vybledlé do běla: úprava v `skin.js` rozbila textovou náhradu v `obraz.js` a celá postava dostala záři. Opraveno, `obsidian.py` to teď hlídá.
+
 ## 2026-12-29
 
 - Kolo se řídilo hodinami v počítači hráče; kdo je měl špatně, mohl ostatním začít kolo znovu. Teď platí čas serveru a stejné kolo skončí jen jednou.
