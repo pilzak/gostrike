@@ -4,7 +4,7 @@ from zaklad import kod
 exec(kod(8308)+"""
     A=page('Adam'); J=A.evaluate
     J('''()=>{const P=performance.now.bind(performance),D=Date.now.bind(Date);window.VT=0;performance.now=()=>P()+VT;Date.now=()=>D()+VT;Snd.play=()=>{};window.ERR={};Object.defineProperty(window,'SrvOff',{get:()=>0,set(){}})}''')
-    for sv in [4,5,10,6,7,11,0,1,12,2,3,13]:
+    for sv in [int(x) for x in os.environ.get("SRV","14,15,16,4,5,10,6,7,11,0,1,12,2,3,13").split(",")]:
         J("s=>start(s)",sv); A.wait_for_timeout(2300)
         r=J('''async sv=>{const o={padu:0,nan:0,kol:0,zasek:0,zbr:{},max:0};const od=onDeathC=>0;let last=new Map(),still=new Map(),pk=null,t0=Date.now();const K=kill;
           const AF=addFeed;addFeed=(k,v,w,h,self)=>{if(w===FALL){o.padu++;const q=v.zem||[];(o.odkud||=[]).push(q.join(' '))}return AF(k,v,w,h,self)};for(let f=0;f<30*640;f++){VT+=33.3;G.paused=false;G.act=now();

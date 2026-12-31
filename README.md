@@ -117,6 +117,7 @@ Vše je v `hra/gear.js`: `ARMS` zbraně (kolem 12 000, kolem 28 000, prémiové 
 
 - `tools/test/vse.sh` sestaví server a projde testy v prohlížeči (Playwright, softwarové kreslení, celé asi 25 minut); jeden test: `tools/test/vse.sh sit.py`. Na konci má být `CHYBY []`. Spouštět jen jeden test najednou.
 - `ucty.py` založení účtu, druhý počítač, posílání coinů, chat a změna hesla; databázi nahrazuje malá náhrada přímo v testu.
+- `zbrane.py` všechny zbraně: výstřel, zásah, nabití, munice ze země, návrat do hry po smrti.
 - `sit.py` špatné hodiny hráče, hra na pozadí, restart serveru uprostřed zápasu. `vitez.py` nákup Holo, hlášky, závěr kola. `mise.py`, `inventar.py`, `armsrace*.py` podle jména.
 - `zatez.py` zrychleně odehraje celý zápas s boty na každém serveru: `padu` pády z mapy (Střechy asi 10–30, jinde 0), `zasek` boti stojící 8 s na místě (nejvýš pár), `nan` a `VYJIMKY` musí být prázdné. `cesty.py` hlídá, že se dá odevšad dojít všude, `chuze.py` zkouší projít každé spojení.
 - Kolo běží podle hodin serveru (`tnow`, měření v `net.js`). Při vypnutí (SIGTERM) server uloží žebříček a odehraný čas, nový si ho převezme (`shutdown`, `playLoad` v `top.go`).

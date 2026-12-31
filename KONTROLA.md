@@ -2,6 +2,18 @@
 
 Nejnovější nahoře. U každého dne: co bylo špatně, co se opravilo, co zbývá.
 
+## 2026-12-31
+
+Zbraně a mise, k tomu včerejší novinky (Divadlo, nová výstroj, texty). Nový test `zbrane.py` zkouší všech 46 zbraní.
+
+- Kdo sebral munici ze země, nemohl až do smrti levým tlačítkem sekat koupenou zbraní nablízko (hra hlásila, že došly náboje). V Arms Race tak šlo přijít o poslední stupeň. Opraveno; munice zároveň mizela i hráči s plnou zásobou.
+- Klik, kterým se hráč po smrti vrací do hry, hned vystřelil: přišel o úvodní ochranu i o náboj. Opraveno. Pravý klik po smrti navíc vracel hráče se zapnutým zaměřovačem.
+- Prohlížení zbraně (V) přerušilo nabíjení kteréhokoliv bota. Opraveno.
+- Tabulka výsledků zůstala viset, když hráč s podrženým Tab odešel z okna. Opraveno.
+- Divadlo chybělo v `zatez.py`, je doplněné (jen některé servery: `SRV=14,15 tools/test/vse.sh zatez.py`). Pády 0, zaseknutí nejvýš jedno za zápas. Mise, modely nové výstroje a texty ve třech jazycích bez chyb.
+- Zbývá, rozhodne majitel: rychlé přepnutí na jinou zbraň a zpět zkrátí čekání mezi výstřely (Kvantum-X 10 ran za 5 s místo 4, Kerberos 10 místo 6, Perun 6 místo 3). Oprava by změnila sílu zbraní, proto jen zapsáno (`setW` v `hra/game.js`).
+- Zbývá: na Střechách boti dál padají z mapy (12 až 30 za zápas).
+
 ## 2026-12-30
 
 Účty, posílání coinů, chat a texty (nový test `ucty.py`, databázi v něm nahrazuje malá náhrada):

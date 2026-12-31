@@ -161,7 +161,7 @@ function strike(e, w, heavy) {
     any = true; const p = [x / l, y / l, z / l], k = W.knock * (heavy ? 1.6 : 1); impact(o, p, Math.max(.4, l - .3), v, w); damage(e, v, W.dmg * (heavy ? W.hx : 1), w, false, p[0] * k, heavy ? 4 : 1.5, p[2] * k); }
   const wt = any ? 0 : World.ray(o, d, W.range); if (!any && wt < W.range) impact(o, d, wt, null, w); if (any || wt < W.range) { sound(any ? 'chop' : 'clang', ...o, e === G.me); if (e === G.me) { V.imp = now(); G.shake = Math.min(1, G.shake + (heavy ? .5 : .28)); } }
 }
-function reload(e) { const W = WPN[e.w]; if (!W.mag || e.rel > 0 || e.mag[e.w] >= W.mag || (!e.bot && e.ammo[e.w] <= e.mag[e.w])) return; e.rel = W.rel; e.burst = null; V.insp = 0; if (e === G.me) V.rs = 0; }
+function reload(e) { const W = WPN[e.w]; if (!W.mag || e.rel > 0 || e.mag[e.w] >= W.mag || (!e.bot && e.ammo[e.w] <= e.mag[e.w])) return; e.rel = W.rel; e.burst = null; if (e === G.me) V.rs = V.insp = 0; }
 // dobíhající dávka, švih a nabíjení
 function stepWeapon(e, dt) {
   const W = WPN[e.w]; if (e.pend && (e.pend.t -= dt) <= 0) { const p = e.pend; e.pend = null; if (p.w === e.w && G.phase !== 'end') strike(e, p.w, p.heavy); }
@@ -259,13 +259,13 @@ function gainXp(n) { pf.xp += n; let c = 0; while (pf.lv < level()) c += lvlCoin
 function spawn(e) {
   e.rel = 0; e.by = null; e.burst = e.pend = null; e.mag = WPN.map(w => w.mag || 0);
   const S = World.map.spawns; let best = S[0], bs = -1; for (const s of S) { let d = 60; for (const o of G.ents.values()) if (o.alive && o !== e) d = Math.min(d, Math.hypot(o.x - s.x, o.z - s.z) * (foes(e, o) ? 1 : 1.6)); d += rnd(9); if (d > bs) { bs = d; best = s; } }
-  Object.assign(e, { x: best.x, y: best.y + .02, z: best.z, vx: 0, vy: 0, vz: 0, hp: 100, ar: 0, alive: true, prot: now() + 1800, yaw: Math.atan2(best.x, best.z), pitch: 0, cool: 0, stepY: 0, ammo: WPN.map(w => w.amm) }); if (e.bot) e.ai = newAi(); if (e === G.me) { keys.fire = false; G.killer = null; }
+  Object.assign(e, { x: best.x, y: best.y + .02, z: best.z, vx: 0, vy: 0, vz: 0, hp: 100, ar: 0, alive: true, prot: now() + 1800, yaw: Math.atan2(best.x, best.z), pitch: 0, cool: 0, stepY: 0, ammo: WPN.map(w => w.amm) }); if (e.bot) e.ai = newAi(); if (e === G.me) { keys.fire = keys.click = keys.heavy = e.zoom = false; G.killer = null; } // klik, kterým se hráč vrací, nesmí vystřelit: přišel by o ochranu
 }
 function touchItems(e) {
   for (const it of World.map.items) {
     if (now() < it.off || Math.abs(e.x - it.x) > 1 || Math.abs(e.z - it.z) > 1 || Math.abs(e.y - it.y) > 1.5) continue; const T = it.type;
     if (T === 'hp') { if (e.hp >= 100) continue; e.hp = Math.min(100, e.hp + 40); } else if (T === 'ar') { if (e.ar >= 100) continue; e.ar = Math.min(100, e.ar + 50); }
-    else if (T === 'mega') { if (e.hp >= 200) continue; e.hp = Math.min(200, e.hp + 100); } else { if (e.ammo.every((a, i) => a >= WPN[i].amm)) continue; e.ammo = e.ammo.map((a, i) => i ? Math.min(WPN[i].amm, a + WPN[i].pick) : a); }
+    else if (T === 'mega') { if (e.hp >= 200) continue; e.hp = Math.min(200, e.hp + 100); } else { if (e.ammo.every((a, i) => a >= WPN[i].amm)) continue; e.ammo = e.ammo.map((a, i) => i ? Math.min(WPN[i].amm, a + (WPN[i].pick || 0)) : a); }
     it.off = now() + ITEM[T].t * 1000; put('pk', 6, it.i); sound('pick', it.x, it.y, it.z, e === G.me); if (e === G.me) toast(tr('i.' + T));
   }
 }
@@ -485,7 +485,7 @@ document.addEventListener('mousemove', ev => { G.act = now(); if (!inGame() || !
 $('gl').addEventListener('mousedown', ev => { if (!inGame()) return; G.act = now(); if (!locked) lock(); if (ev.button === 0) keys.fire = keys.click = true; if (ev.button === 2 && WPN[G.me.w].arc) keys.heavy = true; else if (ev.button === 2) G.me.zoom = WPN[G.me.w].zoom ? !G.me.zoom : false; ev.preventDefault(); });
 addEventListener('mouseup', ev => { if (ev.button === 0) keys.fire = false; }); addEventListener('contextmenu', ev => { if (G.mode === 'play') ev.preventDefault(); });
 addEventListener('wheel', ev => { if (!inGame()) return; const d = ev.deltaY > 0 ? 1 : -1; if (now() - (keys.wh || 0) > 70) { keys.wh = now(); const o = [...new Set(G.me.lo)]; setW(o[(o.indexOf(G.me.w) + d + o.length) % o.length]); } }, { passive: true });
-addEventListener('blur', () => { for (const k in keys) if (k !== 'wh') keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) if (k !== 'wh') keys[k] = false; G.board = false; });
 function setW(w) { const e = G.me; if (!e?.alive || e.w === w) return; V.lastW = e.w; V.hw = e.w; V.ht = now(); e.w = w; e.zoom = false; e.rel = 0; e.burst = e.pend = null; V.insp = 0; V.sw = 0; e.cool = Math.max(Math.min(e.cool, .5), RELIC[w] ? .5 : .24); Snd.play('sw', .6); }
 addEventListener('keydown', ev => {
   G.act = now();
