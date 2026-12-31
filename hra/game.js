@@ -478,18 +478,18 @@ function drawView(t) {
 // ---------- vstup ----------
 const keys = { fire: false, zoom: false }; let locked = false, freeLook = false;
 const inGame = () => G.mode === 'play' && !G.paused;
-function lock() { const c = $('gl'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { freeLook = true; }); if (!c.requestPointerLock) freeLook = true; } catch { freeLook = true; } }
+function lock() { if (Dotyk.on) return Dotyk.lock(); const c = $('gl'); try { const p = c.requestPointerLock?.(); p?.catch?.(() => { freeLook = true; }); if (!c.requestPointerLock) freeLook = true; } catch { freeLook = true; } }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === $('gl'); if (locked) freeLook = false; else if (inGame() && !freeLook && !G.chatting) pause(true); });
 document.addEventListener('pointerlockerror', () => { freeLook = true; });
-document.addEventListener('mousemove', ev => { G.act = now(); if (!inGame() || !(locked || freeLook) || !G.me?.alive) return; const mx = clamp(ev.movementX, -300, 300), my = clamp(ev.movementY, -300, 300), s = .0021 * cfg.sens * (G.me.zoom ? .3 : 1); G.me.yaw -= mx * s; G.me.pitch = clamp(G.me.pitch - my * s, -1.54, 1.54); V.sx = clamp(V.sx + mx * .0004, -.08, .08); V.sy = clamp(V.sy + my * .0004, -.08, .08); });
-$('gl').addEventListener('mousedown', ev => { if (!inGame()) return; G.act = now(); if (!locked) lock(); if (ev.button === 0) keys.fire = keys.click = true; if (ev.button === 2 && WPN[G.me.w].arc) keys.heavy = true; else if (ev.button === 2) G.me.zoom = WPN[G.me.w].zoom ? !G.me.zoom : false; ev.preventDefault(); });
+document.addEventListener('mousemove', ev => { G.act = now(); if (Dotyk.on || !inGame() || !(locked || freeLook) || !G.me?.alive) return; const mx = clamp(ev.movementX, -300, 300), my = clamp(ev.movementY, -300, 300), s = .0021 * cfg.sens * (G.me.zoom ? .3 : 1); G.me.yaw -= mx * s; G.me.pitch = clamp(G.me.pitch - my * s, -1.54, 1.54); V.sx = clamp(V.sx + mx * .0004, -.08, .08); V.sy = clamp(V.sy + my * .0004, -.08, .08); });
+$('gl').addEventListener('mousedown', ev => { if (!inGame() || Dotyk.on) return; G.act = now(); if (!locked) lock(); if (ev.button === 0) keys.fire = keys.click = true; if (ev.button === 2 && WPN[G.me.w].arc) keys.heavy = true; else if (ev.button === 2) G.me.zoom = WPN[G.me.w].zoom ? !G.me.zoom : false; ev.preventDefault(); });
 addEventListener('mouseup', ev => { if (ev.button === 0) keys.fire = false; }); addEventListener('contextmenu', ev => { if (G.mode === 'play') ev.preventDefault(); });
 addEventListener('wheel', ev => { if (!inGame()) return; const d = ev.deltaY > 0 ? 1 : -1; if (now() - (keys.wh || 0) > 70) { keys.wh = now(); const o = [...new Set(G.me.lo)]; setW(o[(o.indexOf(G.me.w) + d + o.length) % o.length]); } }, { passive: true });
 addEventListener('blur', () => { for (const k in keys) if (k !== 'wh') keys[k] = false; G.board = false; });
 function setW(w) { const e = G.me; if (!e?.alive || e.w === w) return; V.lastW = e.w; V.hw = e.w; V.ht = now(); e.w = w; e.zoom = false; e.rel = 0; e.burst = e.pend = null; V.insp = 0; V.sw = 0; e.cool = Math.max(Math.min(e.cool, .5), RELIC[w] ? .5 : .24); Snd.play('sw', .6); }
 addEventListener('keydown', ev => {
   G.act = now();
-  if (G.mode !== 'play') return; if (G.chatting) { if (ev.code === 'Enter') { const i = $('say'), v = i.value.trim().slice(0, 120); if (v && isMod('mute', myPid())) toast(tr('a.muted')); else if (v) { put('m', 3, v); chatLine(G.me, v); } i.value = ''; endChat(); } if (ev.code === 'Escape') endChat(); return; }
+  if (G.mode !== 'play') return; if (G.chatting) { if (ev.code === 'Enter' || ev.key === 'Enter') { const i = $('say'), v = i.value.trim().slice(0, 120); if (v && isMod('mute', myPid())) toast(tr('a.muted')); else if (v) { put('m', 3, v); chatLine(G.me, v); } i.value = ''; endChat(); } if (ev.code === 'Escape') endChat(); return; }
   if (G.paused) { if (ev.code === 'Escape' && !ev.repeat) resume(); return; } if (ev.ctrlKey || ev.metaKey) return;
   keys[ev.code] = true; const d = /^Digit([1-4])$/.exec(ev.code); if (d) setW(G.me.lo[d[1] - 1]); if (ev.code === 'KeyQ') setW(V.lastW); if (ev.code === 'KeyR' && G.me?.alive) reload(G.me); if (ev.code === 'KeyF' && !ev.repeat && G.me?.alive) setW(G.me.w === G.me.lo[3] ? (V.lastW === G.me.lo[3] ? G.me.lo[0] : V.lastW) : G.me.lo[3]); if (ev.code === 'KeyV' && G.me?.alive && RELIC[G.me.w] && !(G.me.rel > 0)) V.insp = now(); if (ev.code === 'Tab') G.board = true; if (ev.code === 'Escape' && freeLook) pause(true);
   if (ev.code === 'Enter' || ev.code === 'KeyT') { G.chatting = true; for (const k in keys) if (k !== 'wh') keys[k] = false; $('say').hidden = false; $('say').focus(); }
@@ -503,7 +503,7 @@ let hidAt = 0; document.addEventListener('visibilitychange', () => { if (documen
 // ---------- krok hry ----------
 function meStep(dt) {
   const e = G.me; if (!e.alive) { if (now() > e.respAt && G.phase !== 'end' && (keys.fire || keys.Space || now() > e.respAt + 2500)) spawn(e); return; }
-  const act = inGame() && !G.chatting && G.phase !== 'end', k = c => act && keys[c] ? 1 : 0, f = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'), s = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), l = Math.hypot(f, s) || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), wx = (-sn * f + cs * s) / l * (e.zoom ? .6 : 1), wz = (-cs * f - sn * s) / l * (e.zoom ? .6 : 1);
+  const act = inGame() && !G.chatting && G.phase !== 'end', k = c => act && keys[c] ? 1 : 0, f = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown') + (act && keys.jy || 0), s = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft') + (act && keys.jx || 0), l = Math.max(1, Math.hypot(f, s)), sn = Math.sin(e.yaw), cs = Math.cos(e.yaw), wx = (-sn * f + cs * s) / l * (e.zoom ? .6 : 1), wz = (-cs * f - sn * s) / l * (e.zoom ? .6 : 1);
   e.sprint = !!(k('ShiftLeft') && f > 0 && !keys.fire && !e.zoom && !(e.rel > 0) && !e.pend); V.run = lerp(V.run || 0, e.sprint && Math.hypot(e.vx, e.vz) > 5 ? 1 : 0, 1 - Math.exp(-dt * 7));
   const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) { const g = e.ground; moveBody(e, dt / n, wx, wz, !!k('Space')); if (g && e.jumped && e.vy > 7 && e.vy < 8.5) Snd.play('jump', .8); if (!g && e.ground && e.land > 7) { G.landDip = Math.min(1, e.land / 18); Snd.play('step', 1.4); } if (e.ground) e.land = 0; }
   const sp = Math.hypot(e.vx, e.vz); if (e.ground) { V.bob += sp * dt * .98; e.st = (e.st || 0) + sp * dt; if (e.st > 2.7) { e.st = 0; if (myHolo() === 'puppet') Snd.play((V.clk = !V.clk) ? 'clack' : 'clack2', .5); else if (HOLO[myHolo()]?.crawl) { Snd.play('drap', .5); setTimeout(() => Snd.play('drap', .28), 70); } else Snd.play('step', .6); } }
@@ -535,14 +535,14 @@ function winner() { if (teamGame()) { const s = teamScore(); if (s[0] === s[1]) 
 function start(srv) {
   if (kickedOut()) return;
   if (pf.srv !== srv) { pf.srv = srv; savePf(); }
-  Snd.start(); Snd.setVol(cfg.vol); G.srv = srv; loadMap(srvOf(srv).map); reset(); G.mode = 'play'; G.paused = false; G.joinedAt = tnow(); G.ro = tnow(); G.ready = false; G.me = mkEnt('me', { name: cfg.nick, look: pf.look, lo: pf.lo.slice(), local: true, own: true, w: pf.lo[0] }); document.body.className = 'play'; $('menu').hidden = true; $('hud').hidden = false; V.lastW = pf.lo[1]; G.pay = null; G.st = newSt(); buildBar(); $('chat').textContent = ''; $('feed').textContent = ''; lock(); banner(tr('connecting'), srvOf(srv).name);
+  Snd.start(); Snd.setVol(cfg.vol); G.srv = srv; loadMap(srvOf(srv).map); reset(); G.mode = 'play'; G.paused = false; G.joinedAt = tnow(); G.ro = tnow(); G.ready = false; G.me = mkEnt('me', { name: cfg.nick, look: pf.look, lo: pf.lo.slice(), local: true, own: true, w: pf.lo[0] }); document.body.className = 'play' + (Dotyk.on ? ' dotyk' : ''); $('menu').hidden = true; $('hud').hidden = false; V.lastW = pf.lo[1]; G.pay = null; G.st = newSt(); buildBar(); $('chat').textContent = ''; $('feed').textContent = ''; lock(); banner(tr('connecting'), srvOf(srv).name);
   const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr(armsOn() ? 'ar' : 'ffa'), armsOn() ? tr('ar.goal', STUP) : tr('goal')); };
   netJoin(srv).then(() => setTimeout(go, Net.chan ? Math.max(1300, 1600 - (now() - t0)) : 150));
 }
 function reset() { Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = G.pk = null; G.phase = null; G.killer = null; G.streak = 0; }
-function pause(v) { G.paused = v; keys.fire = false; $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
+function pause(v) { G.paused = v; keys.fire = false; if (v) Dotyk.pust(); $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
 function resume() { pause(false); Snd.start(); lock(); }
-function leave() { G.tok = null; settle(false); netLeave(); pause(false); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = ''; lobby(); menu(); netLabel(); }
+function leave() { G.tok = null; settle(false); netLeave(); pause(false); Dotyk.konec(); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = Dotyk.on ? 'dotyk' : ''; lobby(); menu(); netLabel(); }
 
 let lastT = 0;
 function tick(ts) { requestAnimationFrame(tick); if (Intro.on) { lastT = ts; return Intro.tick(); } const dt = Math.min(.05, (ts - lastT) / 1000 || .016); Plyn.tick(ts - lastT); lastT = ts; step(dt); draw(dt); }
@@ -584,8 +584,8 @@ function hud() {
   txt('hp', '' + Math.max(0, Math.round(e.hp))); txt('ar', '' + e.ar); $('hpb').style.width = Math.min(100, e.hp) + '%'; $('arb').style.width = e.ar + '%'; $('hpb').className = e.hp < 30 ? 'low' : ''; const We = WPN[e.w]; txt('ammo', We.amm === Infinity ? '∞' : We.mag ? '' + e.mag[e.w] : '' + e.ammo[e.w]); txt('rest', We.mag ? (e.rel > 0 ? tr('reloading') : '/ ' + (e.ammo[e.w] - e.mag[e.w])) : ''); txt('wn', WPN[e.w].name); document.querySelectorAll('#bar b').forEach((b, i) => { const q = +b.dataset.w, s = (q === e.w ? 'on' : '') + (e.ammo[q] <= 0 ? ' no' : ''); if (b.className !== s) b.className = s; });
   const s = Math.ceil(G.left / 1000); txt('time', (s / 60 | 0) + ':' + String(s % 60).padStart(2, '0'));
   if (teamGame()) { const t = teamScore(); txt('sa', '' + t[0]); txt('sb', '' + t[1]); txt('la', TEAM[0].n); txt('lb', TEAM[1].n); } else { const r = ranks(), top = r[0] === e ? r[1] : r[0]; const ar = armsOn(); txt('sa', '' + (ar ? Zavod.lvl(e) + 1 : e.k)); txt('sb', '' + (!top ? 0 : ar ? Zavod.lvl(top) + 1 : top.k)); txt('la', tr('you')); txt('lb', top?.name || '–'); }
-  Zavod.hud(); $('score').className = teamGame() ? 'team' : '';
-  const dead = !e.alive && G.phase !== 'end'; $('dead').hidden = !dead; if (dead) { const l = Math.ceil((e.respAt - T) / 1000); txt('dt', G.killer ? tr('killedby', G.killer.name) : tr('selfkill')); txt('ds', l > 0 ? tr('back', l) : tr('click')); }
+  Zavod.hud(); Dotyk.tick(); $('score').className = teamGame() ? 'team' : '';
+  const dead = !e.alive && G.phase !== 'end'; $('dead').hidden = !dead; if (dead) { const l = Math.ceil((e.respAt - T) / 1000); txt('dt', G.killer ? tr('killedby', G.killer.name) : tr('selfkill')); txt('ds', l > 0 ? tr('back', l) : tr(Dotyk.on ? 'd.tap' : 'click')); }
   const b = G.board || G.phase === 'end'; $('board').hidden = !b; if (b && T - (G.bt || 0) > 250) { G.bt = T; board(); }
 }
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -609,7 +609,7 @@ function board() {
 function addFeed(k, v, w, head, self) { if (G.mode !== 'play') return; const r = el('p'); const nm = e => { const s = el('b', e === G.me ? 'you' : '', e.name); if (teamGame()) s.style.color = TEAM[e.team].css; return s; }; if (self) r.append(nm(v), el('span', '', w === FALL ? tr('fell') : tr('boom'))); else r.append(nm(k), el('span', head ? 'hd' : '', WPN[w]?.name || tr('fall')), nm(v)); const F = $('feed'); F.append(r); while (F.children.length > 5) F.firstChild.remove(); setTimeout(() => r.remove(), 6000); }
 // přepnutí jazyka kdykoliv, i uprostřed zápasu
 function setLang(i) {
-  if (!LANGS[i]) return; const old = TX.player[LANG]; LANG = i; cfg.lang = LANGS[i][0]; if (cfg.nick.startsWith(old) && /^\d{3}$/.test(cfg.nick.slice(old.length))) cfg.nick = tr('player') + cfg.nick.slice(old.length); saveCfg(); langDom();
+  if (!LANGS[i]) return; const old = TX.player[LANG]; LANG = i; cfg.lang = LANGS[i][0]; if (cfg.nick.startsWith(old) && /^\d{3}$/.test(cfg.nick.slice(old.length))) cfg.nick = tr('player') + cfg.nick.slice(old.length); saveCfg(); langDom(); Dotyk.popis();
   showPay($('pay')); if (G.mode === 'menu') { menu(); lobbyHello(); } else { buildBar(); wallet(); } netLabel(); chatUi();
 }
 let bT, tT; function banner(a, b) { if (G.mode !== 'play') return; $('b1').textContent = a; $('b2').textContent = b || ''; const e = $('banner'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); clearTimeout(bT); bT = setTimeout(() => e.classList.remove('go'), 2300); }

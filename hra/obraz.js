@@ -167,4 +167,4 @@ class Obraz extends Renderer {
 
 // Když počítač nestíhá, kvalita se sama sníží o stupeň. Jakmile si ji hráč vybere ručně, už se nemění.
 const Plyn = { n: 0, t: 0, bad: 0, tick(ms) { if (!cfg.qa || cfg.q < 1 || document.hidden || G.mode !== 'play' || !G.ready || ms > 400) { this.n = this.t = 0; return; } this.t += ms; this.n++; if (this.t < 3000) return; const f = this.n / this.t * 1000; this.n = this.t = 0; this.bad = f < 42 ? this.bad + 1 : 0; if (this.bad >= 2) { this.bad = 0; cfg.q--; saveCfg(); $('o_q').value = cfg.q; setQ(); toast(tr('gfx.low')); } } };
-const setQ = () => { R.scale = [.6, 1, 1][cfg.q] ?? 1; R.shadows = cfg.q > 0; R.level = cfg.q; };
+const setQ = () => { R.scale = (Dotyk.on ? [.5, .72, .9] : [.6, 1, 1])[cfg.q] ?? 1; R.shadows = cfg.q > 0; R.level = cfg.q; };
