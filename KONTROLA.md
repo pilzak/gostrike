@@ -2,6 +2,21 @@
 
 Nejnovější nahoře. U každého dne: co bylo špatně, co se opravilo, co zbývá.
 
+## 2027-01-01
+
+Lobby na telefonech, hlasitost a včerejší dotykové ovládání. Nový test `lobby.py` (devět velikostí displeje, tři jazyky).
+
+- Menší telefon na šířku (do 760 bodů): horní menu leželo přes panel a křížek na zavření otevíral Žebříček. Teď je menu v jedné řadě nad panelem. Totéž na nízkém telefonu na výšku (360 × 640).
+- Tlačítka Přihlásit se a Sdílet odkaz na telefonu a tabletu zasahovala pod tlačítko Hrát. Teď jsou pod sebou.
+- Lobby počítá s výřezem displeje, dřív pod něj sahalo logo a panel. Odměna u mise se vejde na řádek.
+- Nastavená hlasitost platila až po prvním zápase: kdo měl zvuk vypnutý, slyšel v lobby zvuky na 60 %. Opraveno.
+- Kdo zavřel okno uprostřed zápasu, tomu se započítala vyřazení i zápas, ale ne odehraný čas. Opraveno.
+- Tabulka výsledků otevřená na telefonu a rozepsaná zpráva (po vyhození adminem) zůstaly otevřené i v dalším zápase; při psaní se pak nedalo chodit. Opraveno.
+- Kdo začal hrát dřív, než se nakreslily obrázky map, neměl je v seznamu serverů do obnovení stránky. Opraveno.
+- Žebříček před načtením tvrdil, že ještě nikdo nehrál. Teď ukáže, že se načítá.
+- Zkoušeno jen v napodobeném telefonu, ne na opravdovém. Celá sada testů dnes neběžela, jen ty, kterých se změny týkají.
+- Zbývá, rozhodne majitel: výhru a 50 coinů dostane i ten, kdo se k vedoucímu týmu připojí těsně před koncem kola (jen podle kódu, nezkoušeno). Dál platí i body z minulých dnů (přepínání zbraní, pády botů na Střechách).
+
 ## 2026-12-31
 
 Zbraně a mise, k tomu včerejší novinky (Divadlo, nová výstroj, texty). Nový test `zbrane.py` zkouší všech 46 zbraní.

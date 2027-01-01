@@ -92,7 +92,7 @@ function thumb(cv, s, i, v) {
 }
 const PIC = {}; // obrázky map vzniknou až po prvním vykreslení lobby
 function arenaPics() {
-  const go = i => { const id = ARENAS[i]; if (Intro.on) return void setTimeout(go, 500, i); if (!id || G.mode !== 'menu') return; loadMap(id); G.cam = { m: orbit(id, [.75, .9, .5, .62, .3][i]), fov: id === 'portal' || id === 'divadlo' ? 1.05 : .8 }; R.lights = []; mapLights(); R.frame(G.cam, 3, () => drawWorldDyn(0), null);
+  const go = i => { const id = ARENAS[i]; if (Intro.on) return void setTimeout(go, 500, i); if (!id) return; if (G.mode !== 'menu') return void setTimeout(go, 1500, i); loadMap(id); G.cam = { m: orbit(id, [.75, .9, .5, .62, .3][i]), fov: id === 'portal' || id === 'divadlo' ? 1.05 : .8 }; R.lights = []; mapLights(); R.frame(G.cam, 3, () => drawWorldDyn(0), null);
     const c = PIC[id] = el('canvas'), w = R.cv.width, h = R.cv.height, k = Math.max(208 / w, 120 / h); c.width = 208; c.height = 120; c.getContext('2d').drawImage(R.cv, (208 - w * k) / 2, (120 - h * k) / 2, w * k, h * k); document.querySelectorAll('.srv').forEach(srvPic); loadMap('satna'); R.lights = []; lobbyDraw(0); setTimeout(go, 60, i + 1); }; setTimeout(go, 250, 0);
 }
 const srvPic = b => { const p = PIC[srvOf(+b.dataset.id).map]; if (p) b.firstChild.getContext('2d').drawImage(p, 0, 0); };
@@ -136,7 +136,7 @@ function setTab(t) {
   L.tab = t; L.prev = null; L.flt = -1; if (t === 'gear' && !GEAR[L.slot]) L.slot = 'helm'; if (t === 'arms' && !ARMS[L.slot]) L.slot = 'prim'; L.rot = L.vr = 0; document.querySelectorAll('#tabs button').forEach(b => b.ariaPressed = b.dataset.t === t); for (const [k, id] of [['play', 'tplay'], ['people', 'tpeople'], ['stats', 'tstat'], ['chat', 'tchat'], ['holo', 'tholo'], ['top', 'ttop'], ['mis', 'tmis'], ['set', 'tset']]) $(id).hidden = t !== k; $('tshop').hidden = !isShop(); $('hwarn').hidden = !(t === 'gear' && myHolo()); if (t === 'holo') $('tholo')._s = 0; $('chatf').hidden = t !== 'chat';
   const sec = secOf(t); $('panel').hidden = !sec; $('menu').classList.toggle('sec', !!sec); document.querySelectorAll('#nav [data-s]').forEach(b => b.ariaPressed = b.dataset.s === sec); if (sec) $('ptit').textContent = tr('nav.' + sec); $('go').hidden = !!sec && sec !== 'play';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('off', !sec || !SEC[sec].includes(b.dataset.t))); $('tabs').hidden = !sec || SEC[sec].length < 2; $('ptit').hidden = !$('tabs').hidden;
-  if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); misRoll(); misUi(); $('panel').classList.toggle('wide', t === 'top'); if (t === 'top') { topUi(); topAsk(); } if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
+  if (isShop()) shop(); else $('buy').hidden = true; if (t === 'chat') Soc.unread = 0; if (t === 'stats') statUi(); misRoll(); misUi(); $('panel').classList.toggle('wide', t === 'top'); if (t === 'top') { topAsk(); topUi(); } if (t === 'people') { $('tpeople')._s = 0; peopleUi(); } chatUi(); holoUi(); if (t === 'chat') $('clog').scrollTop = 1e6; }
 const seq_ = n => Array.from({ length: n }, (_, i) => i);
 // Výstroj a Zbraně ukazují, co jde koupit; vlastněné věci jsou v Inventáři
 function shop() {
@@ -160,6 +160,6 @@ function wireLobby() {
   $('hoff').onclick = () => holoAsk('equip', '');
   $('buy').onclick = () => { const p = L.prev; if (!p || hasV(p.s, p.i, p.v)) return; const c = priceV(p.s, p.i, p.v); if (!pays(c)) return; take(c); if (ARMS[p.s]) { pf.own[ownKey(p.s, p.i)] = 1; if (p.v) pf.own[skKey(ARMS[p.s][p.i].w, p.v)] = 1; } else pf.own[isSet(p.s, p.i) ? setKey(p.s, p.i, p.v) : ownKey(p.s, p.i)] = 1; L.prev = null; wear(p); Snd.start(); Snd.play('kill', .8); note(tr('inv.got', fullName(p))); const y = $('tshop').parentNode.scrollTop; if (!L.cards.some(q => !hasV(q.s, q.i, q.v))) L.flt = -1; shop(); $('tshop').parentNode.scrollTop = y; };
   const c = $('gl'); c.addEventListener('pointerdown', e => { if (G.mode === 'menu') { L.drag = 1; L.px = e.clientX; L.vr = 0; try { c.setPointerCapture(e.pointerId); } catch { } } }); c.addEventListener('pointermove', e => { if (L.drag) { const d = (e.clientX - L.px) * .011; L.px = e.clientX; L.rot += d; L.vr = d * 40; } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => L.drag = 0);
-  const p = store.get('pend', null); if (p) { G.st = Object.assign(newSt(), Object.fromEntries(Object.keys(newSt()).map(k => [k, int(p[k])]))); settle(false); }
+  const p = store.get('pend', null); if (p) { G.st = Object.assign(newSt(), Object.fromEntries(Object.keys(newSt()).map(k => [k, int(p[k])]))); if (!p.ar) G.playT = int(p.tm); /* odehraný čas ze zápasu, který skončil zavřením okna */ settle(false); }
 }
 boot();
