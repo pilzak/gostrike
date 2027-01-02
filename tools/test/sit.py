@@ -18,7 +18,9 @@ exec(kod(8307)+"""
         for _ in range(n):
             for q in P: q.evaluate("()=>{G.paused=false;step(1/30);step(1/30)}")
             w(45)
-    A.evaluate("start(4)"); w(2500); run(10); A.evaluate("()=>{G.ro-=200000;G.rk=G.ro+':0'}"); run(5); B.evaluate("start(4)"); w(2500); run(25)
+    A.evaluate("start(4)"); w(2500); run(10); A.evaluate("()=>{G.ro-=200000;G.rk=G.ro+':0'}"); run(5)
+    # a klikne na Hrát dřív, než se hodiny se serverem srovnají přesně (chybí jim 8 s)
+    B.evaluate("()=>{const o=window.SrvOff;window.SrvOff=o-8000;start(4);window.SrvOff=o}"); w(2500); run(25)
     st="[G.host,G.ro,Math.round(G.left/1000),G.phase]"; X,Y=A.evaluate(st),B.evaluate(st); ok('špatné hodiny: stejné kolo, hostitel zůstal',X[0] and not Y[0] and abs(X[1]-Y[1])<5 and abs(X[2]-Y[2])<=4,(X,Y))
     # Adam minimalizuje hru, bot mezitím nasbírá skóre
     A.evaluate("()=>{Object.defineProperty(document,'hidden',{get:()=>window.HID,configurable:true});HID=true;document.dispatchEvent(new Event('visibilitychange'))}"); P=[B]; globals()['P']=P; run(20); ok('hostitelem je Bára',B.evaluate("G.host"))

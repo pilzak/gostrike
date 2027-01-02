@@ -364,8 +364,10 @@ function snap(e, a, di) {
   const s = { t: now(), x: num(a[0]), y: num(a[1]), z: num(a[2]), yaw: num(a[3]), pitch: num(a[4], 0, -1.6, 1.6) }, l = e.buf[e.buf.length - 1]; if (l && Math.hypot(l.x - s.x, l.y - s.y, l.z - s.z) > 7) { e.buf.length = 0; if (World.map.gates && e.alive && a[8]) { warpFx(l.x, l.y, l.z); warpFx(s.x, s.y, s.z); } } e.buf.push(s); if (e.buf.length > 12) e.buf.shift();
   e.w = num(a[5], 1, 0, WPN.length - 1) | 0; e.hp = num(a[6], 0, 0, 200); e.ar = num(a[7], 0, 0, 100); e.alive = !!a[8]; e.k = num(a[9]) | 0; e.d = num(a[10]) | 0; const n = i => num(a[di + i], 0, 0, 1e6) | 0; e.ds = { g: n(0), h: n(1), a: n(2), b: n(3), m: n(4), s: e.ds.s };
 }
+// nováček se řadí za všechny, kdo už hrají: s nepřesnými hodinami by jinak převzal kolo a všem ho začal znovu
+function zaNimi() { for (const p of Net.chan?.peers() || []) { const d = p.presence, j = num(d.j, 0, 0, 1e15); if (!p.sameTab && p.kind === 'viewer' && d.srv === G.srv && !d.hid && Array.isArray(d.p) && j >= G.joinedAt && j < tnow() + 864e5) G.joinedAt = j + 1; } }
 function netRecv() {
-  const c = Net.chan; if (!c) { G.host = true; return; } const live = new Set(), T = now(); let host = null, hj = G.joinedAt, hid = '';
+  const c = Net.chan; if (!c) { G.host = true; return; } if (!G.ready) zaNimi(); const live = new Set(), T = now(); let host = null, hj = G.joinedAt, hid = '';
   for (const p of c.peers()) {
     if (p.sameTab) { Net.my = hid = p.peer; continue; } if (p.kind !== 'viewer') continue; const d = p.presence; if (d.srv !== G.srv || d.hid || !Array.isArray(d.p) || isMod('kick', pidOf(p))) continue; live.add(p.peer);
   }
@@ -522,11 +524,12 @@ function botName(i) {
 function roundTick() {
   const T = tnow() - G.ro, id = Math.floor(T / PERIOD), arms = armsOn(); let in_ = T - id * PERIOD, key = G.ro + ':' + id;
   if (arms && G.rk && key !== G.rk) { const [o, n] = G.rk.split(':').map(Number); if (n === id && G.ro < o) G.rk = key; } // hostitel po výhře posunul hodiny na konec kola; pořád je to stejné kolo
-  if (key !== G.rk) { const first = !G.rk; G.won = false; Vitez.end(); for (const e of G.ents.values()) e.low = false; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
+  if (key !== G.rk) { const first = !G.rk; G.won = G.hral = false; Vitez.end(); for (const e of G.ents.values()) e.low = false; G.rk = key; if (!first) settle(false); G.st = newSt(); notePend(); for (const e of G.ents.values()) { if (e.bot) e.name = botName(+e.id[1]); if (e.local) { e.k = e.d = 0; e.ds = newDs(); if (!first || !e.alive) spawn(e); } } for (const it of World.map.items) it.off = 0; G.proj = []; if (!first && G.mode === 'play') { banner(tr('round'), srvOf(G.srv).name); Snd.play('horn', .7); } }
   if (arms && in_ < PLAY_MS + 700 && Zavod.won()) G.won = true; if (G.won && in_ < PLAY_MS) { if (G.host) { G.ro -= Math.ceil(PLAY_MS - in_); G.rk = G.ro + ':' + id; } in_ = PLAY_MS; }
   const ph = !(G.phase === 'end' && G.pk === key) && !G.won && in_ < PLAY_MS + (arms ? 700 : 0) ? 'play' : 'end'; G.pk = G.rk; G.left = Math.max(0, PLAY_MS - in_); // v Arms Race chvilka navíc, ať dorazí i poslední vyřazení vítěze
   if (ph !== 'end' && (arms ? ranks()[0]?.k > 12 : PLAY_MS - in_ < 20000) && G.vp !== key) { G.vp = key; Vitez.priprav(); }
-  if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(); G.pay = null; settle(w.me); if (w.me) gainXp(100); Vitez.begin(); banner(w.text, w.me ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
+  if (ph === 'play' && G.ready) G.hral = true; // kdo přišel až do závěrečné tabulky, kolo nehrál a výhra mu nepatří
+  if (ph !== G.phase) { G.phase = ph; if (ph === 'end' && G.mode === 'play' && G.me) { Snd.play('horn', .8); const w = winner(), vyhra = w.me && G.hral; G.pay = null; settle(vyhra); if (vyhra) gainXp(100); Vitez.begin(); banner(w.text, vyhra ? tr('winbonus') : tr('nextsoon')); } } G.next = Math.ceil((PERIOD - in_) / 1000);
 }
 // úplnou shodu rozhodne číslo spojení, které mají všichni stejné; podle „me“ by každý z dvojice viděl vyhrát toho druhého
 const ranks = () => [...G.ents.values()].sort((a, b) => b.k - a.k || a.d - b.d || (wire(a.id) < wire(b.id) ? -1 : 1));
@@ -536,10 +539,10 @@ function start(srv) {
   if (kickedOut()) return;
   if (pf.srv !== srv) { pf.srv = srv; savePf(); }
   Snd.start(); Snd.setVol(cfg.vol); G.srv = srv; loadMap(srvOf(srv).map); reset(); G.mode = 'play'; G.paused = false; G.joinedAt = tnow(); G.ro = tnow(); G.ready = false; G.me = mkEnt('me', { name: cfg.nick, look: pf.look, lo: pf.lo.slice(), local: true, own: true, w: pf.lo[0] }); document.body.className = 'play' + (Dotyk.on ? ' dotyk' : ''); $('menu').hidden = true; $('hud').hidden = false; V.lastW = pf.lo[1]; G.pay = null; G.st = newSt(); buildBar(); $('chat').textContent = ''; $('feed').textContent = ''; lock(); banner(tr('connecting'), srvOf(srv).name);
-  const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr(armsOn() ? 'ar' : 'ffa'), armsOn() ? tr('ar.goal', STUP) : tr('goal')); };
+  const t0 = now(), tok = G.tok = {}; const go = () => { if (G.tok !== tok) return; zaNimi(); G.ready = true; G.ents.set('me', G.me); if (teamGame()) { const c = [0, 0]; for (const e of G.ents.values()) if (e !== G.me && e.remote) c[e.team]++; G.me.team = c[0] === c[1] ? rnd(2) | 0 : c[0] < c[1] ? 0 : 1; } manageBots(); spawn(G.me); G.rk = null; banner(teamGame() ? tr('myteam', TEAM[G.me.team].n) : tr(armsOn() ? 'ar' : 'ffa'), armsOn() ? tr('ar.goal', STUP) : tr('goal')); };
   netJoin(srv).then(() => setTimeout(go, Net.chan ? Math.max(1300, 1600 - (now() - t0)) : 150));
 }
-function reset() { G.board = G.chatting = false; $('say').hidden = true; /* tabulka ani psaní z minulého zápasu nesmí zůstat do dalšího */ Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.rk = G.pk = null; G.phase = null; G.killer = null; G.streak = 0; }
+function reset() { G.board = G.chatting = false; $('say').hidden = true; /* tabulka ani psaní z minulého zápasu nesmí zůstat do dalšího */ Vitez.end(); G.ents.clear(); G.proj = []; G.fx = []; Smrt.tela = []; Smrt.krev = []; G.tracers = []; G.nums = []; G.hurt = []; G.host = true; G.hral = false; G.rk = G.pk = null; G.phase = null; G.killer = null; G.streak = 0; }
 function pause(v) { G.paused = v; keys.fire = false; if (v) Dotyk.pust(); $('pause').hidden = !v; if (v && document.pointerLockElement) document.exitPointerLock(); }
 function resume() { pause(false); Snd.start(); lock(); }
 function leave() { G.tok = null; settle(false); netLeave(); pause(false); Dotyk.konec(); document.exitPointerLock?.(); $('hud').hidden = true; $('menu').hidden = false; document.body.className = Dotyk.on ? 'dotyk' : ''; lobby(); menu(); netLabel(); }

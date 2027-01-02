@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. U každého dne: co bylo špatně, co se opravilo, co zbývá.
 
+## 2027-01-02
+
+Závěr kola, vstup do rozehrané hry a zvuk. Nový test `konec.py`.
+
+- Kdo v týmové hře přišel až do závěrečné tabulky (18 s po konci), dostal výhru, 50 coinů, zkušenosti i postup v misi, když vedl první tým. Odchodem a návratem se to dalo opakovat. Teď výhru dostane jen ten, kdo v tom kole opravdu hrál.
+- Kdo má v počítači špatné hodiny a klikl na Hrát hned po načtení stránky, mohl převzít rozehrané kolo a všem ho začít znovu. Byla to vzácná chyba, kterou občas zachytil `sit.py`. Teď se nováček vždy řadí za hráče, kteří už hrají; `sit.py` to zkouší napevno.
+- Zvuk: všechny zvuky, hlášky, hudba a její ztlumení zkontrolovány v prohlížeči (jen že se přehrají, ne jak znějí), bez chyb.
+- Běžely testy, kterých se změny týkají, ne celá sada.
+- Zbývá, rozhodne majitel: výhru dál dostane i ten, kdo se připojí těsně před koncem kola, ještě než čas vyprší. Dál platí přepínání zbraní a pády botů na Střechách (viz níže).
+
 ## 2027-01-01
 
 Lobby na telefonech, hlasitost a včerejší dotykové ovládání. Nový test `lobby.py` (devět velikostí displeje, tři jazyky).
